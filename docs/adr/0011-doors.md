@@ -4,7 +4,7 @@ Date: 2026-12-26. Status: **accepted** with [the plan of doors and sound](../mil
 
 ## Context
 
-A door comes and goes during a run. Nothing else does: the boxes of a world are fixed when it is made, the path grids are built once, Jolt holds static bodies, and a sound goes straight through every wall. A shut door has to stop walking, arrows, sight and light, the same in tests, in the game and in a replay, and a run without doors has to stay as it was.
+A door comes and goes during a run. Nothing else did then (a barrel or a crate that has burnt out does now, [ADR 0014](0014-what-burns-away.md)): the boxes of a world are fixed when it is made, the path grids are built once, Jolt holds static bodies, and a sound goes straight through every wall. A shut door has to stop walking, arrows, sight and light, the same in tests, in the game and in a replay, and a run without doors has to stay as it was.
 
 ## Decision
 

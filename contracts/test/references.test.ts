@@ -183,11 +183,12 @@ function webProblems(
  * its fire.
  */
 function burnableProblems(
-  { piece, light }: Burnable,
+  { piece, remains, light }: Burnable,
   sources: Record<string, LightSource>,
   known: (folder: string, id: string) => void,
 ): string[] {
   known('pieces', piece);
+  if (remains) known('pieces', remains);
   known('light-sources', light.source);
   const source = Object.hasOwn(sources, light.source) ? sources[light.source] : undefined;
   if (!source || (source.burns && !source.putOut && !source.kindle && source.castsShadows)) {

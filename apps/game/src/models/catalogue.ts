@@ -78,7 +78,7 @@ const statesOf = (...ids: readonly string[]): State[] =>
 
 const DOOR = statesOf('shut', 'open', 'burning', 'charred', 'burnt');
 const WEB = statesOf('whole', 'cut', 'burnt');
-const FIRE = statesOf('whole', 'burning', 'charred');
+const FIRE = statesOf('whole', 'burning', 'charred', 'burnt');
 const POOL = statesOf('dark', 'burning', 'burnt');
 
 const thing = (
@@ -143,6 +143,7 @@ const THINGS: readonly Thing[] = [
     { as: 'pool', item: 'oil-flask', burnable: 'oil' },
     POOL,
   ),
+  ...pieces('burning', { 'charred-heap': 'Charred heap' }),
   thing('doors', 'door', 'Door', 'door-leaf', { as: 'door' }, DOOR),
   ...pieces('doors', { gate: 'Gate', 'well-grate': 'Well grate' }),
   thing('doors', 'web', 'Web across a way', 'web-half', { as: 'web' }, WEB),

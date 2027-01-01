@@ -9,7 +9,7 @@ import { BURNABLES, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { dungeonOf } from '../apps/game/src/dungeon';
 import { cameraAround } from '../apps/game/src/render/camera';
-import { boxesOf } from '../apps/game/src/world/pieces';
+import { boxesOf, worldBoxesOf } from '../apps/game/src/world/pieces';
 import { withoutHeld } from '../apps/game/test/rooms';
 import { walkTo } from '../apps/game/test/walker';
 
@@ -37,7 +37,7 @@ describe.each([1, 2, 3])('the dungeon of seed %i', (seed) => {
     expect(room.treasures.length).toBeGreaterThanOrEqual(2);
 
     for (const [place, { position }] of room.treasures.entries()) {
-      const sim = createFight(fought, 1, new FakeWorld(boxesOf(fought, PIECES, BURNABLES)));
+      const sim = createFight(fought, 1, new FakeWorld(worldBoxesOf(fought, PIECES, BURNABLES)));
 
       expect(walkTo(sim, position).arrived).toBe(true);
       // One under a web takes a press for the web first, which takes nothing.

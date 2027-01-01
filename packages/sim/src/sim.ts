@@ -76,6 +76,7 @@ import { createNear } from './near';
 import { createPaths } from './paths';
 import { type Arrow, type ArrowHit, createArrows, createShots, stepArrows } from './projectiles';
 import type { Harm } from './projectiles/ammunition';
+import { createRemains, fallApart, type Remains } from './remains';
 import { createRng, type Rng, SEED_RANGE } from './rng';
 import {
   createSenses,
@@ -258,6 +259,11 @@ export interface RunningSim extends Sim {
   /** The things that burn, or `null` in a run without any, which hashes nothing of them. */
   readonly burnables: Burnables | null;
   /**
+   * The boxes of the barrels and crates that still stand, or `null` in a run without any. It follows
+   * from the stages of the things, so the hash leaves it out.
+   */
+  readonly remains: Remains | null;
+  /**
    * The spare lights and who stands in flames, or `null` in a run without a fire, which hashes nothing
    * of them.
    */
@@ -319,16 +325,25 @@ export function createSim(options: SimOptions): Sim {
   // Each light draws from a generator of its own, so one more at the end leaves the others as they were.
   const seeds = createRng(seed);
   const bodies = characters.map(({ stats }) => stats);
+  // The barrels and crates are no part of the world that is given: they are put into it here, as the
+  // doors are, and leave it as they fall apart (`remains.ts`). The paths and the heat keep them all,
+  // in the order in which the boxes of the room would have them.
+  const remains = createRemains(options.burnables);
+  const withRemains = (live: readonly (Box | undefined)[]): IWorldQuery =>
+    remains ? withDoors(given, createNear(remains.standing), live) : given;
+  const whole = withRemains(remains?.standing ?? []);
+  const solid = withRemains(remains?.live ?? []);
+  const allBoxes = remains ? [...(boxes ?? []), ...remains.standing] : boxes;
   // A way goes through every doorway, so the paths get the world without its doors.
   const pyres = firesOf(options.lights);
-  const paths = boxes ? createPaths(given, boxes, bodies, pyres) : null;
-  // Without a doorway the world is the very one that was given.
+  const paths = boxes && allBoxes ? createPaths(whole, allBoxes, bodies, pyres, solid) : null;
+  // Without a doorway the world is the one that is solid.
   // Without rules nobody hears, and a shut door adds nothing.
   const muffles = rules?.senses.door.muffles;
   const doors = createDoors(options.doorways, options.areas, muffles, characters.length);
   const world = doors
-    ? withDoors(given, createNear(doors.doorways), doors.live, doors.sound)
-    : given;
+    ? withDoors(solid, createNear(doors.doorways), doors.live, doors.sound)
+    : solid;
   // A brain takes the doors to be as it believes them. No question of one asks another, so all of
   // their worlds share a grid.
   const grid = doors && createNear(doors.doorways);
@@ -336,15 +351,16 @@ export function createSim(options: SimOptions): Sim {
     const believed = doors?.believed[id];
     if (!doors || !grid || !believed) return { world, doors: null };
     return {
-      world: withDoors(given, grid, believed),
-      doors: createDoorQuery(doors, given, grid, believed),
+      world: withDoors(solid, grid, believed),
+      doors: createDoorQuery(doors, solid, grid, believed),
     };
   };
-  // Heat goes through no stone, and a shut door does not stop it.
-  const burnables = createBurnables(options.burnables, rules, options.lights, given, doors);
+  // Heat goes through no stone, and a shut door does not stop it. What can warm what is as it is at
+  // the start, for good.
+  const burnables = createBurnables(options.burnables, rules, options.lights, whole, doors);
   const lightWorld =
     doors && burnables?.doors.some((door) => door >= 0)
-      ? withDoors(given, createNear(doors.doorways), doors.opaque)
+      ? withDoors(solid, createNear(doors.doorways), doors.opaque)
       : world;
   const things = options.burnables ?? [];
   const arrows = createArrows(characters, rules);
@@ -375,7 +391,7 @@ export function createSim(options: SimOptions): Sim {
   // Whom each came with goes by where they start.
   const areaAt = createAreaAt(options.areas ?? []);
   const areas = characters.map(({ position }) => areaAt(position));
-  const webbed = createWebbed(options.webs, options.treasures, options.lights, world, boxes);
+  const webbed = createWebbed(options.webs, options.treasures, options.lights, world, allBoxes);
   // Without rules nobody is there to work one.
   if ((webbed || doors?.webs) && rules && !rules.combat.web) {
     throw new Error('A run with a web needs the rules of one');
@@ -413,6 +429,7 @@ export function createSim(options: SimOptions): Sim {
     treasures: createTreasures(options.treasures),
     webbed,
     burnables,
+    remains,
     flames,
     finds: createFinds(options.characters ?? [], options.finds, rules),
     flasks: createFlasks(options.characters ?? [], options.finds, rules, burnables),
@@ -484,8 +501,10 @@ function stepRest(running: RunningSim): void {
   stepHeat(running);
   // Before the fires: what is burnt on this tick scorches no more, and what has caught does.
   stepBurnables(running);
-  // After the hits and the arrows: nothing gets through a door on the tick on which it goes.
+  // After the hits and the arrows: nothing gets through a door on the tick on which it goes, nor
+  // through a barrel or a crate.
   burnThrough(running);
+  fallApart(running);
   stepFires(running);
   stepEffects(running);
   countDead(running);

@@ -23,7 +23,7 @@ import type { PlayerClass } from './classes';
 import { CONTENT, entry, PIECES, ROOMS, type Table } from './content';
 import { DEFAULT_LEVEL, type LevelName } from './level';
 import { isEnemy, onLevel } from './level-factors';
-import { boxesOf, sizeOfPiece } from './world/pieces';
+import { boxesOfPiece, sizeOfPiece, worldBoxesOf } from './world/pieces';
 
 /** The tables of content that a fight is made of. */
 export type FightContent = Pick<
@@ -85,9 +85,12 @@ function kindOf(id: string, content: FightContent): Pick<BurnablePlacement, 'kin
  * after them its wooden doors, in the order of their doorways.
  */
 function burnablesOf({ burnables, doorways }: Room, content: FightContent): BurnablePlacement[] {
-  const things = burnables.map(({ kind, position }) => {
+  const things = burnables.map(({ kind, position, turn }) => {
     const found = kindOf(kind, content);
-    return { ...found, position, ...sizeOfPiece(found.kind.piece, PIECES) };
+    const { piece, remains } = found.kind;
+    // One that leaves remains takes its boxes with it, which the world of the run does not hold.
+    const solid = remains === null ? null : boxesOfPiece({ piece, position, turn }, PIECES);
+    return { ...found, position, ...sizeOfPiece(piece, PIECES), ...(solid && { solid }) };
   });
   const doors = doorways.flatMap((doorway, place): BurnablePlacement[] => {
     if (!isWooden(doorway)) return [];
@@ -244,7 +247,7 @@ export function setupOf(
   const burning = hasFire(room, content) || pools.length > 0;
   return {
     seed,
-    boxes: boxesOf(room, PIECES, content.burnables),
+    boxes: worldBoxesOf(room, PIECES, content.burnables),
     lights: lightsOf(room, content),
     rules: rulesOf(content, room.exits.length > 0, items, webs, burning),
     characters,

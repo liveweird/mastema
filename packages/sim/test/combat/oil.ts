@@ -37,6 +37,7 @@ export const OIL: Burnable = {
   id: 'oil',
   name: 'oil',
   piece: 'oil-flask',
+  remains: null,
   kindle: { seconds: 1, noise: 4 },
   warms: 0.5,
   lasts: 6,

@@ -34,7 +34,7 @@ import {
   shiningThrough,
   sights,
 } from '../apps/game/test/light-rules';
-import { DOORWAY_RULES, loosePairs } from '../apps/game/test/room-rules';
+import { clearOfThings, DOORWAY_RULES, loosePairs } from '../apps/game/test/room-rules';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const templates = Object.values(TEMPLATES);
@@ -857,6 +857,14 @@ describe('the dungeons of the catacombs', () => {
       );
       return first === undefined ? [] : [`seed ${String(plan.seed)}: ${first}`];
     });
+
+    expect(broken).toEqual([]);
+  });
+
+  it('have no find, treasure or light where a thing that burns stands', () => {
+    const broken = dungeons.flatMap(({ room, plan }) =>
+      clearOfThings(room, []).map((fault) => `seed ${String(plan.seed)}: ${fault}`),
+    );
 
     expect(broken).toEqual([]);
   });

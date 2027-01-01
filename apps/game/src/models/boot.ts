@@ -22,7 +22,7 @@ import { fadeAsSimulated } from '../render/lights';
 import { createPlayerView } from '../render/view';
 import { buildRoom } from '../scene/room';
 import { castingBoxes } from '../scene/shadow-proxies';
-import { boxesOf } from '../world/pieces';
+import { worldBoxesOf } from '../world/pieces';
 import { startWorld } from '../world/world';
 import { actNamed, actsOf } from './acts';
 import type { ModelsState } from './address';
@@ -65,7 +65,7 @@ export async function bootModels(
   if (model.kind === 'thing') shown.clip = stateNamed(model, shown.clip);
   const [gpu, world] = await Promise.all([
     createGpu(canvas),
-    startWorld(boxesOf(room, PIECES, BURNABLES)),
+    startWorld(worldBoxesOf(room, PIECES, BURNABLES)),
   ]);
   const duel = createDuel({
     room,

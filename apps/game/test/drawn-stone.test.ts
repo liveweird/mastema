@@ -4,10 +4,12 @@ import type { Room, RoomPiece } from '@mastema/contracts';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
+import type { RunningSim } from '../../../packages/sim/src/sim';
+
 import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { createRise } from '../src/scene/drawn-stone';
-import { boxesOf } from '../src/world/pieces';
+import { boxesOf, worldBoxesOf } from '../src/world/pieces';
 import { withTreasure } from './rooms';
 
 /** A reliquary where the Warrior stands, and another far off. */
@@ -137,5 +139,27 @@ describe('the stair behind the way out', () => {
       expect(rise(floor(dx, dz), 0), String(turn)).toBeCloseTo(5 * 0.25, 9);
       expect(rise(floor(-dx, -dz), 0), String(turn)).toBe(0);
     }
+  });
+});
+
+describe('a torch at what is left of a barrel', () => {
+  const fire = entry(ROOMS, 'fire');
+  const at = fire.burnables[0]?.position ?? { x: 0, y: 0, z: 0 };
+  const torch = { x: at.x + 0.1, y: at.y + LIES, z: at.z };
+
+  it('is drawn on the boards once it has burnt out, and not while it stands', () => {
+    const duel = createDuel({
+      room: fire,
+      seed: 1,
+      world: new FakeWorld(worldBoxesOf(fire, PIECES, BURNABLES)),
+    });
+    const rise = createRise(fire, duel);
+    expect(rise(torch, LIES)).toBe(0);
+
+    const { burnables } = duel.sim as RunningSim;
+    if (burnables) burnables.stage[0] = 'burnt';
+
+    expect(rise(torch, LIES)).toBeCloseTo(0.08, 9);
+    expect(rise({ ...torch, x: at.x + 0.4 }, LIES)).toBe(0);
   });
 });

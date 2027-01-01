@@ -15,7 +15,7 @@ import { MOST_TICKS } from '../src/save/run-file';
 import { headOfStore, readSavedRun } from '../src/save/stored';
 import { createWriter } from '../src/save/writer';
 import { type Backing, createStore } from '../src/store/store';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FakeStorage, fakeStorage } from './fake-storage';
 import { withExit, withTreasure } from './rooms';
@@ -31,8 +31,8 @@ let worlds: Readonly<Record<keyof typeof rooms, World>>;
 
 beforeAll(async () => {
   worlds = {
-    dungeon: await createWorld(boxesOf(rooms.dungeon, PIECES, BURNABLES)),
-    practice: await createWorld(boxesOf(rooms.practice, PIECES, BURNABLES)),
+    dungeon: await createWorld(worldBoxesOf(rooms.dungeon, PIECES, BURNABLES)),
+    practice: await createWorld(worldBoxesOf(rooms.practice, PIECES, BURNABLES)),
   };
 });
 afterAll(() => {
@@ -237,7 +237,7 @@ const frail: DuelOptions['adapt'] = (setup) => ({
 describe('the treasure of a run', () => {
   it('is saved and recorded with the worth of what was taken', async () => {
     const room = withTreasure(entry(ROOMS, 'practice'), 1, 250);
-    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+    const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world });
     const storage = fakeStorage();
     const store = createStore(() => storage);
@@ -302,7 +302,7 @@ describe('the end of a run', () => {
 
   it('records an escape', async () => {
     const room = withExit(entry(ROOMS, 'practice'));
-    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+    const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world });
     const storage = fakeStorage();
     const store = createStore(() => storage);

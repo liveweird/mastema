@@ -1,7 +1,8 @@
 // The whole way through a dungeon with everyone in it awake (slice 22 of docs/milestones/m4.md): a
 // Warrior who cannot die goes by commands alone from the start through every room, takes every
 // treasure and every find, and what those have dropped who are dead when he comes to leave, and
-// leaves by the grate (`apps/game/test/whole-way.ts`). What is wrong with a way is said in lines that
+// leaves by the grate (`apps/game/test/whole-way.ts`). In some he goes with every pile burnt out before
+// he sets off, and nothing solid where its things stood. What is wrong with a way is said in lines that
 // name the seed and its URL.
 import {
   actionOf,
@@ -23,6 +24,7 @@ import {
 
 import { BURNABLES, PIECES } from '../../apps/game/src/content';
 import { boxesOf } from '../../apps/game/src/world/pieces';
+import { burnOutPiles } from '../../apps/game/test/alight';
 import type { RunningSim } from '../../packages/sim/src/sim';
 import {
   everyRoomAndFinds,
@@ -111,9 +113,16 @@ function isInside(
   });
 }
 
-/** What is wrong with how a way ended. */
-function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<number>): string[] {
-  const boxes = boxesOf(dungeon.room, PIECES, BURNABLES);
+/** What is wrong with how a way ended. `gone` are the things that were burnt out as he set off. */
+function faultsOfTheEnd(
+  { dungeon, sim, way }: Journey,
+  entered: ReadonlySet<number>,
+  gone: ReadonlySet<number>,
+): string[] {
+  const { burnables } = sim as RunningSim;
+  // A thing that has burnt out has fallen apart, and a body may stand where it did.
+  const standing = dungeon.room.burnables.filter((_, thing) => burnables?.stage[thing] !== 'burnt');
+  const boxes = boxesOf({ ...dungeon.room, burnables: standing }, PIECES, BURNABLES);
   const misplaced = sim.characters.flatMap((character) => {
     const { id, stats, position, dead } = character;
     const who =
@@ -136,8 +145,8 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
   // player alone, which `faultsOfTheWay` asks of every tick. Nobody throws a flask: one that lies or
   // is carried sets nothing alight, and its pool is nowhere.
   const began = new Set(dungeon.room.lights.map(({ carriedBy }) => carriedBy));
-  const { burnables } = sim as RunningSim;
   const set = (burnables?.stage ?? []).flatMap((_, thing) => {
+    if (gone.has(thing)) return [];
     const stage = burnableOf(sim, thing)?.stage;
     const by = burnables?.by[thing];
     if (burnables?.loose.includes(thing)) {
@@ -161,18 +170,27 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
   ];
 }
 
-/** All that is wrong with the way through the dungeon of a seed: nothing, if it is sound. */
-export async function faultsOfTheWay(seed: number): Promise<string[]> {
+/**
+ * All that is wrong with the way through the dungeon of a seed: nothing, if it is sound. With `burnt`,
+ * every pile has burnt out before he sets off.
+ */
+export async function faultsOfTheWay(seed: number, burnt = false): Promise<string[]> {
   const faults: string[] = [];
   const entered = new Set<number>();
   const told = new Set<string>();
   let tick = 0;
   const named = (what: string): string =>
-    `seed ${String(seed)} (?dungeon=${String(seed)}): ${what}`;
+    `seed ${String(seed)} (?dungeon=${String(seed)}${burnt ? ', its piles burnt out' : ''}): ${what}`;
+  const gone = new Set<number>();
   try {
     const journey = await playDungeon(seed, {
       errands: everyRoomAndFinds,
       undying: true,
+      ...(burnt && {
+        begun: (sim: Sim) => {
+          for (const thing of burnOutPiles(sim)) gone.add(thing);
+        },
+      }),
       seen: ({ room }) => {
         const areaAt = createAreaAt(room.areas);
         const guards = watchGuards((line) => faults.push(line));
@@ -192,7 +210,7 @@ export async function faultsOfTheWay(seed: number): Promise<string[]> {
         };
       },
     });
-    faults.push(...faultsOfTheEnd(journey, entered));
+    faults.push(...faultsOfTheEnd(journey, entered, gone));
     if (!told.has('ended')) faults.push('the run never ended');
   } catch (error) {
     faults.push(`it threw after tick ${String(tick)}: ${String(error)}`);

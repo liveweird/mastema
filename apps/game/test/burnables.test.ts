@@ -25,14 +25,14 @@ import type { FlameView } from '../src/render/flame-view';
 import type { SpeckView } from '../src/render/speck-view';
 import { createPlayerView } from '../src/render/view';
 import { catchUp } from '../src/save/catch-up';
-import { createBurnableView } from '../src/scene/burnables';
+import { createBurnableView, type DrawnThing } from '../src/scene/burnables';
 import type { DrawnPiece } from '../src/scene/pieces';
-import { boxesOf, boxesOfPiece, burnablePiecesOf } from '../src/world/pieces';
+import { boxesOf, boxesOfPiece, burnablePiecesOf, worldBoxesOf } from '../src/world/pieces';
 
 const ROOM: Room = entry(ROOMS, 'fire');
 const VIEW = entry(FEEL, 'standard').view;
 const boxes = boxesOf(ROOM, PIECES, BURNABLES);
-const world = () => new FakeWorld(boxes);
+const world = () => new FakeWorld(worldBoxesOf(ROOM, PIECES, BURNABLES));
 /** Its barrels, in its order: the one alone, two 2 m apart, and one at a wall. */
 const [LONE, FIRST, SECOND, WALL] = [0, 1, 2, 3];
 /** Then the row of crates from one end, the pile and the two too far apart. */
@@ -112,6 +112,21 @@ describe('the setup of a room with things that burn', () => {
       }),
     );
     expect(() => boxesOf(ROOM, PIECES)).toThrow("no thing that burns 'barrel'");
+  });
+
+  it('gives the world none of the boxes of what falls apart, and each thing its own', () => {
+    const setup = setupOf(ROOM, 1);
+
+    expect(setup.boxes).toEqual(boxesOf({ ...ROOM, burnables: [] }, PIECES, BURNABLES));
+    const standing = burnablePiecesOf(ROOM, BURNABLES);
+    expect(setup.burnables?.slice(0, ROOM.burnables.length).map(({ solid }) => solid)).toEqual(
+      standing.map((piece) => boxesOfPiece(piece, PIECES)),
+    );
+    // A pool leaves nothing, and neither does a door.
+    expect(setup.burnables?.at(-1)).not.toHaveProperty('solid');
+    const doors = setupOf(entry(ROOMS, 'doors'), 1).burnables ?? expect.fail();
+    expect(doors.length).toBeGreaterThan(0);
+    for (const door of doors) expect(door).not.toHaveProperty('solid');
   });
 
   it('has no key of them in a room without, and rules of fire only for a pyre', () => {
@@ -526,6 +541,64 @@ describe('the things that burn as they are drawn', () => {
   it('fails for a piece that is not there', () => {
     const made = run();
     expect(() => createBurnableView(made.duel, ROOM, boxes, [], numbers)).toThrow('not there');
+  });
+});
+
+describe('a thing that has burnt out, as it is drawn', () => {
+  /** The view of the run of the shot, each thing with its remains and a shadow of its own. */
+  function withRemains() {
+    const made = run();
+    const things = burnablePiecesOf(ROOM, BURNABLES).map((standing) => ({
+      standing,
+      place: { enabled: true },
+      setOpacity: vi.fn(),
+      parts: [],
+      left: { place: { enabled: false }, setOpacity: vi.fn() },
+      casts: { enabled: true },
+    }));
+    const view = createBurnableView(
+      made.duel,
+      ROOM,
+      boxes,
+      things as unknown as DrawnThing[],
+      numbers,
+    );
+    const frame = (): void => {
+      view.add(null, null, made.duel.sim.tick, 1);
+    };
+    /** What is drawn and casts of the thing in this place: itself, its remains and its shadow. */
+    const drawnOf = (thing: number) => {
+      const { place, left, casts } = things[thing] ?? expect.fail();
+      return [place.enabled, left.place.enabled, casts.enabled];
+    };
+    return { ...made, view, frame, drawnOf, things };
+  }
+
+  it('gives way to its remains and casts no shadow, and stands again in a new run', () => {
+    const { to, duel, frame, drawnOf } = withRemains();
+    to(SHOTS['fire-burning']?.tick ?? 0);
+    frame();
+    expect(drawnOf(LONE)).toEqual([true, false, true]);
+
+    to(shot.tick);
+    frame();
+
+    expect(drawnOf(LONE)).toEqual([false, true, false]);
+    expect(drawnOf(WALL)).toEqual([true, false, true]);
+
+    duel.restart();
+    frame();
+
+    expect(drawnOf(LONE)).toEqual([true, false, true]);
+  });
+
+  it('has its remains drawn as faint as the cut has it', () => {
+    const { view, things } = withRemains();
+
+    view.walls[LONE]?.setOpacity(0.5);
+
+    expect(things[LONE]?.left.setOpacity).toHaveBeenCalledWith(0.5);
+    expect(things[LONE]?.setOpacity).toHaveBeenCalledWith(0.5);
   });
 });
 

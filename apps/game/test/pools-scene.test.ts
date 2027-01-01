@@ -18,7 +18,7 @@ import { CAMERA_FOV, cameraAround } from '../src/render/camera';
 import type { DrawnPiece } from '../src/scene/pieces';
 import { createPoolView } from '../src/scene/pools';
 import { lentStands } from '../src/scene/lights';
-import { boxesOf } from '../src/world/pieces';
+import { boxesOf, worldBoxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 import { withFlasks } from './oil';
 import { NO_RISE } from './rooms';
@@ -40,7 +40,7 @@ function built({
   lit = false,
   room = withFlasks(1, { lit }),
 }: { lit?: boolean; room?: Room } = {}) {
-  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: 1, world });
   const app = headlessApp();
   const pieces = poolsOf(duel.sim).map(() => {
@@ -206,7 +206,7 @@ describe('a flask as it is drawn', () => {
 describe('the cursor on a pool', () => {
   it('finds dark oil for an arrow that flies alight', () => {
     const room = withClass(withFlasks(1), entry(CLASSES, 'hunter'));
-    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world });
     run(duel, 60, interact);
     run(duel, 90, aim, toss);

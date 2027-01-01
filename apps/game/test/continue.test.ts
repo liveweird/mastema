@@ -27,7 +27,7 @@ import { findSavedRun, type SavedRun, type TakenRun } from '../src/save/saved';
 import { readSavedRun } from '../src/save/stored';
 import { createWriter } from '../src/save/writer';
 import { createStore, type Store } from '../src/store/store';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FakeStorage, fakeStorage } from './fake-storage';
 import { walking } from './walker';
@@ -38,7 +38,7 @@ const { room } = dungeonOf(DUNGEON);
 
 let world: World;
 beforeAll(async () => {
-  world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
 });
 afterAll(() => {
   world.destroy();
@@ -274,7 +274,7 @@ describe('a run that is saved while a pile burns', () => {
   const barrel = theirs.burnables.find(({ position }) => position.x === -10.5);
   let ground: World;
   beforeAll(async () => {
-    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+    ground = await createWorld(worldBoxesOf(theirs, PIECES, BURNABLES));
   });
   afterAll(() => {
     ground.destroy();
@@ -343,7 +343,7 @@ describe('a run that is saved while a flask of oil flies, and while its pool bur
   );
   let ground: World;
   beforeAll(async () => {
-    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+    ground = await createWorld(worldBoxesOf(theirs, PIECES, BURNABLES));
   });
   afterAll(() => {
     ground.destroy();
@@ -420,7 +420,7 @@ describe('a run that is saved while a door burns, and after one has burnt throug
   const theirs = dungeonOf(SEED).room;
   let ground: World;
   beforeAll(async () => {
-    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+    ground = await createWorld(worldBoxesOf(theirs, PIECES, BURNABLES));
   });
   afterAll(() => {
     ground.destroy();
@@ -499,7 +499,7 @@ describe('a run that is saved with an arrow that burns', () => {
   const barrel = theirs.burnables.find(({ position }) => position.x === -10.5);
   let ground: World;
   beforeAll(async () => {
-    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+    ground = await createWorld(worldBoxesOf(theirs, PIECES, BURNABLES));
   });
   afterAll(() => {
     ground.destroy();
@@ -601,7 +601,7 @@ describe('a run that is saved after a thing was put out', () => {
   const thing = theirs.burnables.findIndex(({ position }) => position.x === -10.5);
   let ground: World;
   beforeAll(async () => {
-    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+    ground = await createWorld(worldBoxesOf(theirs, PIECES, BURNABLES));
   });
   afterAll(() => {
     ground.destroy();
@@ -659,7 +659,7 @@ describe('a run that is saved while a bearer walks to a light that he has seen d
   const theirs = dungeonOf(SEED, entry(CLASSES, 'rogue')).room;
   let ground: World;
   beforeAll(async () => {
-    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+    ground = await createWorld(worldBoxesOf(theirs, PIECES, BURNABLES));
   });
   afterAll(() => {
     ground.destroy();
@@ -731,7 +731,7 @@ describe('a run that is saved while a pile burns that a bearer’s torch lit', (
   const theirs = dungeonOf(SEED).room;
   let ground: World;
   beforeAll(async () => {
-    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+    ground = await createWorld(worldBoxesOf(theirs, PIECES, BURNABLES));
   });
   afterAll(() => {
     ground.destroy();

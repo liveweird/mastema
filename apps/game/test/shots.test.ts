@@ -26,7 +26,7 @@ import { createCameraRig, followWithRig } from '../src/render/camera-rig';
 import { type Figure, followFigures } from '../src/render/characters/figures';
 import { eyeGlint } from '../src/render/characters/glow';
 import { createPlayerView } from '../src/render/view';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 
 /** The room that a shot is taken in. */
 const roomOfShot = (shot: Shot) => {
@@ -40,7 +40,7 @@ const roomOfShot = (shot: Shot) => {
 /** A shot played to its tick, with what the simulation refused and what the game would draw. */
 function play(shot: Shot) {
   const room = roomOfShot(shot);
-  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: shot.seed, world, adapt: setupOfShot(shot) });
   // What the hook's `shown()` is made of, with a figure of nothing for each character.
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
@@ -157,7 +157,7 @@ describe('the script of a shot', () => {
   it('begins again after a restart, which the panel can ask for while the benchmark runs', () => {
     const shot = SHOTS['dungeon-stair'] ?? expect.fail();
     const { room } = dungeonOf(shot.dungeon ?? expect.fail());
-    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: shot.seed, world, adapt: setupOfShot(shot) });
     const tick = scripted(duel, shot);
     const walked = (): Point => {
@@ -419,7 +419,7 @@ describe('a shot of the catacomb', () => {
     const { duel, characters, camera } = play(shotOf('goblin-eyes'));
     const { position, facing, stats } = bodyOf(duel, GOBLIN);
     const [x, z] = [camera.eye.x - position.x, camera.eye.z - position.z];
-    const world = new FakeWorld(boxesOf(entry(ROOMS, 'catacomb'), PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(entry(ROOMS, 'catacomb'), PIECES, BURNABLES));
 
     expect(awareness(duel.sim, WARRIOR, GOBLIN).seen).toBe(true);
     expect(characters.drawn(GOBLIN)).toBe(1);
@@ -449,7 +449,7 @@ describe('a shot of the catacomb', () => {
   it('has a pier between the camera and him', () => {
     const { duel, camera } = play(shotOf('behind-wall'));
     const { x, z } = bodyOf(duel, WARRIOR).position;
-    const world = new FakeWorld(boxesOf(entry(ROOMS, 'catacomb'), PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(entry(ROOMS, 'catacomb'), PIECES, BURNABLES));
 
     for (const y of [0.3, 0.9, 1.6]) {
       expect(world.lineOfSight(camera.eye, { x, y, z }), String(y)).toBe(false);

@@ -5,10 +5,11 @@ import { CLASSES } from '../src/classes';
 import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { scripted, setupOfShot, type Shot, SHOTS } from '../src/debug/shots';
 import { createDuel, type Duel, withClass } from '../src/duel';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 
 export const HUNTERS = withClass(entry(ROOMS, 'fire'), entry(CLASSES, 'hunter'));
-export const huntersWorld = (): FakeWorld => new FakeWorld(boxesOf(HUNTERS, PIECES, BURNABLES));
+export const huntersWorld = (): FakeWorld =>
+  new FakeWorld(worldBoxesOf(HUNTERS, PIECES, BURNABLES));
 
 export const shotNamed = (name: string): Shot => {
   const shot = SHOTS[name];

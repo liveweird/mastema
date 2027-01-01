@@ -162,6 +162,9 @@ const REJECTED: [string, string[]][] = [
     'burnables',
     [
       ': must NOT have additional properties {"additionalProperty":"radius"}',
+      '/remains: must NOT have fewer than 1 characters {"limit":1}',
+      '/remains: must be null {"type":"null"}',
+      '/remains: must match exactly one schema in oneOf {"passingSchemas":null}',
       '/lasts: must be >= 0.5 {"comparison":">=","limit":0.5}',
       `/light: must have required property 'above' {"missingProperty":"above"}`,
     ],

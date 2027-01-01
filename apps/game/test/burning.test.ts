@@ -22,7 +22,7 @@ import { catchUp } from '../src/save/catch-up';
 import { createRise } from '../src/scene/drawn-stone';
 import { buildLights } from '../src/scene/lights';
 import { CARRIED_LAYERS, LIT_LAYERS } from '../src/scene/shadow-proxies';
-import { boxesOf } from '../src/world/pieces';
+import { boxesOf, worldBoxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 
 const ROOM = entry(ROOMS, 'fire');
@@ -38,7 +38,7 @@ function play(name: 'burning-goblin' | 'burning-warrior') {
   const duel = createDuel({
     room: ROOM,
     seed: shot.seed,
-    world: new FakeWorld(boxes),
+    world: new FakeWorld(worldBoxesOf(ROOM, PIECES, BURNABLES)),
     adapt: setupOfShot(shot),
   });
   const next = scripted(duel, shot);
@@ -148,7 +148,7 @@ describe('the shots of those who burn', () => {
     const again = createDuel({
       room: ROOM,
       seed: saved.shot.seed,
-      world: new FakeWorld(boxes),
+      world: new FakeWorld(worldBoxesOf(ROOM, PIECES, BURNABLES)),
       adapt: setupOfShot(saved.shot),
     });
 

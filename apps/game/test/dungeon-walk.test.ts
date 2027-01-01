@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 
 import { createFight } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 import { BURNABLES, PIECES } from '../src/content';
 import { setDoorsAlight } from './alight';
@@ -20,7 +20,7 @@ it.each(SEEDS)('walks from the start to the exit of dungeon %d', async (seed) =>
   const { room, plan } = dungeonOf(seed);
   const exit = plan.marks.find(({ mark }) => mark === 'exit')?.position;
   if (!exit) throw new Error('A dungeon has an exit');
-  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
   try {
     const alone = withoutHeld({ ...room, spawns: room.spawns.slice(0, 1) });
     const sim = createFight(alone, seed, world);
@@ -46,7 +46,7 @@ it('stands back from a door that burns, and walks on once it is gone, unscorched
   const { room, plan } = dungeonOf(1);
   const exit = plan.marks.find(({ mark }) => mark === 'exit')?.position;
   if (!exit) throw new Error('A dungeon has an exit');
-  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
   try {
     const alone = withoutHeld({ ...room, spawns: room.spawns.slice(0, 1) });
     const sim = createFight(alone, 1, world);

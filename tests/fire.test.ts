@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BURNABLES, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { setupOf } from '../apps/game/src/duel';
-import { boxesOf } from '../apps/game/src/world/pieces';
+import { worldBoxesOf } from '../apps/game/src/world/pieces';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
 
 const room: Room = entry(ROOMS, 'fire');
@@ -46,7 +46,7 @@ function scene(seed: number, x: number, z: number, who = 'goblin-skirmisher'): S
       },
     ],
   };
-  const world = new FakeWorld(boxesOf(changed, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(changed, PIECES, BURNABLES));
   return createSim({ ...setupOf(changed, seed), world });
 }
 
@@ -134,7 +134,7 @@ describe('a barrel that a burning arrow sets alight', () => {
         },
       ],
     };
-    const world = new FakeWorld(boxesOf(changed, PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(changed, PIECES, BURNABLES));
     const sim = createSim({ ...setupOf(changed, 1), world });
 
     run(
@@ -173,7 +173,7 @@ describe('the fire of the real numbers', () => {
       lights: [...room.lights, ...lights],
       spawns: [warrior],
     };
-    const world = new FakeWorld(boxesOf(changed, PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(changed, PIECES, BURNABLES));
     return createSim({ ...setupOf(changed, 1), world });
   }
   const crate = (x: number, z: number) => ({
@@ -261,7 +261,7 @@ describe('a flask of oil with the real numbers', () => {
   });
 
   it('is picked up, thrown with a lit torch, and burns a goblin where it lands', () => {
-    const world = new FakeWorld(boxesOf(laid, PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(laid, PIECES, BURNABLES));
     const sim = createSim({ ...setup, world });
     const pool = (setup.burnables?.length ?? 0) - 1;
     run(sim, 60, interact);

@@ -85,6 +85,7 @@ import blocks from '@mastema/content/materials/blocks.json';
 import bone from '@mastema/content/materials/bone.json';
 import brick from '@mastema/content/materials/brick.json';
 import coal from '@mastema/content/materials/coal.json';
+import coldAsh from '@mastema/content/materials/cold-ash.json';
 import darkSteel from '@mastema/content/materials/dark-steel.json';
 import dressed from '@mastema/content/materials/dressed.json';
 import flaskGlass from '@mastema/content/materials/flask-glass.json';
@@ -123,6 +124,7 @@ import bier from '@mastema/content/pieces/bier.json';
 import bones from '@mastema/content/pieces/bones.json';
 import brazierPiece from '@mastema/content/pieces/brazier.json';
 import cindersA from '@mastema/content/pieces/cinders-a.json';
+import charredHeap from '@mastema/content/pieces/charred-heap.json';
 import cindersB from '@mastema/content/pieces/cinders-b.json';
 import cobwebCorner from '@mastema/content/pieces/cobweb-corner.json';
 import crateBox from '@mastema/content/pieces/crate.json';
@@ -397,6 +399,7 @@ export const MATERIALS = byId([
   bone as Material,
   brick as Material,
   coal as Material,
+  coldAsh as Material,
   darkSteel as Material,
   dressed as Material,
   flags as Material,
@@ -450,6 +453,7 @@ export const PIECES = byId([
   bier,
   bones,
   cindersA,
+  charredHeap,
   cindersB,
   cobwebCorner,
   crateBox,

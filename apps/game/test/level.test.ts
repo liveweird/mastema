@@ -22,7 +22,7 @@ import { dungeonOf } from '../src/dungeon';
 import { isKeptLevel, keptLevel, LEVEL_NAMES, levelNamed, type LevelName } from '../src/level';
 import { onLevel } from '../src/level-factors';
 import { fingerprintOf } from '../src/save/fingerprint';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 import { withBot } from './difficulty/batch';
 
@@ -303,7 +303,7 @@ describe('the setup of a run', () => {
 
   it('keeps its level as the run begins anew, in a fight of content too', async () => {
     const room = withClass(roomOf(entry(FIGHTS, 'two-skirmishers')), CLASSES.hunter);
-    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+    const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world, level: 'hard' });
     const health = (): number[] => duel.sim.characters.map(({ stats }) => stats.health);
     const first = health();
@@ -370,7 +370,7 @@ describe('what the player carries at the start', () => {
     ['a fight', roomOf(entry(FIGHTS, 'two-skirmishers'))],
     ['the practice room', entry(ROOMS, 'practice')],
   ])('is there from the start in %s, and again after a restart', (_, room) => {
-    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world, level: 'easy' });
     const carried = (): number => carriedOf(duel.sim, 0, POTION);
     expect(carried()).toBe(2);
@@ -389,7 +389,7 @@ describe('what the player carries at the start', () => {
     const duel = createDuel({
       room,
       seed: 1,
-      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+      world: new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)),
     });
 
     expect(carriedOf(duel.sim, 0, POTION)).toBe(0);
@@ -417,7 +417,7 @@ function faced(character: string, away: number): Room {
  * of each effect. `turned`: with his back to the foe.
  */
 function taken(room: Room, level: LevelName, turned = false) {
-  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: 1, world, level });
   const blows = new Map<string, number>();
   const beats = new Map<string, number>();

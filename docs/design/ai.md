@@ -212,6 +212,8 @@ From one reaction after it first felt them it keeps out of that fire as out of a
 
 **Burning.** One that [burns](light.md#creatures-that-burn) rolls it out with a dodge, and before all else that it could do. It goes by what it feels itself: that it burns, and where and when it last stood in flames, which holds for the fire of a thing too. So it rolls once it has been out of them for its reaction, away from that place, or to a side where that way is shut or leads over an edge. One that never stood in flames, as one whom a burning arrow set alight, rolls backwards, once it has felt the burning for its reaction. In the flames it does not, for it would catch again. It needs what any dodge needs: the energy, a body that may dodge and is free. How much its personality thinks of dodging blows has no say in it. That another burns is nothing to it.
 
+**What has burnt out.** A barrel or a crate that has [burnt out](light.md#things-that-burn) is gone, but no route learns of it: a way goes round its place for good. A brain walks over the heap where it goes straight at what it sees, for whether the straight way is clear it asks of the world as it is (`straight` of the paths).
+
 Roaming has no place that it makes for, and backing away and circling have none either: they only steer.
 
 `packages/sim/src/paths` answers `PathQuery.route` with up to 16 waypoints for a body of one radius ([ADR 0008](../adr/0008-path-finding.md)).

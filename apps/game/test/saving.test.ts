@@ -9,14 +9,14 @@ import { attachSaving, savedDungeon } from '../src/page/save';
 import { readRunFile } from '../src/save/read';
 import { readSavedRun } from '../src/save/stored';
 import { createStore } from '../src/store/store';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { fakeStorage } from './fake-storage';
 
 const { room } = dungeonOf(3);
 let world: World;
 beforeAll(async () => {
-  world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
 });
 
 /** A page with a game of this address, and what saving listens to on it. */

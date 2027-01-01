@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { BURNABLES, DUNGEONS, entry, PIECES, TEMPLATES } from '../src/content';
 import { createDuel, playerOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 
 const isRoom = new Ajv({ strict: true }).compile<Room>(
   JSON.parse(
@@ -154,7 +154,7 @@ describe('the dungeon of a seed', () => {
     const duel = createDuel({
       room,
       seed: 1,
-      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+      world: new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)),
     });
     const { setup } = duel.recording();
 
@@ -168,7 +168,7 @@ describe('the dungeon of a seed', () => {
     const duel = createDuel({
       room,
       seed: 1,
-      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+      world: new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)),
     });
     const before = structuredClone(duel.recording().setup);
     duel.play([{ kind: 'move', character: 0, x: 1, z: 0, pace: 'walk' }]);

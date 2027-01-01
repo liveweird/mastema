@@ -6,7 +6,7 @@ import { BURNABLES } from '../apps/game/src/content';
 import { burnablePiecesOf } from '../apps/game/src/world/pieces';
 import { EVERY_TEMPLATE, type NamedTemplate } from './every-template';
 
-/** A template with the things of a pile standing in it, solid as they are whole and burnt. */
+/** A template with the things of a pile standing in it, solid as they are whole and burning. */
 export const standingPile = (template: NamedTemplate, pile: TemplatePile): NamedTemplate => ({
   ...template,
   pieces: [...template.pieces, ...burnablePiecesOf({ burnables: pile }, BURNABLES)],

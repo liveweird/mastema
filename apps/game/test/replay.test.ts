@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createFight, playerOf, setupOf } from '../src/duel';
 import { replayFile } from '../src/replay-file';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 import { TIME_OUT, withBot } from './difficulty/batch';
 import { demandNewVersion, demandSameDuels, keptFights } from './difficulty/kept';
@@ -23,7 +23,7 @@ const room = entry(ROOMS, 'duel');
 
 it('a bot fight replays from its recorded commands', async () => {
   const player = playerOf(room) ?? NaN;
-  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const bot = createFight(withBot(room), 3, world);
   // The same fight twice, from the commands that the bot gives in the first.
   const setup = setupOf(room, 3);
@@ -170,7 +170,7 @@ it('refuses a file of another version before it builds a world from it', async (
   // It has no setup, so to build one would throw something else.
   const other = { format: RECORDING_FORMAT, rulesVersion: RULES_VERSION + 1 } as Recording;
 
-  await expect(replayFile(other)).rejects.toThrow(/version 60 of the rules/);
+  await expect(replayFile(other)).rejects.toThrow(/version 61 of the rules/);
 });
 
 describe('recording the fights again', () => {

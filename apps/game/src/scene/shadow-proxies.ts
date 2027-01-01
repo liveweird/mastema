@@ -143,8 +143,11 @@ export function createProxy(
   return entity;
 }
 
-/** The proxies of these boxes as one mesh, not yet in the scene. */
-function createShadowMesh(
+/**
+ * The proxies of these boxes as one mesh, not yet in the scene. It casts for as long as it is
+ * enabled, as `createProxy`'s does.
+ */
+export function createShadowMesh(
   device: pc.GraphicsDevice,
   material: pc.Material,
   boxes: readonly ProxyBox[],

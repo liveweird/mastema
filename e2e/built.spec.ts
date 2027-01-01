@@ -90,6 +90,7 @@ const play = (game: JSHandle<DebugHook>, plan: Play): Promise<Played> =>
         'ignited',
         'putOut',
         'burntThrough',
+        'fellApart',
         'loosed',
       ],
     },
@@ -261,7 +262,8 @@ test('builds nothing as webs over things are burnt and cut', async ({ page }) =>
 });
 
 // Three are set alight by hand and a torch is thrown into the pile: things smoulder and catch by the
-// heat, lights are shared and go on from one thing to another, and all that caught burns out.
+// heat, lights are shared and go on from one thing to another, and all that caught burns out and falls
+// apart into its remains.
 for (const [quality, query] of [
   ['high', PAUSED],
   ['low', LOW],
@@ -283,7 +285,7 @@ for (const [quality, query] of [
 
     report(late);
     // The goblin beside the lone barrel stabs it, so a blow scatters one here too.
-    expect(happened).toEqual(expect.arrayContaining(['ignited', 'scattered']));
+    expect(happened).toEqual(expect.arrayContaining(['ignited', 'scattered', 'fellApart']));
     const stages = await game.evaluate((hook) => hook.burnables()?.map(({ stage }) => stage));
     expect(stages?.filter((stage) => stage === 'burnt')).toHaveLength(7);
     expect(stages).not.toContain('burning');

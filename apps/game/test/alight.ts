@@ -22,6 +22,19 @@ function setAlight(sim: Sim, doors: boolean): void {
   }
 }
 
+/**
+ * Burns out, before the first tick, every thing that leaves remains, with no flame and no sound: on the
+ * first tick they fall apart. Returns their places among the things that burn.
+ */
+export function burnOutPiles(sim: Sim): number[] {
+  const { burnables, remains } = sim as RunningSim;
+  if (!burnables || !remains || sim.tick !== 0)
+    throw new Error('Burn out at the start, where piles are');
+  const gone = remains.of.flatMap((boxes, thing) => (boxes.length > 0 ? [thing] : []));
+  for (const thing of gone) burnables.stage[thing] = 'burnt';
+  return gone;
+}
+
 /** Every thing that burns, but the doors. */
 export function setAllAlight(sim: Sim): void {
   setAlight(sim, false);

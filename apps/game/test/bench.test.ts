@@ -8,7 +8,7 @@ import { attachBench, type BenchPage } from '../src/debug/bench';
 import { scripted, setupOfShot, SHOTS } from '../src/debug/shots';
 import { createDuel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 
 /** As much of an app of the engine as `render` and the benchmark ask for. */
 function pretendApp() {
@@ -45,7 +45,7 @@ function pretendApp() {
 }
 
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
 
 const page: BenchPage = { show: () => undefined, watch: () => undefined };
 
@@ -125,7 +125,7 @@ describe('the benchmark in the running game', () => {
       const duel = createDuel({
         room: dungeon,
         seed: shot.seed,
-        world: new FakeWorld(boxesOf(dungeon, PIECES, BURNABLES)),
+        world: new FakeWorld(worldBoxesOf(dungeon, PIECES, BURNABLES)),
         adapt: setupOfShot(shot),
       });
       const once = scripted(duel, shot);

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BURNABLES, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { setupOf } from '../apps/game/src/duel';
-import { boxesOf } from '../apps/game/src/world/pieces';
+import { worldBoxesOf } from '../apps/game/src/world/pieces';
 import { putOut } from '../packages/sim/src/burnables';
 import type { RunningSim } from '../packages/sim/src/sim';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
@@ -68,7 +68,7 @@ function doorway(spawns: RoomSpawn[], seed = 1): Sim {
   };
   const sim = createSim({
     ...setupOf(hall, seed),
-    world: new FakeWorld(boxesOf(hall, PIECES, BURNABLES)),
+    world: new FakeWorld(worldBoxesOf(hall, PIECES, BURNABLES)),
   });
   kindle(sim);
   return sim;

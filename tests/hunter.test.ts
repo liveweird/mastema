@@ -34,7 +34,7 @@ import {
   SKILLS,
 } from '../apps/game/src/content';
 import { createFight, type FightContent } from '../apps/game/src/duel';
-import { boxesOf } from '../apps/game/src/world/pieces';
+import { worldBoxesOf } from '../apps/game/src/world/pieces';
 import { moveFor } from '../packages/sim/src/brain/options';
 import { shotOf } from '../packages/sim/src/brain/shots';
 import type { RunningSim } from '../packages/sim/src/sim';
@@ -96,7 +96,7 @@ function fight(spawns: Spawn[], { walls = [], torch, content = CONTENT }: Built 
     burnables: [],
     webs: [],
   };
-  return createFight(made, 1, new FakeWorld(boxesOf(made, PIECES, BURNABLES)), content);
+  return createFight(made, 1, new FakeWorld(worldBoxesOf(made, PIECES, BURNABLES)), content);
 }
 
 /** A wall across the way, its near face this far from the middle of one at 0, 0 who faces +x. */
@@ -523,7 +523,7 @@ describe('the burning arrow of the Hunter', () => {
 
   function inRoom(spawns: Spawn[], room: Partial<Room> = {}): Sim {
     const its: Room = { ...made, lights: wallTorch, spawns, ...room };
-    return createFight(its, 1, new FakeWorld(boxesOf(its, PIECES, BURNABLES)));
+    return createFight(its, 1, new FakeWorld(worldBoxesOf(its, PIECES, BURNABLES)));
   }
 
   const lit = (sim: Sim) => effectsOf(sim, HUNTER).find(({ effect }) => effect === 'lit-arrow');
@@ -597,7 +597,7 @@ describe('the burning arrow of the Hunter', () => {
 
   it('is not lit in the room of the watch, where he puts the brazier out', () => {
     const its: Room = { ...entry(ROOMS, 'watch'), spawns: [at('hunter', -7.4, 0, 180)] };
-    const sim = createFight(its, 1, new FakeWorld(boxesOf(its, PIECES, BURNABLES)));
+    const sim = createFight(its, 1, new FakeWorld(worldBoxesOf(its, PIECES, BURNABLES)));
 
     run(sim, 180, [
       { kind: 'aim', character: HUNTER, x: -8.5, z: 0 },

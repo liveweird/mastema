@@ -1,5 +1,5 @@
 // Things that burn (docs/design/light.md#things-that-burn): a hand with a lit torch sets one alight,
-// it burns for as long as its kind says, and it stands there burnt.
+// it burns for as long as its kind says, and it is burnt.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -243,7 +243,7 @@ describe('a thing that burns', () => {
     expect(handOf(sim, 0).work).toBe('none');
   });
 
-  it('burns until the tick that its fuel says, and then stands there burnt and dark', () => {
+  it('burns until the tick that its fuel says, and then is burnt and dark', () => {
     const sim = scene([{}, FAR]);
     run(sim, CAUGHT, interact(0));
 

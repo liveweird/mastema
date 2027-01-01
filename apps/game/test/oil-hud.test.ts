@@ -7,7 +7,7 @@ import { BURNABLES, entry, FEEL, PIECES } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
 import { createHudReader } from '../src/hud/state';
 import { createPlayerView } from '../src/render/view';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { withFlasks } from './oil';
 
 const NUMBERS = entry(FEEL, 'standard').view;
@@ -18,7 +18,7 @@ const interact: Command = { kind: 'interact', character: WARRIOR };
 const toss: Command = { kind: 'use', character: WARRIOR, skill: OIL };
 
 function newHud(room = withFlasks(2)) {
-  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: 1, world });
   const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
   duel.tick();

@@ -18,7 +18,7 @@ import {
 } from '../src/content';
 import { CLASSES } from '../src/classes';
 import { catchUp } from '../src/save/catch-up';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener, type DuelOptions, withClass } from '../src/duel';
 import { chipText, harmOf } from '../src/hud/effects';
 import { bindingsOf } from '../src/input/bindings';
@@ -53,7 +53,7 @@ import { litArrow, shotNamed } from './lit';
 
 const room = entry(ROOMS, 'practice');
 const NUMBERS = entry(FEEL, 'standard').view;
-const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
 const WARRIOR = 0;
 const DUMMY = 1;
 
@@ -554,7 +554,7 @@ describe('the sign that he sneaks', () => {
     const duel = createDuel({
       room: catacomb,
       seed: 1,
-      world: new FakeWorld(boxesOf(catacomb, PIECES, BURNABLES)),
+      world: new FakeWorld(worldBoxesOf(catacomb, PIECES, BURNABLES)),
       adapt: (setup) => ({
         ...setup,
         lights: setup.lights.map((light) =>
@@ -1411,7 +1411,7 @@ describe('the line of the free hand', () => {
       spawns: catacomb.spawns.map((spawn, i) => (i === 0 ? { ...spawn, position: at } : spawn)),
       finds: full ? [{ item: POTION, position: at, heldBy: null }] : catacomb.finds,
     };
-    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world, adapt: full ? withPotions(2) : undefined });
     const view = createPlayerView(duel, WARRIOR, NUMBERS);
     const read = createHudReader(duel, WARRIOR, view, running);
@@ -1530,7 +1530,7 @@ describe('the line of the free hand', () => {
     const duel = createDuel({
       room,
       seed: 1,
-      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+      world: new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)),
     });
     const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
     duel.tick();

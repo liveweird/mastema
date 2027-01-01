@@ -26,7 +26,7 @@ import { findSavedRun } from '../src/save/saved';
 import { writeSavedRun } from '../src/save/stored';
 import { createWriter } from '../src/save/writer';
 import { createStore, type Store } from '../src/store/store';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { fakeStorage } from './fake-storage';
 import { BEGAN, ended, exportFile, runFile, savedRun } from './saved-files';
@@ -36,7 +36,7 @@ const { room } = dungeonOf(DUNGEON);
 
 let world: World;
 beforeAll(async () => {
-  world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
 });
 afterAll(() => {
   world.destroy();

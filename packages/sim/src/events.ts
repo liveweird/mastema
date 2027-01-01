@@ -266,6 +266,11 @@ export type SimEvent =
       readonly by: number;
       readonly at: Point;
     }
+  /**
+   * A barrel or a crate that is burnt has fallen apart: it is solid no more. `thing` is its place
+   * among the things that burn and `at` the middle of its foot. Nobody hears it.
+   */
+  | { readonly kind: 'fellApart'; readonly thing: number; readonly at: Point }
   /** It called its allies. */
   | { readonly kind: 'called'; readonly character: number; readonly at: Point }
   /** It took flight, or turned to fight again. */

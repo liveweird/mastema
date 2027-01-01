@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Burnable",
-  "description": "A kind of thing that burns, such as a barrel. The hand of one who holds a lit torch, a torch that lands beside it or the heat of a fire sets it alight, it burns for a while, and then it stands there burnt. A skill that quenches puts it out: then it can be set alight again, and burns for what was left.",
+  "description": "A kind of thing that burns, such as a barrel. The hand of one who holds a lit torch, a torch that lands beside it or the heat of a fire sets it alight, it burns for a while, and then it is burnt. A skill that quenches puts it out: then it can be set alight again, and burns for what was left.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "piece", "kindle", "warms", "lasts", "light", "scatter"],
+  "required": ["id", "name", "piece", "remains", "kindle", "warms", "lasts", "light", "scatter"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -17,9 +17,13 @@
       "minLength": 1
     },
     "piece": {
-      "description": "The id of the piece by which it is drawn and by whose boxes it is solid, whole and burnt.",
+      "description": "The id of the piece by which it is drawn and by whose boxes it is solid while it stands.",
       "type": "string",
       "minLength": 1
+    },
+    "remains": {
+      "description": "The id of the piece that is drawn in its place once it is burnt. Its boxes then leave the world: nothing stops at what is left, which has none of its own. null for one that leaves nothing of its own: it stays as it is drawn and as solid as it was, and a door burns through.",
+      "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }]
     },
     "kindle": {
       "description": "Setting it alight with a lit torch in the hand, at any pace. It is all or nothing, at the end.",
@@ -73,7 +77,7 @@
       }
     },
     "scatter": {
-      "description": "What a blow that harms and looses nothing does to it while it burns: it is burnt out at once and stands there burnt, and everyone near its flame catches fire. null for one that no blow scatters.",
+      "description": "What a blow that harms and looses nothing does to it while it burns: it is burnt out at once, and everyone near its flame catches fire. null for one that no blow scatters.",
       "oneOf": [
         { "type": "null" },
         {

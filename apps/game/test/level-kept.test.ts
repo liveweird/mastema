@@ -22,7 +22,7 @@ import { findSavedRun } from '../src/save/saved';
 import { giveUpSavedRun, readSavedRun } from '../src/save/stored';
 import { createWriter } from '../src/save/writer';
 import { createStore, type Store } from '../src/store/store';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { fakeStorage } from './fake-storage';
 import { ended } from './saved-files';
@@ -34,8 +34,8 @@ const rooms = { dungeon: dungeonOf(DUNGEON).room, practice: entry(ROOMS, 'practi
 let worlds: Readonly<Record<keyof typeof rooms, World>>;
 beforeAll(async () => {
   worlds = {
-    dungeon: await createWorld(boxesOf(rooms.dungeon, PIECES, BURNABLES)),
-    practice: await createWorld(boxesOf(rooms.practice, PIECES, BURNABLES)),
+    dungeon: await createWorld(worldBoxesOf(rooms.dungeon, PIECES, BURNABLES)),
+    practice: await createWorld(worldBoxesOf(rooms.practice, PIECES, BURNABLES)),
   };
 });
 afterAll(() => {

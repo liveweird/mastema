@@ -23,7 +23,7 @@ const PILE = [9, 13] as const;
 const whole = { stage: 'whole', charred: 0, glow: 0, flames: 0 };
 const stillWhole = (count: number) => Array.from({ length: count }, () => whole);
 
-test('barrels stand whole, then in flames, and are left charred', async ({ page }) => {
+test('barrels stand whole, then in flames, and are burnt out', async ({ page }) => {
   test.setTimeout(300_000);
   const game = await openGame(page, `shot=fire-burning&${QUERY}`);
 

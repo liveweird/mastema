@@ -35,7 +35,7 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 
 ## Things that burn
 
-`burnables` are the [things that burn](light.md#things-that-burn) of a room, each with its light source and the height of its piece, and may be left out. A run with them needs `fire` in the rules of combat, and `createSim` works out once what each can be warmed by. `burnableOf` reads how one stands.
+`burnables` are the [things that burn](light.md#things-that-burn) of a room, each with its light source and the height of its piece, and may be left out. A run with them needs `fire` in the rules of combat, and `createSim` works out once what each can be warmed by. `burnableOf` reads how one stands. A barrel or a crate has its boxes with it, `solid`, and no world and no list of boxes holds them: `createSim` puts them into the world that it is given, and one that is burnt leaves it ([ADR 0014](../adr/0014-what-burns-away.md)).
 
 With `fire` the rules need `bodyFire`, the light source of [one who burns](light.md#creatures-that-burn). Then a run with such things or with a light that burns gets the dark lights that are there to be lent, after those that it was given. A run without either has none of this and hashes nothing of it. One with a pyre alone hashes nothing of it until somebody stands in flames. A character states its [fear of fire](ai.md#fear-of-fire), `fearsFire`, only in a run with a fire: the game leaves it out elsewhere, so such a run is as it was.
 
@@ -59,7 +59,7 @@ With `fire` the rules need `bodyFire`, the light source of [one who burns](light
 6. Movement.
 7. Arrows are loosed and fly.
 8. All hits of the tick, those of arrows too, are collected and then resolved together. Then what burns and was struck is [scattered](light.md#a-blow-that-scatters), and the webs that were struck fall.
-9. Heat [warms](light.md#things-that-burn) what stands near a fire, by the stages as they are after the hits, before any fuel is taken: one that was [scattered](light.md#a-blow-that-scatters) in step 8 warms nothing any more. What is warm enough catches. What burns uses its fuel, and a door with none left opens for good. Then fires scorch who stands in them, and who has stood in them for long enough catches fire. Effects work: harm over time is taken, and what has had its time ends.
+9. Heat [warms](light.md#things-that-burn) what stands near a fire, by the stages as they are after the hits, before any fuel is taken: one that was [scattered](light.md#a-blow-that-scatters) in step 8 warms nothing any more. What is warm enough catches. What burns uses its fuel, and a door with none left opens for good. A barrel or a crate that is burnt, by then or by a skill or a blow of this tick, falls apart, and what it held up comes down. Then fires scorch who stands in them, and who has stood in them for long enough catches fire. Effects work: harm over time is taken, and what has had its time ends.
 10. The dead are counted.
 11. Carried lights move to their carriers, as those do that burn on somebody, and thrown ones fly. A [flask](combat.md#oil) at the end of its way breaks. A torch that came down on this tick sets alight what is beside it, and which doors stop light is settled by what burns now. Then the lights of what burns are seen to: one that burned on a creature which burns no more goes out, one whose thing is burnt goes on or goes out, the things that caught on this tick get one, then the creatures that have none, and each lent one moves and grows.
 12. Senses.

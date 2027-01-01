@@ -57,7 +57,7 @@ import { createRestart, drawSeed, otherSeed, type Restart, withDungeon, withSeed
 import type { Rise } from './scene/drawn-stone';
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
-import { boxesOf } from './world/pieces';
+import { boxesOf, worldBoxesOf } from './world/pieces';
 import { startWorld } from './world/world';
 
 /** What a room with a player has for him. */
@@ -182,7 +182,7 @@ export async function boot(
   // Both are needed before the first tick and the first frame.
   const [gpu, world] = await Promise.all([
     createGpu(canvas),
-    startWorld(boxesOf(room, PIECES, BURNABLES)),
+    startWorld(worldBoxesOf(room, PIECES, BURNABLES)),
   ]);
   // Set once the room is built, and no tick runs before that.
   let lightDrawn: (light: number) => boolean = () => false;
