@@ -45,6 +45,17 @@ The light of a [thing that burns](light.md#things-that-burn) tells where a fire 
 
 It forgets one that it does not see once the longest thing of the run could have burnt out since, or, sooner, when it has a clear line to the place within its `sight.flame` and no light stands there by a thing any more. It sees that at once, as it does a door. A door that was put out hides its own middle, where its flame was: of the fire of a door it looks at the face on its side. A [pool of oil](combat.md#oil) that burns is a fire as any other, and a dark one is none. A light on one who burns is no fire, and the dead keep nothing. A fire without a light is known only to one who stands in it. The brain goes by what it has known for one reaction ([AI](ai.md#ways-round-walls)).
 
+## Dark lights
+
+A [bearer](ai.md#lighting-again) of a torch keeps which lights it has seen dark (`senses/tending.ts`). It counts only those that stood lit as the run began, in nobody's hand, and that a flame can kindle. A [web over a light](combat.md#webs-over-things) hangs only over one that was dark then, so none of these has one.
+
+- **It comes to know one** on a tick on which the light is dark and it sees its place, by the rule of [sight](#sight) for a thing. It keeps that tick.
+- **A way must lead there.** As it first sees one dark it asks the ways once, from its post to the light: it leaves one for good where no way leads to a place from which its hand gets at it, within its reach and with a line from its eyes. A way so long that it was [cut short](ai.md#ways-round-walls) it takes to lead there.
+- **It knows it no longer** once the light burns and its side lit it, which it knows without looking, or once it sees its flame, as far as its `sight.flame`. A light that the other side lit, out of its sight, it still takes to be dark.
+- The brain is handed a light that it has known dark for its reaction. That it burns again reaches the brain on the next tick, with no reaction, as a fire that is gone does.
+
+A run without a bearer keeps nothing of this, and hashes nothing of it.
+
 ## Doors
 
 Each character takes every door to be as it stood at the start, until it sees otherwise. What it sees is the [handle](combat.md#doors) on its own side, by the rule of [sight](#sight): within 2 m whichever way it faces, further in its cone, with a clear line and, further than it sees in the dark, with light on the handle. Then it takes the door to be as it is, on that tick. To hear a door work tells nothing of it, and the dead learn nothing. Only `senses/doors.ts` says when. What one takes a door to be is state, and hashed with the doors. The brain goes by it ([AI](ai.md#doors)). It is kept for the player's character too, though the picture draws every door as it is.
