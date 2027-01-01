@@ -136,7 +136,16 @@
     "only": null,
     "shapes": []
   },
-  "torch": null,
+  "torch": {
+    "bone": "handslot.l",
+    "at": { "x": -0.02, "y": -0.01, "z": 0.115 },
+    "above": 0.445,
+    "shield": {
+      "bone": "chest",
+      "at": { "x": 0, "y": 0.1, "z": -0.215 },
+      "turn": { "x": 0, "y": 180, "z": 0 }
+    }
+  },
   "palette": [],
   "clips": {
     "idle": {

@@ -179,8 +179,9 @@ export function readOptions(
   const line = params.get('readout');
   const resume = params.get('resume') === '1';
   const fires = Math.min(count('fires', 0), MOST_SPARE_FIRES);
-  // A shot shows its room with those who stand in it.
-  const fight = !shot && Object.hasOwn(FIGHTS, named) ? named : null;
+  // A shot shows its room with those who stand in it, or the fight that it names.
+  const asks = shot ? (shot.fight ?? '') : named;
+  const fight = Object.hasOwn(FIGHTS, asks) ? asks : null;
   // A fight names its room.
   const asked = fight === null ? room : entry(FIGHTS, fight).room;
   const dungeon = shot ? (shot.dungeon ?? null) : fight === null ? seedOf('dungeon') : null;
