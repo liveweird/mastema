@@ -1,6 +1,6 @@
 # After 0.1: a draft
 
-**Direction A was chosen on 2026-12-28,** and that every run starts from nothing: the [plan of M7](milestones/m7.md) holds what is decided. C followed as version 0.3 ([plan](milestones/m8.md)). The rest is still a proposal. Every idea stays `[new]` in the [backlog](../BACKLOG.md) until then. The milestone that is chosen gets a plan of its own in `docs/milestones/`.
+**Direction A was chosen on 2026-12-28,** and that every run starts from nothing: the [plan of M7](milestones/m7.md) holds what is decided. C followed as version 0.3 ([plan](milestones/m8.md)), and B is version 0.4 ([plan](milestones/m9.md)). The rest is still a proposal. Every idea stays `[new]` in the [backlog](../BACKLOG.md) until then. The milestone that is chosen gets a plan of its own in `docs/milestones/`.
 
 ## Where 0.1 leaves the game
 

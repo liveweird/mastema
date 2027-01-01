@@ -107,6 +107,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **M6 Version 0.1 (built, [plan](milestones/m6.md), [playtest](playtests/m6.md) owed):** simple treasure, restart the same dungeon or a new one, save on exit, menus, difficulty levels, signs that you were noticed, HUD and sound. Music comes later. *Done when* you can play a full run from start to death or escape.
 - **M7 Version 0.2, "What you find" (in work, [plan](milestones/m7.md), [playtest](playtests/m7.md) owed):** healing potions in side rooms, elixirs, drops, treasure with a worth and a second weapon for each class. Every run still starts from nothing, but on Easy with two healing potions. *Done when* you find a side room worth its danger.
 - **M8 Version 0.3, "Fire" (built, [plan](milestones/m8.md), [playtest](playtests/m8.md) owed):** barrels, crates, wooden doors, oil and creatures that burn, fire that spreads and always ends, burning arrows, goblins that fear fire and goblins with torches. *Done when* you find that fire is worth its risk.
+- **M9 Version 0.4, "Another place" (approved, [plan](milestones/m9.md)):** a mine as a second kind of dungeon, and spiders. *Done when* you play both places and want to go back to the mine.
 - **No inventory or loot system in 0.1:** each class has a fixed set of weapons. Treasure lies in set places and only adds to your score for the run. Arrows, bolts and bandages are plain counters.
 - **Later:** everything in the "Later" sections of `BACKLOG.md`, such as an inventory, bosses, magic, water and new dungeon types.
 
