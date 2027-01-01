@@ -50,7 +50,7 @@ export interface Burnable {
      */
     source: string;
     /**
-     * How far over the top of the thing its flame is, in metres. Its light shines from there and it scorches around there.
+     * How far over the top of the thing its flame is, in metres. Its light shines from there and it burns around there.
      */
     above: number;
   };

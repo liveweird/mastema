@@ -87,7 +87,7 @@ No hit lands in its first 15 ticks. A blow that is still active after them can s
 
 It can start when the character is free, when it guards, and in an uncommitted windup, which it drops: nothing is paid but the dodge. So a dodge is the dearer, safer way out of an attack, and a feint the cheaper one.
 
-It also rolls out the flames on one who [burns](light.md#creatures-that-burn), on its first tick and for no more than its energy.
+It also rolls out the flames on one who [burns](light.md#creatures-that-burn), on its first tick and for no more than its energy. In its harmless ticks flames do not catch.
 
 ## Falls
 
@@ -349,7 +349,7 @@ The flask of oil, `oil-flask`, is an [item](#finds) of a third slot, `oil`: it i
 - **It breaks** where it comes down, on whatever is there, and leaves a **pool**: a [thing that burns](light.md#things-that-burn) of the kind `oil`, 1.5 m across and flat, which stops no body, blow, arrow or eye. The breaking is heard 8 m, as a torch that lands is, and the event is `spilt`. A body in the way does not stop it, and it harms nobody.
 - **Its oil burns as it lands** where its thrower held a lit torch as he threw, and it is then his doing. Else a lit torch that lies within `landed` (1 m) of it, or a burning arrow at rest within `fire.arrow.near` of its edge, sets it alight, by the nearest: a torch before an arrow.
 - **A dark pool lasts for good,** and is set alight as any thing is: by the hand with a lit torch (1 s, heard 4 m), a torch that comes down beside it, a burning arrow or the heat of a fire, which needs only 0.5 s.
-- **Burning, it lasts 6 s** and gives the light of a wood fire. It scorches who has his middle within 0.75 m of its middle, but nobody through stone or a shut door. It is scattered by no blow. Snuff puts it out, and it is dark oil again with the fuel that is left.
+- **Burning, it lasts 6 s** and gives the light of a wood fire. It sets alight who has his middle within 0.75 m of its middle, but nobody through stone or a shut door. It is scattered by no blow. Snuff puts it out, and it is dark oil again with the fuel that is left.
 - **A door.** Oil that can still burn, with its middle in the box of a door, holds the door open, and so does a flask that flies through it. A pool on the top of a door comes down as the door opens.
 - **Nothing is made in a run.** A run needs a pool of the kind for each flask on its floors or in a hand, which is nowhere until its flask has broken. Two thrown on one tick take their pools by where they go, so the order of the list of characters decides nothing.
 
@@ -391,8 +391,7 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 | Venom | 3 health a second | 8 s | no | Poisoned Blade |
 | Blinded | sight cone × 0, sight ranges × 0 | 2 s | no | Throw Sand |
 | Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |
-| Scorched | 5 health each half second | 0.5 s | no | [a fire](light.md#fire-that-burns) |
-| Burning | 3 health a second; he is [lit](light.md#creatures-that-burn) | 4 s | no | half a second in the flames of a fire, a [burning arrow](#arrows), or a blow that [scatters](light.md#a-blow-that-scatters) a fire beside him |
+| Burning | 5 health a second; he is [lit](light.md#creatures-that-burn) | 5 s, anew on every tick in flames | no | the flames of a [fire](light.md#fire-that-burns) at once, a [burning arrow](#arrows), or a blow that [scatters](light.md#a-blow-that-scatters) a fire beside him |
 | Lit arrow | his next arrow or bolt [burns](#arrows) | 10 s | no | the [free hand](#the-free-hand) at a fire |
 | Swiftness | speed × 1.25, dodge distance × 1.3 | 30 s | no | the [elixir](#elixirs) of swiftness |
 | Owl's eyes | sight ranges × 1.5, sight cone × 1.25 | 30 s | no | the elixir of owl's eyes |

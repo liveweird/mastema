@@ -1,5 +1,5 @@
-// Creatures that burn (docs/design/light.md#creatures-that-burn): who has stood in flames for half a
-// second catches fire, burns on for four seconds once he is out of them, and rolls it out with a dodge.
+// Creatures that burn (docs/design/light.md#creatures-that-burn): who touches flames is alight at once,
+// burns on for five seconds once he is out of them, and rolls it out with a dodge.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -23,7 +23,6 @@ import {
   barrel,
   burns,
   BURNS,
-  CATCHES,
   caught,
   CAUGHT,
   FAR,
@@ -32,11 +31,9 @@ import {
   pyre,
   scene,
   SCORCHING,
-  scorched,
   setup,
   stageOf,
   taken,
-  type Told,
 } from './fire';
 import {
   dodge,
@@ -55,8 +52,11 @@ import {
 const inPyre = (who: Placed = {}, more: readonly Placed[] = [FAR]): Sim =>
   scene([who, ...more], { torches: [], burnables: [], lights: [pyre(0)] });
 
-/** The rules of a run without those of fire: a pyre scorches, and nobody catches. */
-const WITHOUT_CATCHING: SimRules = { ...SCORCHING, combat: { ...RULES.combat } };
+/** The ticks of a dodge of a Warrior in which flames do not catch him. */
+const HARMLESS = WARRIOR.dodge.invulnerable * 60;
+
+/** The rules of a run without those of fire: a pyre still gives its effect, and nothing is noted. */
+const WITHOUT_FIRE: SimRules = { ...SCORCHING, combat: { ...RULES.combat } };
 
 /** Puts a character somewhere at once, so that a test says on which tick he is out of the flames. */
 function put(sim: Sim, character: number, x: number, z = 0): void {
@@ -69,69 +69,50 @@ const sum = (all: readonly { readonly damage: number }[]) =>
   all.reduce((total, { damage }) => total + damage, 0);
 
 describe('one who stands in flames', () => {
-  it('catches fire after half a second in them, and not a tick before', () => {
+  it('is alight on the first tick in them, and is told so once', () => {
     const sim = inPyre();
 
-    const events = run(sim, 1 + CATCHES);
-
-    // On tick 1 he stood in them for the first time.
-    expect(caught(events)).toEqual([{ character: 0, tick: 1 + CATCHES }]);
-    expect(scorched(events)).toHaveLength(1);
+    expect(caught(run(sim, 1))).toEqual([{ character: 0, tick: 1 }]);
+    expect(caught(run(sim, 300))).toEqual([]);
   });
 
-  it('catches in the flames of a thing as in those of a light', () => {
+  it('is alight by the flames of a thing as by those of a light', () => {
     const sim = scene([{}, FAR], { burnables: [barrel(0.8)] });
 
-    const events = run(sim, CAUGHT + CATCHES, interact(0));
+    const events = run(sim, CAUGHT, interact(0));
 
-    expect(caught(events)).toEqual([{ character: 0, tick: CAUGHT + CATCHES }]);
+    expect(caught(events)).toEqual([{ character: 0, tick: CAUGHT }]);
   });
 
-  it('does not catch when he leaves them in time, and begins anew when he comes back', () => {
+  it('loses five health in each second, first a second after he caught', () => {
     const sim = inPyre();
-    const events: Told[number][] = [];
-    for (let round = 0; round < 5; round += 1) {
-      events.push(...run(sim, CATCHES));
-      put(sim, 0, 3);
-      events.push(...run(sim, 1));
-      put(sim, 0, 0);
-    }
-    expect(caught(events)).toEqual([]);
 
-    expect(caught(run(sim, CATCHES))).toEqual([]);
-    expect(caught(run(sim, 1))).toHaveLength(1);
+    const events = run(sim, 301);
+
+    expect(taken(events, 'burning')).toEqual(
+      [61, 121, 181, 241, 301].map((tick) => ({ damage: 5, tick })),
+    );
+    expect(health(sim)).toBe(WARRIOR.health - 25);
   });
 
-  it('is in them still as he goes from one fire into another', () => {
+  it('keeps that beat as he goes from one fire into another', () => {
     const sim = scene([{}, FAR], { torches: [], burnables: [], lights: [pyre(0), pyre(1.5)] });
     run(sim, 20);
     put(sim, 0, 1.5);
 
-    expect(caught(run(sim, CATCHES))).toEqual([{ character: 0, tick: 1 + CATCHES }]);
+    const events = run(sim, 101);
+
+    expect(taken(events, 'burning').map(({ tick }) => tick)).toEqual([61, 121]);
+    expect(caught(events)).toEqual([]);
   });
 
-  it('catches no sooner in two fires at once', () => {
+  it('loses no more in two fires at once than in one', () => {
     const sim = scene([{}, FAR], { torches: [], burnables: [], lights: [pyre(0.4), pyre(-0.4)] });
 
-    expect(caught(run(sim, 60))).toEqual([{ character: 0, tick: 1 + CATCHES }]);
-  });
-
-  it('loses no more to them for burning: five health each half second, as without', () => {
-    const plain = scene([{}, FAR], {
-      torches: [],
-      burnables: [],
-      lights: [pyre(0)],
-      rules: WITHOUT_CATCHING,
-    });
-    const sim = inPyre();
-
     const events = run(sim, 301);
-    run(plain, 301);
 
-    expect(caught(events)).toHaveLength(1);
-    expect(taken(events, 'burning')).toEqual([]);
-    expect(taken(events, 'scorched').map(({ damage }) => damage)).toEqual(Array(10).fill(5));
-    expect(health(sim)).toBe(health(plain));
+    expect(caught(events)).toEqual([{ character: 0, tick: 1 }]);
+    expect(sum(taken(events, 'burning'))).toBe(25);
   });
 });
 
@@ -139,22 +120,21 @@ describe('one who burns', () => {
   /** A Warrior who has just caught fire, out of the flames from the next tick on. */
   function alight(who: Placed = {}, more: readonly Placed[] = [FAR]): Sim {
     const sim = inPyre(who, more);
-    run(sim, 1 + CATCHES);
+    run(sim, 1);
     put(sim, 0, 5);
     return sim;
   }
 
-  it('burns for four seconds once he is out, and loses three health in each', () => {
+  it('burns for five seconds once he is out, and loses five health in each', () => {
     const sim = alight();
     const left = sim.tick;
 
     const events = run(sim, BURNS + 60);
 
     expect(taken(events, 'burning')).toEqual(
-      [60, 120, 180, 240].map((after) => ({ damage: 3, tick: left + after })),
+      [60, 120, 180, 240, 300].map((after) => ({ damage: 5, tick: left + after })),
     );
     expect(ofKind(events, 'relieved').map(({ effect: id, tick }) => [id, tick])).toEqual([
-      ['scorched', left + 30],
       ['burning', left + BURNS],
     ]);
     expect(burns(sim)).toBe(false);
@@ -162,20 +142,20 @@ describe('one who burns', () => {
 
   it('burns as long from the last tick in the flames, however long he stood there', () => {
     const sim = inPyre({ stats: { ...WARRIOR, health: 1000 } });
-    run(sim, 1 + CATCHES + 500);
+    run(sim, 1 + 480);
     put(sim, 0, 5);
     const left = sim.tick;
 
-    expect(sum(taken(run(sim, BURNS - 1), 'burning'))).toBe(9);
+    expect(sum(taken(run(sim, BURNS - 1), 'burning'))).toBe(20);
     expect(burns(sim)).toBe(true);
     const events = run(sim, 1);
 
     expect(sim.tick).toBe(left + BURNS);
-    expect(sum(taken(events, 'burning'))).toBe(3);
+    expect(sum(taken(events, 'burning'))).toBe(5);
     expect(burns(sim)).toBe(false);
   });
 
-  it('begins his four seconds anew when he goes back into them', () => {
+  it('begins his five seconds anew when he goes back into them', () => {
     const sim = alight();
     run(sim, 200);
     put(sim, 0, 0);
@@ -194,9 +174,27 @@ describe('one who burns', () => {
     const events = run(sim, BURNS);
 
     expect(ofKind(events, 'died')).toMatchObject([{ character: 0, by: null }]);
+    expect((sim as RunningSim).combat[0]?.felledBy).toBeNull();
     expect(burns(sim)).toBe(false);
     expect(sum(taken(events, 'burning'))).toBeGreaterThan(0);
     expect(caught(events)).toEqual([]);
+  });
+
+  it('whom another set alight is killed by that one, but by nobody once he has stood in flames', () => {
+    for (const [inFlames, by] of [
+      [false, 1],
+      [true, null],
+    ] as const) {
+      const sim = inPyre({ x: 5, stats: { ...WARRIOR, health: 14 } }) as RunningSim;
+      give(sim, SCORCHING, sim.characters[0] ?? expect.fail(), 'burning', 1);
+      if (inFlames) put(sim, 0, 0);
+      run(sim, 1);
+      put(sim, 0, 5);
+
+      const events = run(sim, BURNS);
+
+      expect(ofKind(events, 'died')).toMatchObject([{ character: 0, by }]);
+    }
   });
 
   it('sets nothing and nobody alight as he goes by', () => {
@@ -206,12 +204,12 @@ describe('one who burns', () => {
       lights: [pyre(0)],
       burnables: [barrel(5, 0.9)],
     });
-    run(sim, 1 + CATCHES);
+    run(sim, 1);
     put(sim, 0, 5);
 
     const events = run(sim, BURNS + 60);
 
-    expect(taken(events, 'burning')).toHaveLength(4);
+    expect(taken(events, 'burning')).toHaveLength(5);
     expect(health(sim, 1)).toBe(GOBLIN.health);
     expect(ignited(events)).toEqual([]);
     expect(stageOf(sim)).toBe('whole');
@@ -224,8 +222,8 @@ describe('one who burns', () => {
       burnables: [],
       lights: [pyre(0), pyre(3)],
     });
-    // The goblin dies on the first harm, on the very tick on which the Warrior catches.
-    run(sim, 1 + CATCHES);
+    // The goblin dies on the first harm, on the same tick as the Warrior's first.
+    run(sim, 61);
     expect(sim.characters[1]?.dead).toBe(true);
     put(sim, 0, 6);
     const left = health(sim);
@@ -238,9 +236,24 @@ describe('one who burns', () => {
 });
 
 describe('a dodge', () => {
+  /** A pyre so wide that a dodge does not leave it. */
+  const wide = (): Sim => {
+    const one = pyre(0);
+    return scene([{}, FAR], {
+      torches: [],
+      burnables: [],
+      lights: [
+        {
+          ...one,
+          source: { ...one.source, burns: { radius: 9, edge: 0.45, effect: 'burning' } },
+        },
+      ],
+    });
+  };
+
   it('rolls the burning out on the tick on which it starts, for its usual energy', () => {
     const sim = inPyre();
-    run(sim, 1 + CATCHES);
+    run(sim, 1);
     put(sim, 0, 5);
     run(sim, 10);
     const before = energy(sim);
@@ -250,9 +263,20 @@ describe('a dodge', () => {
     expect(ofKind(events, 'dodged')).toHaveLength(1);
     expect(ofKind(events, 'relieved').map(({ effect: id }) => id)).toEqual(['burning']);
     expect(before - energy(sim)).toBe(WARRIOR.dodge.energy);
-    // What the fire itself gave runs out by itself.
-    expect(describeEffects(sim, 0).map(({ effect: id }) => id)).toEqual(['scorched']);
+    expect(describeEffects(sim, 0)).toEqual([]);
     expect(taken(run(sim, BURNS), 'burning')).toEqual([]);
+  });
+
+  it('carries him out of the flames unburnt', () => {
+    const sim = inPyre();
+    run(sim, 1);
+
+    run(sim, 1, dodge(0));
+    const events = run(sim, 60);
+
+    expect(caught(events)).toEqual([]);
+    expect(burns(sim)).toBe(false);
+    expect(health(sim)).toBe(WARRIOR.health);
   });
 
   it('rolls nothing out that he cannot pay for, or that keeps him from it', () => {
@@ -276,7 +300,7 @@ describe('a dodge', () => {
       0,
     );
     for (const sim of [tired, held]) {
-      run(sim, 1 + CATCHES);
+      run(sim, 1);
       ((sim as RunningSim).combat[0] ?? expect.fail()).energy = sim === tired ? 0 : 100;
 
       const events = run(sim, 1, dodge(0));
@@ -286,26 +310,15 @@ describe('a dodge', () => {
     }
   });
 
-  it('leaves him to catch again, half a second after it', () => {
-    // He dodges to and fro in a wide fire.
-    const wide = pyre(0);
-    const sim = scene([{}, FAR], {
-      torches: [],
-      burnables: [],
-      lights: [
-        {
-          ...wide,
-          source: { ...wide.source, burns: { radius: 9, edge: 0.45, effect: 'scorched' } },
-        },
-      ],
-    });
-    run(sim, 1 + CATCHES);
+  it('that ends in the flames leaves him alight on the tick after its harmless ticks', () => {
+    const sim = wide();
+    run(sim, 1);
     const rolled = sim.tick + 1;
 
     const events = run(sim, 60, dodge(0));
 
     expect(ofKind(events, 'relieved').map(({ tick }) => tick)).toEqual([rolled]);
-    expect(caught(events)).toEqual([{ character: 0, tick: rolled + CATCHES }]);
+    expect(caught(events)).toEqual([{ character: 0, tick: rolled + HARMLESS }]);
   });
 });
 
@@ -316,7 +329,7 @@ describe('the run of one who burns', () => {
       torches: [],
       burnables: [],
       lights: [pyre(0)],
-      rules: WITHOUT_CATCHING,
+      rules: WITHOUT_FIRE,
     });
     for (const each of [sim, before]) run(each, 60);
     expect(hashSim(sim)).toBe(hashSim(before));
@@ -364,7 +377,7 @@ describe('the run of one who burns', () => {
           burnables: [],
           lights: listed.map((x) => pyre(x)),
         }) as RunningSim;
-        run(sim, 1 + CATCHES);
+        run(sim, 31);
         const flames = sim.flames ?? expect.fail();
 
         expect(flames.from[0]).toMatchObject({ x: nearest, z: 0 });
@@ -393,7 +406,7 @@ describe('the run of one who burns', () => {
       step(sim, given);
       recorder.note(sim, given);
     };
-    while (sim.tick < 1 + CATCHES) tick();
+    while (sim.tick < 30) tick();
     tick([move(0, 1, 0)]);
     while (sim.tick < 120) tick();
     expect(burns(sim)).toBe(true);
@@ -419,7 +432,7 @@ describe('the run of one who burns', () => {
     expect(burnt.chance.state()).toBe(spared.chance.state());
   });
 
-  it('never burns one who is not told of it, nor for longer than four seconds out of a fire', async () => {
+  it('never burns one who is not told of it, nor for longer than five seconds out of a fire', async () => {
     const walk = fc.array(
       fc.tuple(
         fc.oneof(
@@ -440,8 +453,8 @@ describe('the run of one who burns', () => {
           burnables: [],
           lights: [pyre(0), pyre(2.4, 1)],
         });
-        /** The ticks in a row in flames, by the places alone, and the last tick in them. */
-        let stood = 0;
+        /** The first tick on which flames catch him after a dodge, and the last on which they did. */
+        let catchable = 0;
         let last = -Infinity;
         let burning = false;
         const check = (): void => {
@@ -452,15 +465,16 @@ describe('the run of one who burns', () => {
           ].some(([a = 0, b = 0]) => (x - a) ** 2 + (z - b) ** 2 <= 0.81);
           if (sim.events.some(({ kind }) => kind === 'dodged')) {
             burning = false;
-            stood = 0;
+            catchable = sim.tick + HARMLESS;
           }
-          stood = inside ? stood + 1 : 0;
-          if (inside) last = sim.tick;
-          if (stood > CATCHES) burning = true;
+          if (inside && sim.tick >= catchable) {
+            burning = true;
+            last = sim.tick;
+          }
           if (sim.tick - last >= BURNS) burning = false;
           if (burns(sim) !== burning) expect(burns(sim)).toBe(burning);
         };
-        for (const [given, ticks] of [...script, [move(0, 1, 0), 400] as const]) {
+        for (const [given, ticks] of [...script, [move(0, 1, 0), 600] as const]) {
           step(sim, [given]);
           check();
           for (let tick = 1; tick < ticks; tick += 1) {
@@ -496,7 +510,7 @@ describe('how near a flame a body burns', () => {
       });
       const events = run(sim, 1);
 
-      expect(scorched(events).length > 0, `at ${String(x)} m`).toBe(burnt);
+      expect(caught(events).length > 0, `at ${String(x)} m`).toBe(burnt);
     }
   });
 
@@ -509,6 +523,6 @@ describe('how near a flame a body burns', () => {
       lights: [pyre(0)],
     });
 
-    expect(scorched(run(sim, 1))).toEqual([]);
+    expect(caught(run(sim, 1))).toEqual([]);
   });
 });

@@ -517,7 +517,7 @@ describe('the table', () => {
     const { duel, run, names } = rig('fire', inFlames());
     const heard = (name: string): number => names().filter((one) => one === name).length;
 
-    // His hand is done with the barrel after 1 s, and he catches half a second later.
+    // His hand is done with the barrel after 1 s, and its flames catch him at once.
     run(secondsToTicks(1.7), [interact(WARRIOR)]);
     expect(effectsOf(duel.sim, WARRIOR).map(({ effect }) => effect)).toContain('burning');
     expect(heard('alight')).toBe(1);
@@ -1500,15 +1500,14 @@ describe('what is heard of a torch and a fire', () => {
     expect(landing(RULES.throw.noise + 0.1)).toBe(0);
   });
 
-  it('is the fire that scorches him, and the one that takes hold of him', () => {
+  it('is the fire that takes hold of him', () => {
     const { duel, pretend, names } = rig('practice');
     const { afflicted } = eventsOf(duel.sim);
     const given = (effect: string) => ({ ...afflicted, character: WARRIOR, effect }) as SimEvent;
 
-    pretend([given('scorched')]);
     pretend([given('burning')]);
 
-    expect(names()).toEqual(['scorch', 'alight']);
+    expect(names()).toEqual(['alight']);
   });
 
   it('is the kindling of the arrow that he lights', () => {

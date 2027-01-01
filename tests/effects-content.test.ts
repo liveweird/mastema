@@ -1,7 +1,16 @@
 // The effects of content/, as the rules meet them.
 import { describe, expect, it } from 'vitest';
 
-import { AMMUNITION, CHARACTERS, EFFECTS, entry, ITEMS, SKILLS } from '../apps/game/src/content';
+import {
+  AMMUNITION,
+  CHARACTERS,
+  COMBAT_RULES,
+  EFFECTS,
+  entry,
+  ITEMS,
+  LIGHT_SOURCES,
+  SKILLS,
+} from '../apps/game/src/content';
 
 it('every effect that a skill gives is in content', () => {
   for (const skill of Object.values(SKILLS)) {
@@ -53,6 +62,16 @@ describe.each(Object.values(ITEMS))(
     });
   },
 );
+
+it('every light that burns gives the effect of one who is on fire', () => {
+  const burning = Object.values(LIGHT_SOURCES).flatMap(({ id, burns }) =>
+    burns ? [{ id, effect: burns.effect }] : [],
+  );
+
+  expect(burning.length).toBeGreaterThan(0);
+  const { catches } = entry(COMBAT_RULES, 'rules').fire;
+  expect(burning.filter(({ effect }) => effect !== catches.effect)).toEqual([]);
+});
 
 it('a cut or a thrust of the duel bleeds only when it is critical', () => {
   for (const id of ['cleave', 'goblin-stab', 'goblin-lunge']) {

@@ -69,7 +69,7 @@
           "minLength": 1
         },
         "above": {
-          "description": "How far over the top of the thing its flame is, in metres. Its light shines from there and it scorches around there.",
+          "description": "How far over the top of the thing its flame is, in metres. Its light shines from there and it burns around there.",
           "type": "number",
           "minimum": 0,
           "maximum": 3

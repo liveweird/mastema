@@ -29,7 +29,6 @@ import legWound from '@mastema/content/effects/leg-wound.json';
 import litArrow from '@mastema/content/effects/lit-arrow.json';
 import owlsEyes from '@mastema/content/effects/owls-eyes.json';
 import poison from '@mastema/content/effects/poison.json';
-import scorched from '@mastema/content/effects/scorched.json';
 import stoneskin from '@mastema/content/effects/stoneskin.json';
 import swiftness from '@mastema/content/effects/swiftness.json';
 import venom from '@mastema/content/effects/venom.json';
@@ -325,7 +324,6 @@ export const EFFECTS = byId([
   headWound,
   holdGroundEffect,
   burning,
-  scorched,
   venom,
   blinded,
   owlsEyes,

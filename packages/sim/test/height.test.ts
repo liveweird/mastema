@@ -392,9 +392,9 @@ const PYRE = source({
   id: 'pyre',
   putOut: null,
   kindle: null,
-  burns: { radius: 0.9, edge: 0.45, effect: 'scorched' },
+  burns: { radius: 0.9, edge: 0.45, effect: 'burning' },
 });
-const SCORCHED = effect('scorched', { harm: { health: 5, every: 0.5 }, lasts: 0.5 });
+const BURNING = effect('burning', { harm: { health: 5, every: 1 }, lasts: 5 });
 
 /** Whether the pyre, its flame 1.6 m up, burns one whose feet are at this height. */
 function burns(y: number, stats = HARDY): boolean {
@@ -402,7 +402,7 @@ function burns(y: number, stats = HARDY): boolean {
     seed: 1,
     world: new FakeWorld([]),
     lights: [{ source: PYRE, position: { x: 0.5, y: 1.6, z: 0 } }],
-    rules: { ...RULES, effects: { ...EFFECTS, scorched: SCORCHED } },
+    rules: { ...RULES, effects: { ...EFFECTS, burning: BURNING } },
     characters: [at({ stats, y })],
   });
   step(sim);

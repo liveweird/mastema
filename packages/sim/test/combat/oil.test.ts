@@ -40,6 +40,7 @@ import { block } from '../walks';
 import {
   barrel,
   boxOf,
+  caught,
   DOOR,
   doorThing,
   FAR,
@@ -47,7 +48,6 @@ import {
   kindle,
   pyre,
   scene as fireScene,
-  scorched,
   SNUFF,
   stageOf,
 } from './fire';
@@ -514,7 +514,7 @@ describe('oil that burns', () => {
     expect(stageOf(sim)).toBe('burnt');
   });
 
-  it('scorches whoever has his middle within 0.75 m, and burns him after 0.5 s', () => {
+  it('sets alight whoever has his middle within 0.75 m', () => {
     for (const [off, hit] of [
       [0.7, true],
       [0.8, false],
@@ -522,11 +522,12 @@ describe('oil that burns', () => {
       const sim = burning([goblin(5 + off)]);
       const events = run(sim, 60);
 
-      expect(scorched(events).length > 0, `at ${String(off)} m`).toBe(hit);
-      // A flask breaks after the fires of its tick have scorched, so he is in the flames from the tick
-      // after, and catches 0.5 s, 30 ticks, later.
-      const caught = ofKind(events, 'afflicted').filter(({ effect }) => effect === 'burning');
-      expect(caught.map(({ tick }) => tick)).toEqual(hit ? [LANDS + 31] : []);
+      // A flask breaks after the fires of its tick, so he is in the flames, and alight, from the tick
+      // after.
+      expect(
+        caught(events).map(({ tick }) => tick),
+        `at ${String(off)} m`,
+      ).toEqual(hit ? [LANDS + 1] : []);
     }
   });
 
@@ -575,7 +576,7 @@ describe('oil that burns', () => {
     const sim = oiled([thrower()], { torches: ['lit'] });
     const events = run(sim, LANDS + 40, ...tossAt(0.5));
 
-    expect(scorched(events).map(({ character }) => character)).toEqual([0]);
+    expect(caught(events).map(({ character }) => character)).toEqual([0]);
   });
 
   it('burns nobody through stone or a shut door', () => {
@@ -586,10 +587,10 @@ describe('oil that burns', () => {
 
       expect(stageOf(sim)).toBe('burning');
       expect(thing(sim).flame.x).toBeCloseTo(4.85);
-      expect(scorched(events)).toEqual([]);
+      expect(caught(events)).toEqual([]);
     }
     const open = burning([goblin(5.45)]);
-    expect(scorched(run(open, 60)).length).toBeGreaterThan(0);
+    expect(caught(run(open, 60)).length).toBeGreaterThan(0);
   });
 
   it('lights a barrel that the flask broke on after 3 s, and catches from one that burns', () => {
@@ -654,7 +655,7 @@ describe('oil that burns', () => {
     expect(stageOf(sim)).toBe('burnt');
   });
 
-  it('takes a light, shares one within 2.5 m, and with none free only glows and still scorches', () => {
+  it('takes a light, shares one within 2.5 m, and with none free only glows and still burns', () => {
     const sim = oiled([thrower(2), FAR], { torches: ['lit'], burnables: [barrel(-15)] });
     run(sim, 1, ...tossAt(4));
     run(sim, LANDS, ...tossAt(6));
@@ -673,7 +674,7 @@ describe('oil that burns', () => {
     const events = run(far, LANDS + 10, ...tossAt(8, 3));
 
     expect(thing(far, 3)).toMatchObject({ stage: 'burning', light: -1 });
-    expect(scorched(events).some(({ character }) => character === 1)).toBe(true);
+    expect(caught(events).some(({ character }) => character === 1)).toBe(true);
   });
 
   it('is a scorch mark when it is burnt, and nothing to anybody', () => {
@@ -681,7 +682,7 @@ describe('oil that burns', () => {
     to(sim, LANDS + BURNS_FOR);
     Object.assign(sim.characters[1]?.position ?? {}, { x: 5 });
 
-    expect(scorched(run(sim, 120))).toEqual([]);
+    expect(caught(run(sim, 120))).toEqual([]);
   });
 });
 

@@ -129,7 +129,6 @@ Written by `make assets`. Do not edit it.
 | ui/icon/effect/lit-arrow.webp | tools/assets/ui | Mastema | this repository | MIT | aa4e1fe9826a291cee831c4ed05e44e6cb4abcf8ebc78f985210643622c5c533 |
 | ui/icon/effect/owls-eyes.webp | tools/assets/ui | Mastema | this repository | MIT | 3297c20005ab5a056d55547bdbe8c4edbafab90461d6d164ee21972890a8d074 |
 | ui/icon/effect/poison.webp | tools/assets/ui | Mastema | this repository | MIT | 6b5d7e1eb91bb12fb218fddddfa5a5cabe1698f24a0843b46787ae97398e0b6e |
-| ui/icon/effect/scorched.webp | tools/assets/ui | Mastema | this repository | MIT | 455a3f9793c8de4dc15180268d99478510f3ed0af872cb1c50ea7b7f614257a9 |
 | ui/icon/effect/stoneskin.webp | tools/assets/ui | Mastema | this repository | MIT | 6a102157cc1473960ff28487eac5e35b004dc18a4a0d9f5c9012eab16d926618 |
 | ui/icon/effect/swiftness.webp | tools/assets/ui | Mastema | this repository | MIT | 675fa6b4eaee392dd2e849fd97c597b806e4715997c63b58cdeb658645081b96 |
 | ui/icon/effect/venom.webp | tools/assets/ui | Mastema | this repository | MIT | 82f70787a0d9eccc61766e8e393ec7b907305757335e6371aa45bcb7b219069d |

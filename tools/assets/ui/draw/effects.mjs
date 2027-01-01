@@ -65,19 +65,6 @@ export const EFFECTS = {
     pane('moss', circle(48, 22, 13), 1.9),
     pane('green', circle(21, 9, 8.5), 2),
   ),
-  scorched: icon(
-    88,
-    pane(
-      'flame',
-      'M34 0C36 14 56 24 56 42C56 55 46 63 32 63C18 63 8 55 8 42C8 32 14 26 17 16C22 20 24 22 25 26C31 20 34 12 34 0Z',
-      1.15,
-    ),
-    pane(
-      'gold',
-      'M34 28C36 36 44 40 44 48C44 57 39 62 32 62C25 62 20 57 20 49C20 42 30 38 34 28Z',
-      1.3,
-    ),
-  ),
   // An arrow with a flame at its head.
   'lit-arrow': icon(
     93,
@@ -99,7 +86,7 @@ export const EFFECTS = {
       1.3,
     ),
   ),
-  // Somebody in the flames, where the fire alone is what scorches.
+  // Somebody who is on fire.
   burning: icon(
     92,
     pane(

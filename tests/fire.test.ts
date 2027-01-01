@@ -268,7 +268,8 @@ describe('a flask of oil with the real numbers', () => {
 
     run(
       sim,
-      80,
+      // The first harm comes a second after he caught.
+      140,
       { kind: 'aim', character: WARRIOR, x: -3.4, z: -1.9 },
       { kind: 'use', character: WARRIOR, skill: 'oil-flask' },
     );

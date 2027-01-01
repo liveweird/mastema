@@ -122,8 +122,8 @@ export interface LightPlacement {
 export interface SimRules {
   /**
    * Only a run with an exit needs the rules of leaving, only one with a web those of a web, and only
-   * one with things that burn those of fire. Without those a light that burns scorches, and nobody
-   * catches fire.
+   * one with things that burn those of fire. Without those a light that burns still gives its
+   * effect, and no light goes with anybody.
    */
   readonly combat: Omit<CombatRules, 'exit' | 'web' | 'fire'> &
     Partial<Pick<CombatRules, 'exit' | 'web' | 'fire'>>;
@@ -504,7 +504,7 @@ function stepRest(running: RunningSim): void {
   // Before the fuel is taken: what burns its last on this tick still warms, and what a blow of it
   // has scattered does not.
   stepHeat(running);
-  // Before the fires: what is burnt on this tick scorches no more, and what has caught does.
+  // Before the fires: what is burnt on this tick burns nobody any more, and what has caught does.
   stepBurnables(running);
   // After the hits and the arrows: nothing gets through a door on the tick on which it goes, nor
   // through a barrel or a crate.

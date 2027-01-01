@@ -81,7 +81,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - Whether a thing can catch is `canCatch`, for a door is one only while shut. A wooden door is a thing with a `doorway`: heat gets at it at its leaves (`heatAway`), a hand finds it by its handle, and it shares no light and is no mark.
 - A `loose` thing, the pool of a [flask](../../docs/design/combat.md#oil), is nowhere (`away`) and out of `order` until `layPool`, which alone sets the place of a thing and works out anew what warms it. Only `flasks.ts` throws one. Only a loose thing asks for a clear line to whom it burns, and may lie a hair under what lights it.
 - No list of boxes, path grid or body of Jolt holds a barrel or a crate: its boxes are `solid` of its placement, `createSim` puts them into the world, and only `remains.ts` takes them out, once it is burnt (ADR 0014). The paths are built with all of them standing, and only `straight` asks the world as it is.
-- Only `burnables.ts` changes a stage or a fuel, and only `fire-lights.ts` whose light is whose: it lights a spare through `takeFlame` and `goOut` of `fires.ts` and moves it by `glideTo` of `carried.ts`. A thing without a light still burns: `stepFires` scorches by the things, never by their spares. Nothing of fire draws chance.
+- Only `burnables.ts` changes a stage or a fuel, and only `fire-lights.ts` whose light is whose: it lights a spare through `takeFlame` and `goOut` of `fires.ts` and moves it by `glideTo` of `carried.ts`. A thing without a light still burns: `stepFires` goes by the things, never by their spares. Nothing of fire draws chance.
 - A thing's fuel only falls: `ignite` leaves it, `burnOut` takes all of it, and `putOut` of `burnables.ts` is the one way back to whole. What is put out loses its own heat.
 - What a blow scatters is `scatter.ts`: `combat/hits.ts` notes it as it collects the hits and does it after all are dealt, before it fells the webs. `Burnables.scattered` is for the picture: no rule may go by it, for the hash leaves it out.
 - Which arrows burn is `projectiles/alight.ts` alone, and it is hashed once one was lit (`flames.arrows.used`). A burning arrow is `broken` from the tick on which it rests: ask `arrowFlame` whether it still burns.
@@ -92,6 +92,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - A character's `stats.fearsFire` is there only in a run with a fire: its type is `Stats`, and a brain reads it through `Lore`.
 - A torch that is put away is `stowed`: `carriedBy` still says whose it is. What is in a hand is asked of `torchOf` or `inHandOf` (`carried.ts`) alone.
 - A light on one who burns has `burnsOn`, never `carriedBy`: it is in no hand. Ask `bearerOf` (`carried.ts`) where it matters only that a light goes with somebody.
+- Flames give no harm of their own, only the effect that `fire.catches` names, at once, and it is then nobody's doing. In the harmless ticks of a dodge flames catch nobody.
 - Whether somebody burns is `isAlight` (`fires.ts`), by the effect that `fire.catches` names, and never by whether he has a light. What is hashed of all this waits for `flames.used`: set it with the first change of what follows from the setup.
 
 ## Lights and senses

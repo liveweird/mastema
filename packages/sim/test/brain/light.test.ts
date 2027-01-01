@@ -12,7 +12,7 @@ import { archer, ARCHER, ARCHERY } from '../projectiles/fixtures';
 import { RULES, source, spawn } from '../fixtures';
 import { givenTo, GOBLINS, LIT, personalityOf } from './scenes';
 
-const rules = { ...RULES, effects: { ...EFFECTS, scorched: effect('scorched', { lasts: 1 }) } };
+const rules = { ...RULES, effects: { ...EFFECTS, burning: effect('burning', { lasts: 1 }) } };
 
 /** One far away, so that there is a grid. */
 const STONE: Box = { centre: { x: 20, y: 1, z: 20 }, size: { x: 1, y: 2, z: 1 } };
@@ -79,7 +79,7 @@ it('comes to rest at the edge of a fire that a noise came from, and looks about'
   const pyre = source({
     putOut: null,
     kindle: null,
-    burns: { radius: FIRE.radius, edge: 0.45, effect: 'scorched' },
+    burns: { radius: FIRE.radius, edge: 0.45, effect: 'burning' },
   });
   const thinker = placed({ stats: GOBLIN, x: 2, z: 1, facing: 0 });
   const sim = createSim({

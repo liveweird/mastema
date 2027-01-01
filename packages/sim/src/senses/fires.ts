@@ -1,7 +1,7 @@
 // What a character knows by sight of the fires: for each light that is lent, where it last saw it
 // stand by a thing, since when it knows that fire and when it saw it last. A fire on a creature is
 // none, and one without a light is known only by feeling it. A brain is handed what is one reaction
-// old. Of a door that scorched it, it also takes from what it felt once it knows that one to burn no
+// old. Of a door in whose flames it stood, it also takes from what it felt once it knows that one to burn no
 // more. docs/design/senses.md says the same in words.
 import type { CombatRules } from '@mastema/contracts';
 
@@ -67,7 +67,7 @@ function placeToLook(sim: RunningSim, { position }: SimCharacter, known: Point):
 }
 
 /**
- * Takes the reach from the memory of having been scorched by a door, once it believes that door open,
+ * Takes the reach from the memory of having stood in the flames of a door, once it believes that door open,
  * or sees that it burns no more: or it would keep out of a doorway with no fire in it. Its flight goes
  * by the flame and the tick, which stay. Not on a tick on which it stands in flames, which it leaves
  * by that reach.

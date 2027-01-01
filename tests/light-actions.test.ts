@@ -149,7 +149,7 @@ describe('in the catacomb', () => {
     }
   });
 
-  it('the pyre scorches who stands in it, and no other fire does', () => {
+  it('the pyre burns who stands in it, and no other fire does', () => {
     for (const [place, { source, carriedBy, position }] of room.lights.entries()) {
       if (carriedBy !== null) continue;
       const sim = createFight(
@@ -163,7 +163,7 @@ describe('in the catacomb', () => {
         new FakeWorld([]),
       );
       stand(sim, position.x, position.z);
-      run(sim, 60);
+      run(sim, 90);
       const { health } = describeCombat(sim, WARRIOR);
       const most = sim.characters[WARRIOR]?.stats.health ?? NaN;
       if (source === 'pyre') expect(health, String(place)).toBeLessThan(most);

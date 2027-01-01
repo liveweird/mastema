@@ -10,8 +10,8 @@ export const SPILT: ReadonlySet<string> = new Set(
 );
 
 /**
- * How far from its middle a thing of this kind scorches as it burns, in metres: a pool is as wide as
- * it burns. 0 for a fire that burns nobody.
+ * How far from its middle the flames of a thing of this kind reach, in metres: a pool is as wide as
+ * that. 0 for a fire that burns nobody.
  */
 export function burnRadiusOf(kind: string): number {
   return entry(LIGHT_SOURCES, entry(BURNABLES, kind).light.source).burns?.radius ?? 0;

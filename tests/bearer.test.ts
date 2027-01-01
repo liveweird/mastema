@@ -164,8 +164,8 @@ const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 const FLAMES = 0.9;
 /** He keeps 3 m from a fire, and comes back to it from no nearer than 0.3 m under that. */
 const OFF = 2.7;
-/** The health that one half second in the flames takes. */
-const SCORCH = 5;
+/** He burns from the touch, rolls it out and takes flight, which lasts this long at the least. */
+const FLIGHT = secondsToTicks(4);
 
 /** A barrel so far from where the goblin stands, at so many degrees from the way he faces, leftwards. */
 function barrel(apart: number, degrees: number): Room['burnables'][number] {
@@ -221,28 +221,32 @@ describe('a bearer whose torch lights a barrel', () => {
   });
 
   // For one reaction he does not know of it, and walks on to his foe.
-  it.each(SEEDS)('on his way, 1.2 m off, is scorched once as he passes: seed %d', (seed) => {
-    const his = lights(barrel(1.2, 45), seed);
+  it.each(SEEDS)(
+    'on his way, 1.2 m off, catches as he passes and rolls it out: seed %d',
+    (seed) => {
+      const his = lights(barrel(1.2, 45), seed);
 
-    expect(his.burns).toBe(true);
-    expect(his.nearest).toBeLessThan(FLAMES);
-    expect(his.lost).toBe(SCORCH);
-    expect(his.alight).toBe(false);
-    expect(his.off).toBeLessThanOrEqual(secondsToTicks(1));
-    expect(his.acted).toBeLessThanOrEqual(secondsToTicks(1));
-  });
+      expect(his.burns).toBe(true);
+      expect(his.nearest).toBeLessThan(FLAMES);
+      expect(his.alight).toBe(true);
+      // Rolled out before its first harm.
+      expect(his.lost).toBe(0);
+      expect(his.off).toBeLessThanOrEqual(secondsToTicks(1));
+      expect(his.acted).toBeGreaterThan(FLIGHT);
+    },
+  );
 
   it.each(
     SEEDS.flatMap((seed) => [
       [0, seed],
       [90, seed],
     ]),
-  )('that he touches, %d degrees round, is out before he catches: seed %d', (degrees, seed) => {
+  )('that he touches, %d degrees round, is out before it harms him: seed %d', (degrees, seed) => {
     const his = lights(barrel(0.67, degrees), seed);
 
     expect(his.burns).toBe(true);
-    expect(his.alight).toBe(false);
-    expect(his.lost).toBeLessThanOrEqual(SCORCH);
+    expect(his.alight).toBe(true);
+    expect(his.lost).toBe(0);
     expect(his.off).toBeLessThanOrEqual(secondsToTicks(1));
   });
 });
