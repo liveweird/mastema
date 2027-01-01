@@ -852,6 +852,30 @@ const leaveOil: Shot['script'] = [
   ...leg(RELIT_AT + TORCH_LIT_IN, AGAIN),
 ];
 
+/** Where he aims to take the second of the two flasks, and to throw each: both lie before the pile. */
+const AT_THE_OTHER_FLASK: Command = { kind: 'aim', character: WARRIOR, x: 0.6, z: -4.6 };
+const BEFORE_THE_PILE: readonly [Command, Command] = [
+  { kind: 'aim', character: WARRIOR, x: 3.4, z: 0 },
+  { kind: 'aim', character: WARRIOR, x: 2, z: 0.4 },
+];
+const TAKEN_AT = TORCH_LIT_IN + TO_THE_FLASK.there + 10;
+const BOTH_AT = TAKEN_AT + 2 * SET + ON_FROM_THE_FLASK.there + 30;
+/** With his torch lit he takes both flasks, throws them, and then his torch into the pile. */
+const burnBothAndThePile: Shot['script'] = [
+  { at: 5, command: interact },
+  ...leg(TORCH_LIT_IN, TO_THE_FLASK),
+  { at: TAKEN_AT, command: interact },
+  { at: TAKEN_AT + SET, command: AT_THE_OTHER_FLASK },
+  { at: TAKEN_AT + SET, command: interact },
+  ...leg(TAKEN_AT + 2 * SET, ON_FROM_THE_FLASK),
+  { at: BOTH_AT, command: BEFORE_THE_PILE[0] },
+  { at: BOTH_AT, command: use('oil-flask') },
+  { at: BOTH_AT + 60, command: BEFORE_THE_PILE[1] },
+  { at: BOTH_AT + 60, command: use('oil-flask') },
+  { at: BOTH_AT + 120, command: AT_THE_PILE },
+  { at: BOTH_AT + 120, command: toss },
+];
+
 function inFire(tick: number, script: Shot['script'] = setThree): Shot {
   return { room: 'fire', seed: 1, script, tick, places: [] };
 }
@@ -1145,6 +1169,8 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   },
   'oil-burning': inFire(OIL_LIT.at + 42 + 100, burnOil),
   'oil-burnt': inFire(OIL_LIT.at + 42 + 480, burnOil),
+  // Two pools and the pile alight at once.
+  'oil-pile': inFire(BOTH_AT + 240, burnBothAndThePile),
   bay: {
     room: 'bay',
     seed: 1,

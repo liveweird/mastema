@@ -114,3 +114,4 @@
 - What a class does beside the Warrior on a way through a dungeon is its `Habits` (`difficulty/habits.ts`), passed to `goThrough`. The Warrior has none but on the ways with potions: a change of the walk keeps his commands on `way out` and `every room`, and those two lines, as they are.
 - `sniper` draws only on a foe that it has seen for 1.5 s without a break: an arrow loosed at one that it does not see flies level, over a goblin.
 - A test that walks someone across a room uses `walkTo` of `apps/game/test/walker.ts`: commands alone, along the paths.
+- A run made by hand with a flask among its finds needs the pool that it spills among its `burnables`, or `createSim` throws: take them from `setupOf`. A bot's command cannot throw one: `throwFlasks` of `apps/game/test/alight.ts` does, before the first tick.

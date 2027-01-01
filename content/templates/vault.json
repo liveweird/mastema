@@ -99,6 +99,7 @@
     { "mark": "find", "position": { "x": 4, "y": 0, "z": 2.25 } },
     { "mark": "find", "position": { "x": 5, "y": 0, "z": 2.25 } },
     { "mark": "find", "position": { "x": 7, "y": 0, "z": 1.75 } },
+    { "mark": "find", "position": { "x": 6, "y": 0, "z": 2.25 } },
     { "mark": "post", "position": { "x": 8, "y": 0, "z": 2 } }
   ],
   "dressing": {
