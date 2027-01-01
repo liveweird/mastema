@@ -42,6 +42,7 @@ import orcBruteFight from '@mastema/content/fights/orc-brute.json';
 import orcWarriorFight from '@mastema/content/fights/orc-warrior.json';
 import skirmisherAndArcher from '@mastema/content/fights/skirmisher-and-archer.json';
 import threeSkirmishers from '@mastema/content/fights/three-skirmishers.json';
+import torchOneGoblin from '@mastema/content/fights/torch-one-goblin.json';
 import twoSkirmishers from '@mastema/content/fights/two-skirmishers.json';
 import twoSkirmishersAndArcher from '@mastema/content/fights/two-skirmishers-and-archer.json';
 import warband from '@mastema/content/fights/warband.json';
@@ -348,6 +349,7 @@ export const FIGHTS = byId([
   watchOrcWarriorAcross as Fight,
   watchOrcBruteAway as Fight,
   watchOrcBruteAcross as Fight,
+  torchOneGoblin as Fight,
 ]);
 export const GROUP_RULES = byId([groupRules satisfies GroupRules]);
 export const ITEMS = byId([

@@ -212,6 +212,7 @@ const REJECTED: [string, string[]][] = [
       `: must have required property 'room' {"missingProperty":"room"}`,
       '/timeOut: must be >= 10 {"comparison":">=","limit":10}',
       '/spawns/0/facing: must be <= 360 {"comparison":"<=","limit":360}',
+      '/torches/0: must be >= 0 {"comparison":">=","limit":0}',
     ],
   ],
   [

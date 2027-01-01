@@ -17,7 +17,7 @@
 ## Rooms, fights and dungeons
 
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture changes only with a reason.
-- A fight in `content/fights/` is a room with other spawns, and `fight=` picks one. `roomOf` in `apps/game/src/duel.ts` makes its room. The first spawn is the player's, and a light that the room has carried stays with the same place in the list. The fight's schema repeats the room's spawn: change both.
+- A fight in `content/fights/` is a room with other spawns, and `fight=` picks one. `roomOf` in `apps/game/src/duel.ts` makes its room. The first spawn is the player's, and a light that the room has carried stays with the same place in the list. `torches` gives the spawns at those places a lit torch each, after the lights of the room. The fight's schema repeats the room's spawn: change both.
 - A dungeon is a room: `apps/game/src/dungeon.ts` adds the player of his class (the Warrior unless another is asked for) and his torch to what `generate` made, and `dungeon=` picks the seed. The game puts the player first, so his torch is `carriedBy: 0`. Only the restart and the shots ask whether a room is a dungeon.
 - In a dungeon, and where nobody stands against anybody so that no fight can end, `R` and `N` do not wait for an end (`restart.ts`).
 - `N` in a dungeon loads the page of another one (`elsewhere` of `createRestart`), so what the page counts starts again. The debug panel restarts in place.
