@@ -408,6 +408,36 @@ test('draws a frame of a dungeon in which a door and a pile burn with no more th
   expect(frame.all.draws).toBeLessThanOrEqual(CEILING);
 });
 
+/** About the Warrior and the goblin of `bearer-torch`, three places for the spare fires of the trial. */
+const ABOUT_THE_BEARER = [
+  { x: 6, y: 1.25, z: 1.5 },
+  { x: 3.5, y: 1.25, z: -1 },
+  { x: 7, y: 1.25, z: -3.5 },
+] as const;
+
+test('draws a goblin with a torch and three fires with no more than 2,000 calls', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await countDraws(page);
+  const tick = tickOf('bearer-torch');
+  const game = await openGame(page, `shot=bearer-torch&fires=3&${FARTHEST}&${QUICK}`);
+  const dark = await countFrame(page, game, tick);
+  for (const [spare, at] of ABOUT_THE_BEARER.entries()) {
+    await game.evaluate((hook, [one, where]) => hook.fire(one, where), [spare, at] as const);
+  }
+  const lit = await countFrame(page, game, tick + 1);
+  tableOf({ dark, lit });
+
+  // He is in the picture, and holds his torch: nothing has been let go.
+  expect(await game.evaluate((hook) => hook.shown()?.[1]?.share)).toBe(1);
+  expect(await game.evaluate((hook) => hook.events().map(({ kind }) => kind))).not.toContain(
+    'dropped',
+  );
+  expect(lit.shadows.draws).toBeGreaterThan(dark.shadows.draws);
+  expect(lit.all.draws).toBeLessThanOrEqual(CEILING);
+});
+
 /**
  * About the Warrior of `dungeon-rim`, over the gallery floor on which he stands, three places for the
  * spare fires of the trial (`fires=`, docs/milestones/m8.md) that he sees.

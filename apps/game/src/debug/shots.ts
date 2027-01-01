@@ -1,6 +1,6 @@
-// The named shots (`shot=<name>`): a room, a seed, what the player is told to do and the tick whose
-// picture is held. They are data, which the game, the tests and `make gallery` read. So this file
-// imports no content, for the browser tests import it.
+// The named shots (`shot=<name>`): a room, a fight or a dungeon, a seed, what the player is told to
+// do and the tick whose picture is held. They are data, which the game, the tests and
+// `make gallery` read. So this file imports no content, for the browser tests import it.
 import type { Command, Point, Setup } from '@mastema/sim';
 
 import type { Duel } from '../duel';
@@ -12,10 +12,14 @@ export interface Place extends Point {
   readonly name: string;
 }
 
-/** Where a shot is taken: in a room of content/rooms/, or in the dungeon of a seed. */
+/**
+ * Where a shot is taken: in a room of content/rooms/, in the room of a fight of content/fights/ with
+ * its spawns and their torches, or in the dungeon of a seed.
+ */
 export type ShotPlace =
-  | { readonly room: string; readonly dungeon?: never }
-  | { readonly dungeon: number; readonly room?: never };
+  | { readonly room: string; readonly fight?: never; readonly dungeon?: never }
+  | { readonly fight: string; readonly room?: never; readonly dungeon?: never }
+  | { readonly dungeon: number; readonly room?: never; readonly fight?: never };
 
 export type Shot = ShotPlace & ShotPlayed;
 
@@ -996,6 +1000,15 @@ const ofTheHunter = (told: readonly Told[], tick: number, x: number): Shot => ({
   places: [{ name: 'the Hunter', x, y: 1, z: 0 }, floor('floor beside him', 1.8, 1.8)],
 });
 
+/** The goblin of `torch-one-goblin` in the open before the Warrior, who looks at him. */
+const BEARER: Shot = {
+  fight: 'torch-one-goblin',
+  seed: 1,
+  script: [{ at: 0, command: { kind: 'aim', character: WARRIOR, x: 4.6, z: -0.6 } }],
+  tick: 30,
+  places: [floor('floor beside him', 4.6, 0.6), { name: 'the Warrior', x: 7, y: 1, z: 0 }],
+};
+
 export const SHOTS: Readonly<Record<string, Shot>> = {
   ...DUNGEON,
   // The pieces of a storey beside a wall of 4 m, by which the height of the new walls is judged.
@@ -1015,6 +1028,17 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   },
   ...CUT,
   'duel-start': DUEL_START,
+  // A goblin with his lit torch and his buckler on his back, side on, and just after he has seen the
+  // Warrior and let the torch fall. In the first he has no brain at work, or he would let it go at
+  // once; in the second he looks far enough towards the Warrior to see him.
+  'bearer-torch': { ...BEARER, holds: [1], stands: { 1: { x: 4.6, z: -0.6, facing: 140 } } },
+  'bearer-let-fall': {
+    ...BEARER,
+    script: [{ at: 0, command: { kind: 'aim', character: WARRIOR, x: 4.9, z: 1.56 } }],
+    tick: 58,
+    stands: { 1: { x: 4.9, z: 1.56, facing: 5 } },
+    places: [floor('floor by the torch', 5.4, 1.6), { name: 'the Warrior', x: 7, y: 1, z: 0 }],
+  },
   'duel-dark-end': {
     room: 'duel',
     seed: 1,

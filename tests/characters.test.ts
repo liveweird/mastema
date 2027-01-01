@@ -6,7 +6,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { CHARACTERS, ITEMS, LOOKS, ROOMS, SKILLS, entry } from '../apps/game/src/content';
+import { CHARACTERS, FIGHTS, ITEMS, LOOKS, ROOMS, SKILLS, entry } from '../apps/game/src/content';
 import { createDuel } from '../apps/game/src/duel';
 import { createShown, shownOf } from '../apps/game/src/render/characters/clips';
 import { clipsOf, createRig, type Rig } from '../apps/game/src/render/characters/rig';
@@ -173,6 +173,15 @@ it.each([...new Set(looks.map(({ model }) => model))])(
     expect((await readSkeleton(name)).clips.toSorted()).toEqual([...new Set(named)].sort());
   },
 );
+
+it('gives a grip to each whom a fight hands a torch', () => {
+  const bearers = Object.values(FIGHTS).flatMap(({ spawns, torches }) =>
+    torches.map((spawn) => spawns[spawn]?.character ?? ''),
+  );
+
+  expect(bearers).toContain('goblin-skirmisher');
+  for (const id of bearers) expect(entry(LOOKS, id).torch, id).not.toBeNull();
+});
 
 describe.each(looks)('the look of $id', (look) => {
   let model: Skeleton;
@@ -391,8 +400,17 @@ describe.each(looks)('the look of $id', (look) => {
 
     sling(true);
 
+    // One whose back is built bent, as a goblin's, is measured with the bend taken out again, which
+    // turns about the foot of his spine.
+    const spine = bones.findByName('spine')?.getPosition();
+    if (!spine) throw new Error('The model lacks a spine');
+    const bent = look.bones
+      .filter(({ bone }) => bone === 'spine' || bone === 'chest')
+      .reduce((sum, { lean }) => sum + lean, 0);
+    const straight = new pc.Quat().setFromAxisAngle(pc.Vec3.RIGHT, -bent);
     // It faces +z: behind it is -z. The shield covers the back, neither the floor nor the head.
-    const at = node.getPosition().clone().mulScalar(look.scale);
+    const at = node.getPosition().clone().sub(spine);
+    straight.transformVector(at, at).add(spine).mulScalar(look.scale);
     expect(at.z).toBeLessThan(-0.2);
     expect(at.z).toBeGreaterThan(-0.6);
     expect(Math.abs(at.x)).toBeLessThan(0.15);
@@ -402,6 +420,7 @@ describe.each(looks)('the look of $id', (look) => {
     // Its face, which is along its own +z, looks back. A bow has none: its +z is the way it bends,
     // and it lies flat on the back.
     const face = node.getRotation().transformVector(pc.Vec3.BACK, new pc.Vec3());
+    straight.transformVector(face, face);
     if (isBow(shield)) expect(Math.abs(face.z)).toBeLessThan(0.35);
     else expect(face.z).toBeLessThan(-0.9);
 
