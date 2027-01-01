@@ -256,11 +256,28 @@ describe('what is kept of fires', () => {
     expect(one[0]?.kept.length).toBeGreaterThan(1);
   });
 
+  it('is seen where the light was first noted as that of a friend', () => {
+    // Near enough that the light does not count as moved as it goes on.
+    const sim = watching([standing(NEAR), standing(HIDDEN, WARRIOR)], {
+      burnables: [lasting(0, 2), lasting(0, 8, -0.9)],
+    });
+    kindle(sim, 0, 0);
+    ticks(sim, 60);
+    kindle(sim, 1, 1);
+
+    ticks(sim, 90);
+
+    expect(run(sim).burnables?.stage[0]).toBe('burnt');
+    expect(keptBy(sim, 0)).toMatchObject([{ z: -0.9, seenAt: sim.tick }]);
+  });
+
   it('is hashed only once a flame is used, and a run without a fire as before', () => {
     const none = scene([standing(NEAR)], { torches: [], burnables: [], solid: false });
     step(none);
     expect(run(none).flames).toBeNull();
     expect(hashSim(none)).toBe(hashByBytes(none));
+    // The two could change together, so the number is pinned: a fire's part must not come into it.
+    expect(hashSim(none)).toBe(887_829_131);
 
     const sim = watching([standing(NEAR)]);
     step(sim);

@@ -164,8 +164,8 @@ export interface Lore {
   readonly blowHeight: number;
   /** For how long the longest thing of the run burns, in ticks; 0 with none. */
   readonly burnsFor: number;
-  /** Whether the ways know of a fire, such as a pyre. */
-  readonly pyres: boolean;
+  /** The fires that the ways know of, such as pyres. */
+  readonly pyres: readonly Fire[];
   /** How near a thing stands to a fire that is seen to be taken to burn with it, and how far above
    * or below, in metres. */
   readonly share: number;
@@ -176,9 +176,14 @@ export interface Lore {
 export interface FireLore {
   /** As in `Lore`. */
   readonly burnsFor: number;
-  readonly pyres: boolean;
-  /** Each thing that can burn as the fire that it would be, in the order of where they stand. */
-  readonly things: readonly Fire[];
+  readonly pyres: readonly Fire[];
+  /** Each thing that can burn, in the order of where they stand. */
+  readonly things: readonly Kindling[];
+}
+
+/** A thing that can burn, as the fire that it would be and the height of the floor that it is on. */
+export interface Kindling extends Fire {
+  readonly foot: number;
 }
 
 /**
@@ -302,7 +307,7 @@ export interface View {
    */
   outOfReach: boolean;
   /** The things that can burn, which it knows as it knows the walls. */
-  readonly kindling: readonly Fire[];
+  readonly kindling: readonly Kindling[];
   /** Where the fires are that it has seen, as it knew one reaction ago. */
   readonly seen: SeenFires;
   readonly fires: KeptFires;
@@ -458,7 +463,7 @@ export function createView(
   bottom = 0,
   /** Whether another began in the same area. Left out, all did, as in a room without areas. */
   together: (other: SimCharacter) => boolean = () => true,
-  fire: FireLore = { burnsFor: 0, pyres: false, things: [] },
+  fire: FireLore = { burnsFor: 0, pyres: [], things: [] },
 ): View {
   const { stats, position, facing } = self;
   return {

@@ -36,17 +36,20 @@ const lasting = (x: number, z: number, seconds: number): BurnablePlacement =>
 interface Scene extends Setting {
   readonly things?: readonly BurnablePlacement[];
   readonly walls?: readonly Box[];
+  /** Whether the paths are built; they are unless this says not. */
+  readonly routed?: boolean;
   /** Whether the things are in the way; they are unless this says not. */
   readonly solid?: boolean;
 }
 
 /** A goblin that thinks, and a Warrior who does nothing. */
-function scene({ things = [], walls = [], solid = true, goblin, ...setting }: Scene = {}) {
+function scene({ things = [], walls = [], routed = true, goblin, ...setting }: Scene = {}) {
+  const solid = setting.solid ?? true;
   const boxes = [FLOOR, ...walls, ...(solid ? things.map(boxOf) : [])];
   const made = meeting({
     rules: SCORCHING,
     world: new FakeWorld(boxes),
-    boxes,
+    ...(routed && { boxes }),
     lights: LIT,
     goblin: { stats: { ...GOBLIN, health: 500 }, ...goblin },
     burnables: things,
@@ -359,5 +362,202 @@ describe('a brain whose leap would end in a fire', () => {
 
     expect(sim.tick).toBeLessThan(commits);
     expect(positionOf(sim, goblin).x).toBeLessThan(0.5);
+  });
+});
+
+/** The most times in any second that it turned about as it walked, over so many ticks. */
+function reversalsOf(sim: RunningSim, id: number, ticks: number, before: () => void): number {
+  let recent: number[] = [];
+  let most = 0;
+  let at = { ...positionOf(sim, id) };
+  let way = { x: 0, z: 0 };
+  for (let tick = 0; tick < ticks; tick += 1) {
+    before();
+    step(sim);
+    const now = { ...positionOf(sim, id) };
+    const x = now.x - at.x;
+    const z = now.z - at.z;
+    if (Math.hypot(x, z) > 0.004) {
+      if (x * way.x + z * way.z < 0) recent.push(tick);
+      way = { x, z };
+    }
+    at = now;
+    recent = recent.filter((each) => each > tick - 60);
+    most = Math.max(most, recent.length);
+  }
+  return most;
+}
+
+describe('a brain whose route leads into a fire that it has seen', () => {
+  /** Along x from the left to x = 0: the way round its end is by a barrel. */
+  const CORNER: Box = { centre: { x: -4, y: 2, z: 0 }, size: { x: 8, y: 4, z: 0.5 } };
+  const GOAL: Point = { x: -2, y: 0, z: 2 };
+
+  it.each(['walks to a place', 'goes for its foe'])('does not tremble as it %s', (kind) => {
+    const forFoe = kind === 'goes for its foe';
+    const { sim, goblin, warrior } = scene({
+      things: [lasting(1.2, 0.5, 10)],
+      walls: [CORNER],
+      goblin: { x: -2, z: -2, facing: 90 },
+      warrior: forFoe
+        ? { x: GOAL.x, z: GOAL.z, stats: { ...WARRIOR, health: 10_000 } }
+        : { x: 15, z: 15 },
+      personality: personalityOf({ weights: only('approach'), keepDistance: 1, lapses: 0 }),
+    });
+    kindle(sim, 0, goblin);
+    const stage = forFoe ? 'alerted' : 'searching';
+
+    const most = reversalsOf(sim, goblin, 900, () => {
+      tell(sim, stage, GOAL, goblin, warrior);
+    });
+
+    expect(most).toBeLessThanOrEqual(3);
+    // It is there once the barrel has burnt out.
+    expect(apart(positionOf(sim, goblin), GOAL)).toBeLessThan(1.5);
+  });
+});
+
+describe.each([true, false])('a brain that walks past what burns, with paths: %s', (routed) => {
+  /** Whether a goblin that searches beyond comes there while everything still burns. */
+  function comes(
+    things: readonly BurnablePlacement[],
+    from: Point,
+    to: Point,
+    setting: Scene = {},
+  ): boolean {
+    const { sim, goblin, warrior } = scene({
+      things,
+      goblin: { x: from.x, z: from.z, facing: 180 },
+      warrior: { x: 15, z: 15 },
+      routed,
+      ...setting,
+    });
+    for (const thing of things.keys()) kindle(sim, thing, goblin);
+    for (let tick = 0; tick < 600; tick += 1) {
+      tell(sim, 'searching', to, goblin, warrior);
+      step(sim);
+      if (apart(positionOf(sim, goblin), to) <= 0.3) return true;
+    }
+    return false;
+  }
+
+  const at = (x: number, z: number): Point => ({ x, y: 0, z });
+
+  it('goes round a pile of two in the open', () => {
+    expect(comes([lasting(0, 0, 30), lasting(0, 1.2, 30)], at(3, 0.3), at(-3, 0.3))).toBe(true);
+  });
+
+  it('goes round by the open side of a barrel near a wall, whose side it comes on', () => {
+    // Its face is half a metre off that of the wall.
+    const wall: Box = { centre: { x: 0, y: 2, z: 2.25 }, size: { x: 16, y: 4, z: 0.5 } };
+
+    expect(comes([lasting(0, 0.8, 30)], at(3, 1.4), at(-3, 1.4), { walls: [wall] })).toBe(true);
+  });
+
+  it('goes round the end of a row', () => {
+    const row = [-1.8, -0.6, 0.6, 1.8].map((z) => lasting(0, z, 30));
+
+    expect(comes(row, at(3, 0.2), at(-3, 0.2))).toBe(true);
+  });
+});
+
+describe('a brain with a fire behind a wall', () => {
+  /** A wall along z at x = 0 with a door from z = 2 to 4. */
+  const DOOR: readonly Box[] = [
+    { centre: { x: 0, y: 2, z: -4 }, size: { x: 0.3, y: 4, z: 12 } },
+    { centre: { x: 0, y: 2, z: 7 }, size: { x: 0.3, y: 4, z: 6 } },
+  ];
+
+  it('goes round by the door to its foe, who stands beside a barrel', () => {
+    const { sim, goblin } = scene({
+      things: [lasting(-0.75, 0, 30)],
+      walls: DOOR,
+      goblin: { x: 1.2, facing: 180 },
+      warrior: { x: -1.55, z: 0.3, stats: { ...WARRIOR, health: 10_000 } },
+      personality: personalityOf({ weights: only('approach'), keepDistance: 1, lapses: 0 }),
+    });
+    kindle(sim, 0, goblin);
+    let through = false;
+    for (let tick = 0; tick < 600; tick += 1) {
+      tell(sim, 'alerted', at(-1.55, 0.3), goblin);
+      step(sim);
+      through ||= positionOf(sim, goblin).x < -0.3;
+    }
+
+    expect(through).toBe(true);
+  });
+
+  const at = (x: number, z: number): Point => ({ x, y: 0, z });
+
+  it('does not stand for it on a leg that heads at the wall', () => {
+    const wall: Box = { centre: { x: 0, y: 2, z: 0 }, size: { x: 0.3, y: 4, z: 6 } };
+    // No paths: it walks at where it wants to go, and steers.
+    const { sim, goblin } = scene({
+      things: [lasting(-0.45, 0, 30)],
+      walls: [wall],
+      routed: false,
+      goblin: { x: 1.2, facing: 180 },
+      warrior: { x: 15, z: 15 },
+    });
+    kindle(sim, 0, goblin);
+    const stood = { ...positionOf(sim, goblin) };
+    // It knows the fire, which it saw from beyond the end of the wall.
+    Object.assign(positionOf(sim, goblin), { x: -2, z: 2 });
+    for (let tick = 0; tick < 30; tick += 1) step(sim);
+    Object.assign(positionOf(sim, goblin), stood);
+    let farthest = 0;
+    for (let tick = 0; tick < 300; tick += 1) {
+      tell(sim, 'searching', at(-3, 0), goblin);
+      step(sim);
+      farthest = Math.max(farthest, apart(positionOf(sim, goblin), stood));
+    }
+
+    expect(farthest).toBeGreaterThan(1.5);
+  });
+});
+
+describe('a brain under a gallery on which something burns', () => {
+  it('does not walk into the wall under it', () => {
+    const gallery: Box = { centre: { x: 4, y: 1.5, z: 0 }, size: { x: 4, y: 3, z: 8 } };
+    const up = barrel(2.8, 0, 3, { lasts: 30 });
+    const { sim, goblin } = scene({
+      things: [up],
+      walls: [gallery],
+      goblin: { x: -3, facing: 0 },
+      warrior: { x: -15, z: 15 },
+    });
+    kindle(sim);
+    let farthest = -Infinity;
+    // For as long as it takes the ways' word that none leads up there; then it tries again.
+    for (let tick = 0; tick < 360; tick += 1) {
+      step(sim);
+      farthest = Math.max(farthest, positionOf(sim, goblin).x);
+    }
+
+    expect(decisionOf(sim, goblin).stage).not.toBe('unaware');
+    expect(farthest).toBeLessThan(0);
+  });
+});
+
+describe('a brain that stands in the flames between two things', () => {
+  it('takes the way out that ends by neither', () => {
+    // It knows of the one that does not burn, for it stands by the one that does.
+    const things = [lasting(-0.7, 0, 30), lasting(1.1, 0, 30)];
+    const { sim, goblin } = scene({
+      things,
+      goblin: { x: 2.4, z: 2.4, facing: 225 },
+      warrior: { x: 15, z: 15 },
+      personality: personalityOf({ weights: only('approach'), lapses: 0 }),
+    });
+    kindle(sim, 0, goblin);
+    // Long enough to see the fire and to reckon with it.
+    for (let tick = 0; tick < 30; tick += 1) step(sim);
+    Object.assign(positionOf(sim, goblin), { x: 0, z: 0 });
+
+    for (let tick = 0; tick < 90; tick += 1) step(sim);
+
+    for (const { position } of things) {
+      expect(apart(positionOf(sim, goblin), position)).toBeGreaterThan(REACH);
+    }
   });
 });
