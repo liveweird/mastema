@@ -79,6 +79,12 @@ describe.each(Object.values(EFFECTS))('the effect $id', (effect) => {
   });
 });
 
+it('a lit arrow takes no harm, and no dodge rolls it out', () => {
+  const { harm, rolledOut, lasts } = entry(EFFECTS, 'lit-arrow');
+
+  expect({ harm, rolledOut, lasts }).toEqual({ harm: null, rolledOut: false, lasts: 10 });
+});
+
 it('no character resists all harm of a kind', () => {
   for (const { id, resists } of Object.values(CHARACTERS)) {
     for (const [kind, factor] of Object.entries(resists)) {

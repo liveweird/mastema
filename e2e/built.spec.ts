@@ -266,6 +266,34 @@ for (const [quality, query] of [
   });
 }
 
+// The Hunter lights an arrow at the torch and shoots a crate with it: its flame at his hand, in the
+// air and in the crate, which catches, until the arrow is burnt out.
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  test(`builds nothing as an arrow is lit, flies and burns, ${quality} quality`, async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    const shot = SHOTS['fire-arrow-struck'];
+    if (!shot) throw new Error('There is no shot fire-arrow-struck');
+    const game = await open(page, `room=fire&class=hunter&hud=1&${query}`);
+
+    const { late, happened } = await play(game, {
+      script: shot.script,
+      until: shot.tick + 300,
+      every: 20,
+    });
+
+    report(late);
+    expect(happened).toEqual(expect.arrayContaining(['afflicted', 'loosed', 'struck']));
+    // The crate that the arrow flew at.
+    expect(await game.evaluate((hook) => hook.burnables()?.[13]?.stage)).toBe('burning');
+    expect(late).toEqual([]);
+  });
+}
+
 // The Rogue's shot of the pile: he puts its barrel out, which stands charred, and the crate beside it
 // warms it until it catches again.
 for (const [quality, query] of [

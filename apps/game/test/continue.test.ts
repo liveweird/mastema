@@ -2,7 +2,7 @@
 // writer's rules, and refused where it cannot be. What the title and the addresses make of it is in
 // `resume.test.ts`.
 import type { Room } from '@mastema/contracts';
-import { burnableOf, hashSim } from '@mastema/sim';
+import { arrowFlame, arrowsIn, burnableOf, hashSim, hasLitArrow } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
@@ -321,6 +321,108 @@ describe('a run that is saved while a pile burns', () => {
     expect(stages(second.duel)).toEqual(['burning', 'burning']);
     run(second.duel, 750);
     expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
+  });
+});
+
+describe('a run that is saved with an arrow that burns', () => {
+  /** The dungeon of the pile, with the Hunter. */
+  const SEED = 87;
+  const theirs = dungeonOf(SEED, entry(CLASSES, 'hunter')).room;
+  const barrel = theirs.burnables.find(({ position }) => position.x === -10.5);
+  let ground: World;
+  beforeAll(async () => {
+    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+  });
+  afterAll(() => {
+    ground.destroy();
+  });
+  const there = () => ({ dungeon: SEED, room: theirs, world: ground, playerClass: 'hunter' });
+
+  const run = (duel: Duel, ticks: number): void => {
+    for (let i = 0; i < ticks; i++) duel.tick();
+  };
+
+  /**
+   * He walks to the barrel, sets it alight by hand, lets his torch fall and lights an arrow at the
+   * flames.
+   */
+  function light(duel: Duel): void {
+    if (!barrel) throw new Error('The dungeon has a barrel there');
+    const { x, y, z } = barrel.position;
+    const way = walking(duel.sim, { x: x + 1.2, y, z });
+    for (let next = way.next(); !next.done; next = way.next()) {
+      duel.play(next.value);
+      duel.tick();
+    }
+    const atIt = { kind: 'aim', character: 0, x, z } as const;
+    const reach = { kind: 'interact', character: 0 } as const;
+    duel.play([atIt]);
+    run(duel, 20);
+    duel.play([reach]);
+    run(duel, 80);
+    duel.play([{ kind: 'drop', character: 0 }]);
+    run(duel, 70);
+    duel.play([atIt, reach]);
+    run(duel, 60);
+  }
+
+  /** He looses it at the barrel, in whose side it then burns. */
+  function loose(duel: Duel): void {
+    if (!barrel) throw new Error('The dungeon has a barrel there');
+    const { x, z } = barrel.position;
+    duel.play([
+      { kind: 'aim', character: 0, x, z },
+      { kind: 'use', character: 0, skill: 'quick-shot' },
+    ]);
+    run(duel, 70);
+  }
+
+  const lit = ({ sim }: Duel): boolean => hasLitArrow(sim, 0);
+  const burning = ({ sim }: Duel): number =>
+    arrowsIn(sim).filter((_, place) => arrowFlame(sim, place) > 0).length;
+
+  /** Saved after `before`, taken up, and then as one that was never left, through `after`. */
+  async function goesOn(
+    before: (duel: Duel) => void,
+    after: (duel: Duel) => void,
+    held: (duel: Duel) => unknown,
+    expected: unknown,
+  ): Promise<void> {
+    const never = createDuel({ room: theirs, seed: SEED, world: ground });
+    before(never);
+    const saved = hashSim(never.sim);
+    expect(held(never)).toBe(expected);
+    after(never);
+
+    const storage = fakeStorage();
+    const first = page(storage, undefined, there());
+    before(first.duel);
+    first.writer.write();
+    const second = await caughtUp(storage, undefined, there());
+
+    expect(second.ok).toBe(true);
+    expect(hashSim(second.duel.sim)).toBe(saved);
+    expect(held(second.duel)).toBe(expected);
+    after(second.duel);
+    expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
+  }
+
+  it('is taken up to the same hash while it is lit, and it flies as it would have', async () => {
+    await goesOn(light, loose, lit, true);
+  });
+
+  it('is taken up to the same hash while one burns in a barrel', async () => {
+    await goesOn(
+      (duel) => {
+        light(duel);
+        loose(duel);
+      },
+      (duel) => {
+        run(duel, 600);
+      },
+      burning,
+      1,
+    );
   });
 });
 

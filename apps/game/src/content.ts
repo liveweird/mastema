@@ -24,6 +24,7 @@ import burning from '@mastema/content/effects/burning.json';
 import headWound from '@mastema/content/effects/head-wound.json';
 import holdGroundEffect from '@mastema/content/effects/hold-ground.json';
 import legWound from '@mastema/content/effects/leg-wound.json';
+import litArrow from '@mastema/content/effects/lit-arrow.json';
 import owlsEyes from '@mastema/content/effects/owls-eyes.json';
 import poison from '@mastema/content/effects/poison.json';
 import scorched from '@mastema/content/effects/scorched.json';
@@ -317,6 +318,7 @@ export const EFFECTS = byId([
   owlsEyes,
   stoneskin,
   swiftness,
+  litArrow,
 ] satisfies Effect[]);
 export const FEEL = byId([feelStandard as Feel]);
 export const FIGHTS = byId([

@@ -30,6 +30,8 @@ export interface ArrowView {
    * number.
    */
   readonly loose: () => readonly Loose[];
+  /** The share of the arrow at this place that is drawn, as the cut has it: its flame goes by it. */
+  readonly share: (place: number) => number;
 }
 
 /** The shape of one arrow in the scene. */
@@ -94,12 +96,15 @@ export function buildArrows(
     },
   });
   const at: DrawnArrow = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0 };
+  /** By place, for those that the cut has said anything of. */
+  const shares: number[] = [];
   const looseOf = ({ mesh }: Shape, place: number): Loose => {
     const parts = [{ mesh, surface }];
     return {
       size: HEAD_SIZE,
       where: (sim, under) => arrowLies(sim, place, under),
       setOpacity: (share) => {
+        shares[place] = share;
         fadeParts(parts, share, isOn('skipped'));
       },
     };
@@ -109,6 +114,7 @@ export function buildArrows(
   let loose: readonly Loose[] = [];
 
   return {
+    share: (place) => shares[place] ?? 1,
     loose: () => {
       if (followed !== all) {
         followed = all;

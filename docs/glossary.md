@@ -170,6 +170,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Bolt** | The ammunition of the Hunter's crossbow, which he loads in the recovery of Crippling Bolt. It is no arrow: it has a quiver of its own. |
 | **Shot** | The use of a skill that looses an arrow. Its [numbers](design/combat.md#arrows) are the skill's and the arrow's, added. |
 | **Scatter** | How far off its aim a shot can fly to either side, in degrees. A skill states it on its line. |
+| **Burning arrow** | An arrow or bolt that was lit at a fire: it sets alight what it meets and is lost. See [combat](design/combat.md#arrows). |
 | **Mark** (of a shot) | The enemy that a shot is meant for, to whose middle it is sloped. See [combat](design/combat.md#the-mark). |
 | **Figure** | An enemy's body as it is seen, from its feet to its head: what a cursor can be on. See [combat](design/combat.md#the-mark). |
 | **Thing** | What is drawn as one and fades as one: a stone box, a piece, a door, or what is at a light that stays where it is. |

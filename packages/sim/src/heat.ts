@@ -1,5 +1,5 @@
 // What sets a thing alight besides a hand (docs/design/light.md#things-that-burn): the heat of a fire
-// near it, and a torch that comes down beside it. No chance is drawn, and neither turns on the order
+// near it, a torch that comes down beside it and a burning arrow that comes to rest by it. No chance is drawn, and neither turns on the order
 // in which things, lights or characters are listed.
 import { apartSquared, ignite, inLine, type Burnables, type Warmer } from './burnables';
 import { leftBy } from './carried';
@@ -66,29 +66,31 @@ function cameDown(sim: RunningSim, light: RunningLight, place: number): boolean 
 const over = { x: 0, y: 0, z: 0 };
 
 /**
- * The whole thing that a torch which has come down sets alight: the nearest, within `near` of its
- * middle seen from above, that it can touch, lying no lower than its foot and no higher than on it.
- * As with heat, nothing solid may stand between, at the height at which its flame would be: lower
- * down the thing itself is in the way. A shut door is solid. -1 for none.
+ * The whole thing that a flame at rest at `position` sets alight: the nearest, within `near` of its
+ * middle seen from above, or of its side where `beside`, lying no lower than its foot and no more
+ * than `above` over its top. As with heat, nothing solid may stand between, at the height at which
+ * its flame would be: lower down the thing itself is in the way. A shut door is solid. -1 for none.
  */
 function touched(
   sim: RunningSim,
   { places, tops, flames, order, stage }: Burnables,
-  { position }: RunningLight,
+  position: Point,
   near: number,
+  beside: boolean,
+  above: number,
 ): number {
-  const lies = sim.rules?.combat.torch.lies ?? 0;
   let found = -1;
-  let nearest = near * near;
+  let nearest = Infinity;
   for (let at = 0; at < order.length; at += 1) {
     const thing = order[at] ?? 0;
     const place = places[thing];
     const top = tops[thing];
     const flame = flames[thing];
     if (!place || !top || !flame || stage[thing] !== 'whole') continue;
-    if (position.y < place.position.y || position.y > top.y + lies + TOUCH) continue;
+    if (position.y < place.position.y || position.y > top.y + above + TOUCH) continue;
     const apart = apartSquared(position, place.position);
-    if (apart > nearest || (found >= 0 && apart === nearest)) continue;
+    const reach = beside ? place.radius + near : near;
+    if (apart > reach * reach || apart >= nearest) continue;
     over.x = position.x;
     over.y = flame.y;
     over.z = position.z;
@@ -119,7 +121,8 @@ export function kindleByTorches(sim: RunningSim): void {
   for (let place = 0; place < lights.length; place += 1) {
     const light = lights[place];
     if (!light || !cameDown(sim, light, place)) continue;
-    const thing = touched(sim, burnables, light, fire.landed);
+    const lies = rules.combat.torch.lies;
+    const thing = touched(sim, burnables, light.position, fire.landed, false, lies);
     const at = places[thing]?.position;
     if (!at) continue;
     const other = lights[kindlers[thing] ?? -1];
@@ -133,4 +136,17 @@ export function kindleByTorches(sim: RunningSim): void {
     kindlers[thing] = -1;
     ignite(sim, thing, light.lastCarrier ?? -1);
   }
+}
+
+/**
+ * Sets alight what a burning arrow that has come to rest at a place sticks in or lies by, for the one
+ * who loosed it: the nearest whole thing within `fire.arrow.near` of its side and no higher over its
+ * top, as a torch that comes down does.
+ */
+export function kindleByArrow(sim: RunningSim, at: Point, by: number): void {
+  const { burnables, rules } = sim;
+  const near = rules?.combat.fire?.arrow.near;
+  if (!burnables || near === undefined) return;
+  const thing = touched(sim, burnables, at, near, true, near);
+  if (thing >= 0) ignite(sim, thing, by);
 }

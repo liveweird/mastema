@@ -215,7 +215,8 @@
         "grows",
         "most",
         "swells",
-        "glides"
+        "glides",
+        "arrow"
       ],
       "properties": {
         "catches": {
@@ -295,6 +296,51 @@
           "type": "number",
           "minimum": 0.1,
           "maximum": 15
+        },
+        "arrow": {
+          "description": "How an arrow or a bolt is lit at a fire, and what one that burns does.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kindle", "effect", "burns", "near"],
+          "properties": {
+            "kindle": {
+              "description": "Lighting the next arrow at a fire with a free hand.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["seconds", "noise"],
+              "properties": {
+                "seconds": {
+                  "description": "How long it takes, in seconds.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "noise": {
+                  "description": "How far it is heard while it lasts, in metres.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            },
+            "effect": {
+              "description": "The id of the effect in effects/ that one has whose next arrow burns. It is gone with the arrow that is loosed, or when its time is over.",
+              "type": "string",
+              "minLength": 1
+            },
+            "burns": {
+              "description": "How long a burning arrow burns where it comes to rest, in seconds.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
+            },
+            "near": {
+              "description": "How far beside a whole thing, and how far over its top, an arrow that comes to rest sets it alight, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          }
         }
       }
     },

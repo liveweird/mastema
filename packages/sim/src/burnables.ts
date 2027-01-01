@@ -21,6 +21,8 @@ export interface BurnablePlacement {
   readonly position: Point;
   /** How far its top is over its foot, in metres: that of its piece. */
   readonly height: number;
+  /** Half as wide as its piece is, in metres, from the middle of its foot. */
+  readonly radius: number;
 }
 
 export type Stage = 'whole' | 'burning' | 'burnt';

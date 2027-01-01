@@ -604,7 +604,7 @@ Sizes are of the PNG. It is drawn at 1.5 to 2 pixels for each of a screen 1080 h
 
 ### Icons of effects
 
-`icon/effect/<id>`, on a chip beside its name. All 13 of `content/effects/`.
+`icon/effect/<id>`, on a chip beside its name. All 14 of `content/effects/`.
 
 | File (`<id>`) | Name | Lasts | Comes from |
 |---|---|---|---|
@@ -615,6 +615,7 @@ Sizes are of the PNG. It is drawn at 1.5 to 2 pixels for each of a screen 1080 h
 | `head-wound` | Head wound | until treated | The brute's slam, Overhead Smash |
 | `hold-ground` | Hold ground | 4 s | Hold Ground |
 | `leg-wound` | Leg wound | until treated | Arrows, bolts, the brute's sweep, Hamstring |
+| `lit-arrow` | Lit arrow | 10 s | An arrow lit at a fire, until it is loosed |
 | `owls-eyes` | Owl's eyes | 30 s | Its elixir |
 | `poison` | Poison | 6 s | A goblin archer's shot |
 | `scorched` | Scorched | 0.5 s | Standing in a fire |

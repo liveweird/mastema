@@ -4,7 +4,7 @@ import { cosDegrees, sinDegrees } from '../angles';
 import { ofCharacter, type RunningCharacter, type SimCharacter } from '../characters';
 import { hasNoticed } from '../senses';
 import type { RunningSim } from '../sim';
-import type { Point } from '../world-query';
+import { CLEARANCE, type Point } from '../world-query';
 import { entersBody } from './flight';
 
 /** Whether one place comes before another: an order that no list decides. */
@@ -76,20 +76,80 @@ export function markOf(
   return found;
 }
 
+// Written anew for each question, as the two above.
+const level = { x: 0, y: 0, z: 0 };
+const top = { x: 0, y: 0, z: 0 };
+
+/**
+ * The place at which a shot is levelled: the middle of the enemy that it is meant for (`markOf`),
+ * or, for a shot that burns, the middle of a whole thing that burns, to whose top the eyes of the
+ * archer have a clear line and that is nearer to where he aims. `null` without one. It gives the same
+ * object, filled again.
+ */
+export function levelAt(
+  sim: RunningSim,
+  archer: SimCharacter,
+  from: Point,
+  aim: { readonly x: number; readonly z: number } | null,
+  within: number,
+  burns: boolean,
+  told: ((character: number) => boolean) | null = null,
+): Point | null {
+  const mark = markOf(sim, archer, from, aim, within, told);
+  let found: Point | null = null;
+  let nearest = within * within;
+  if (!aim) return found;
+  if (mark >= 0) {
+    const { position, stats } = ofCharacter(sim.characters, mark);
+    level.x = position.x;
+    level.y = position.y + stats.height / 2;
+    level.z = position.z;
+    found = level;
+    nearest =
+      (position.x - aim.x) * (position.x - aim.x) + (position.z - aim.z) * (position.z - aim.z);
+  }
+  const { burnables } = sim;
+  if (!burns || !burnables) return found;
+  // By where they stand, so that of two as near the list of the room decides nothing.
+  for (let at = 0; at < burnables.order.length; at += 1) {
+    const thing = burnables.order[at] ?? 0;
+    const place = burnables.places[thing];
+    const over = burnables.tops[thing];
+    if (!place || !over || burnables.stage[thing] !== 'whole') continue;
+    const x = place.position.x - aim.x;
+    const z = place.position.z - aim.z;
+    const far = x * x + z * z;
+    if (far > nearest || (found !== null && far === nearest)) continue;
+    // Just over its top, for a line that ends on the face of its box meets it.
+    top.x = over.x;
+    top.y = over.y + CLEARANCE;
+    top.z = over.z;
+    eyes.x = from.x;
+    eyes.y = from.y + archer.stats.eyeHeight;
+    eyes.z = from.z;
+    if (!sim.world.lineOfSight(eyes, top)) continue;
+    level.x = place.position.x;
+    level.y = place.position.y + place.height / 2;
+    level.z = place.position.z;
+    found = level;
+    nearest = far;
+  }
+  return found;
+}
+
 /** The least distance over which a shot is levelled at its mark, in metres. */
 const LEAST_AWAY = 0.5;
 
 /**
  * How far a shot goes up for each metre along the floor, from the height `eye` over the feet at
- * `from` to the middle of its mark; level without one.
+ * `from` to the place that it is levelled at; level without one.
  */
-export function slopeTo(sim: RunningSim, from: Point, eye: number, mark: number): number {
-  if (mark < 0) return 0;
-  const { position, stats } = ofCharacter(sim.characters, mark);
-  const dx = position.x - from.x;
-  const dz = position.z - from.z;
+export function slopeTo(from: Point, eye: number, at: Point | null): number {
+  if (!at) return 0;
+  const dx = at.x - from.x;
+  const dz = at.z - from.z;
   const away = Math.max(LEAST_AWAY, Math.sqrt(dx * dx + dz * dz));
-  return (position.y + stats.height / 2 - eye) / away;
+  return (at.y - eye) / away;
 }
 
 /** What a straight stretch of a shot comes to, as shares of it. `meet` writes it anew. */

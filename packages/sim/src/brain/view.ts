@@ -221,6 +221,8 @@ export interface Own extends Kind {
   readonly bears: string[];
   /** Whether one of them is taken away by a dodge, as burning is. */
   alight: boolean;
+  /** Of one that burns: the tick on which his burning last began anew, in flames or by an arrow. */
+  alightAt: number;
   /**
    * Where it last stood in flames, and the last tick on which it did; -1 for never, and once it has
    * rolled them out. `since` is the first of the last row of ticks in them and `felt` the last of
@@ -472,6 +474,7 @@ export function createView(
       wounds: 0,
       bears: [],
       alight: false,
+      alightAt: -1,
       flames: {
         x: 0,
         y: 0,
@@ -538,11 +541,13 @@ function lookAtEffects(
   own.wounds = 0;
   own.bears.length = 0;
   own.alight = false;
-  for (const { effect, count } of active) {
-    const { bandage, rolledOut } = effectOf(effects, effect);
+  for (const { effect, count, until } of active) {
+    const { bandage, rolledOut, lasts } = effectOf(effects, effect);
     own.bears.push(effect);
     if (bandage) own.wounds += count;
-    if (rolledOut) own.alight = true;
+    if (!rolledOut) continue;
+    own.alight = true;
+    own.alightAt = lasts === null || until === null ? -1 : until - secondsToTicks(lasts);
   }
 }
 

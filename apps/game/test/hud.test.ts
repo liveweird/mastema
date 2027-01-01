@@ -49,6 +49,7 @@ import {
   withPotions,
   withTreasure,
 } from './rooms';
+import { litArrow, shotNamed } from './lit';
 
 const room = entry(ROOMS, 'practice');
 const NUMBERS = entry(FEEL, 'standard').view;
@@ -641,6 +642,15 @@ describe('the chips of the effects on the player', () => {
     expect(chipText(4)).toBe('4 s');
     expect(chipText(20)).toBe('20 s');
     expect(chipText(null)).toBe('until treated');
+  });
+
+  it('show a lit arrow with its seconds', () => {
+    const { duel, to } = litArrow('fire-arrow-lit');
+    const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
+
+    to(shotNamed('fire-arrow-lit').tick);
+
+    expect(read().effects).toEqual([{ effect: 'lit-arrow', name: 'Lit arrow', seconds: 9 }]);
   });
 
   it('go with a restart', () => {
@@ -1364,6 +1374,8 @@ describe('the line of the free hand', () => {
     expect(promptFor('torch', 'torch')).toBe('Pick up the torch');
     expect(promptFor('relight', 'brazier')).toBe('Light your torch');
     expect(promptFor('relightAt', undefined)).toBe('Light your torch');
+    expect(promptFor('lightArrow', 'brazier')).toBe('Light an arrow');
+    expect(promptFor('lightArrowAt', undefined)).toBe('Light an arrow');
     expect(promptFor('quench', 'something-new')).toBe('Put out the fire');
     expect(promptFor('none', undefined)).toBeNull();
     // For a door, what the simulation gives as `thing` is a place among the doorways, not a light.
