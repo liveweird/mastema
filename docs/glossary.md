@@ -179,7 +179,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Cut** | What is not drawn, or only faintly, for being in the way. The shadows stay: what casts is still drawn, with none of its pixels, and what casts nothing is left out of the frame. See [ADR 0012](adr/0012-the-cut.md). |
 | **Fire** | A lit light that burns whoever stands in it: the pyre, and the light of a thing that burns. |
 | **Creature that burns** | One who has stood in flames for half a second: the effect `burning` takes his health, and he shines, until it ends or he dodges, which rolls it out. |
-| **Thing that burns** | What a room lists in `burnables`, such as a barrel or a crate: whole until a torch or the heat of a fire sets it alight, then burning for its fuel, then burnt and charred for good. It stays solid. |
+| **Thing that burns** | What a room lists in `burnables`, such as a barrel or a crate: whole until a torch or the heat of a fire sets it alight, then burning for its fuel, then burnt and charred for good. Put out by a skill, it is whole again with the fuel that is left. It stays solid. |
 | **Pile** | One or two things that burn and stand together, which a template states and a dungeon may draw. See [ADR 0010](adr/0010-the-generator.md#dressing). |
 | **Heat** | What a fire gives to the things that burn near it: each warms, and after a while catches. |
 | **Smoulder** | How a whole thing that warms looks: a patch of it chars and glows, from the side of the flame that warms it, and it gives off a few embers. |

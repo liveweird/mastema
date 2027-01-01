@@ -654,6 +654,17 @@ describe('a thing that burns in the circle', () => {
     expect(thing(sim)).toMatchObject({ stage: 'burnt', since: BURNT, fuel: 0, light: -1 });
   });
 
+  it('has all of its fuel where it is put out on the tick on which it caught', () => {
+    const sim = kindled();
+
+    play(sim, { 1: [interact(KINDLER)], [CAUGHT - 18]: snuff(1, 0, QUENCHER) }, CAUGHT);
+
+    expect(sim.events.map(({ kind }) => kind)).toEqual(
+      expect.arrayContaining(['ignited', 'putOut']),
+    );
+    expect(thing(sim)).toMatchObject({ stage: 'whole', since: CAUGHT, fuel: LASTS, burned: 0 });
+  });
+
   it('scorches nobody from that tick, and gives its light back', () => {
     const inIt: Placed = { stats: GOBLIN, x: 1.8, facing: 180 };
     const sim = kindled({}, [AT_SEVEN, inIt]) as RunningSim;
