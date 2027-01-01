@@ -75,7 +75,7 @@ function createPlayer(
   room: Room,
   { width, height, shot, bench, bindings, zoom }: Options,
   restart: (kind: Restart) => void,
-  things: Pick<ThingAimOptions, 'running' | 'drawn' | 'rise' | 'shown'>,
+  things: Pick<ThingAimOptions, 'running' | 'drawn' | 'drawnThing' | 'rise' | 'shown'>,
   halted: () => boolean,
 ): Player | undefined {
   const id = playerOf(room);
@@ -183,6 +183,7 @@ export async function boot(
   ]);
   // Set once the room is built, and no tick runs before that.
   let lightDrawn: (light: number) => boolean = () => false;
+  let thingDrawn: (thing: number) => boolean = () => false;
   let rise: Rise = () => 0;
   // The keys can ask only once the duel is there.
   const player = createPlayer(
@@ -195,6 +196,7 @@ export async function boot(
     {
       running: () => duel.sim,
       drawn: (light) => lightDrawn(light),
+      drawnThing: (thing) => thingDrawn(thing),
       rise: (at, under) => rise(at, under),
       // The view is made below, before the first tick.
       shown: (character) => limited.live(character),
@@ -265,7 +267,7 @@ export async function boot(
     spares: options.fires,
   });
   const { followLights, warmLights, doors, webs, treasures, finds, mergeShadows } = built;
-  ({ lightDrawn, rise } = built);
+  ({ lightDrawn, thingDrawn, rise } = built);
   if (options.calibration) plainSurfaces(app.root);
   const { glow } = entry(FEEL, 'standard').view;
   told('figures');

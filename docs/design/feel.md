@@ -26,6 +26,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | dropped | | `torchFall`; for a throw when the torch lands, which no event tells |
 | kindled | | `kindle` |
 | quenched | | `quench` |
+| putOut | | `quench` |
 | called | | `shout` of a goblin, `roar` of an orc |
 | fled | | `shriek` |
 | rallied | | none |
@@ -88,7 +89,7 @@ Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. 
 - **Who hears.** The player hears by the rule of the [senses](senses.md): a noise carries its reach times his hearing, along the way of the sound. What he does, and what is done to him, he always hears.
 - **A bow and its arrows** make no noise in the simulation, so a goblin does not hear them. The player does hear some: the draw and the loosing of an archer that the Warrior sees, and an arrow in stone at a place that he sees. Else the noise rule holds. In a body or on a shield an arrow is as loud as any blow.
 - **Reach.** A sound of an event carries as far as the noise of the one it happened to on that tick. A footfall carries the noise of its pace, by the walker's [tread](combat.md#noise). A swing carries the noise of fighting.
-- **What no character's noise tells of** has its reach by the rules, as the fight began. Leaving carries the noise of that work, which is over on the tick of the sound. A light that is lit or put out carries what its event tells: the noise of the work of the hand, or that of the skill that [quenched](combat.md#quenching) it, which may be none. A thrown torch lands with the noise of a throw. A call carries its own reach.
+- **What no character's noise tells of** has its reach by the rules, as the fight began. Leaving carries the noise of that work, which is over on the tick of the sound. A light that is lit or put out carries what its event tells: the noise of the work of the hand, or that of the skill that [quenched](combat.md#quenching) it, which may be none. So does a thing that a skill puts out. A thrown torch lands with the noise of a throw. A call carries its own reach.
 - **A door or a web,** across a way or over a thing, carries the noise of the work at it, which its event tells, from where the worker stood, and goes by the way of the sound as the door then stands: an opening passes its own doorway, a shutting is muffled for one on the other side, and any other shut door on the way muffles both. So the ear is told nothing of a door that the noise rule keeps from him, though the picture draws every door as it is.
 - **Loudness and side.** Full up to `sound.fullWithin`, then in inverse proportion to the way of the sound. It leans to the side of the screen it comes from.
 - **Voices.** At most `sound.voices` at once. Footfalls give way first, the calls and the blows last.

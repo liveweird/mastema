@@ -189,6 +189,18 @@ export type SimEvent =
       readonly at: Point;
     }
   /**
+   * Its skill put out a thing that burned, which stands whole again. `thing` is its place among those
+   * of the run, `at` where the one with the skill stood, and `noise` how far that was heard: as far
+   * as the skill is loud.
+   */
+  | {
+      readonly kind: 'putOut';
+      readonly character: number;
+      readonly thing: number;
+      readonly noise: number;
+      readonly at: Point;
+    }
+  /**
    * It drank an item. `item` is its id, and `health` what it gave back, 0 for one that heals nothing.
    * What it gives is told as `afflicted`.
    */

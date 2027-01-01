@@ -411,6 +411,10 @@ export interface Feel {
      */
     quenched: Answer;
     /**
+     * When a thing that burns has been put out.
+     */
+    putOut: Answer;
+    /**
      * When a torch leaves a hand.
      */
     dropped: Answer;

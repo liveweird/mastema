@@ -1,6 +1,6 @@
 // What the tests of things that burn share: a barrel and a crate, the rules of their fire and the
 // runs that are made of them.
-import type { Burnable, RoomDoorway } from '@mastema/contracts';
+import type { Burnable, RoomDoorway, Skill } from '@mastema/contracts';
 
 import {
   type BurnablePlacement,
@@ -20,7 +20,7 @@ import type { Box } from '../../src/world-query';
 import { effect } from '../effects/fixtures';
 import { source } from '../fixtures';
 import { slab } from '../walks';
-import { GOBLIN, ofKind, placed, type Placed, RULES } from './fixtures';
+import { CLEAVE, GOBLIN, ofKind, placed, type Placed, RULES } from './fixtures';
 
 /** The ticks of setting one alight, by the kind below. */
 export const KINDLE = 60;
@@ -119,6 +119,25 @@ export const barrel = (
   position: { x, y, z },
   height: HEIGHT,
 });
+
+/** The Rogue's skill that quenches, by the numbers of content/. */
+export const SNUFF: Skill = {
+  ...CLEAVE,
+  id: 'snuff',
+  name: 'Snuff',
+  aim: { kind: 'circle', radius: 0.6, range: 8 },
+  windup: 0.3,
+  active: 0.05,
+  recovery: 0.3,
+  energy: 10,
+  damage: 0,
+  guardCost: 0,
+  stagger: 0,
+  cooldown: 4,
+  walkShare: 0,
+  harm: 'none',
+  quenches: true,
+};
 
 /** The solid thing that stands where a placement is. */
 export const boxOf = ({ position: { x, y, z }, height }: BurnablePlacement): Box => ({

@@ -16,6 +16,7 @@ import {
   step,
   workOf,
 } from '../../src';
+import { putOut } from '../../src/burnables';
 import type { RunningSim, SimRules } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { flickering, RUNS, source } from '../fixtures';
@@ -37,10 +38,11 @@ import {
   SCORCHING,
   scorched,
   setup,
+  SNUFF,
   spares,
   stageOf,
 } from './fire';
-import { aim, GOBLIN, health, move, ofKind, type Placed, run, WARRIOR } from './fixtures';
+import { aim, GOBLIN, health, move, ofKind, type Placed, run, use, WARRIOR } from './fixtures';
 
 /**
  * As many warriors in a row as there are barrels before them, each with a lit torch and his own, 4 m
@@ -64,7 +66,12 @@ describe('a run with things that burn', () => {
         expect(light).toMatchObject({ lit: false, brightness: 0, carriedBy: null, burnsOn: null });
       }
       for (let place = 0; place < count; place += 1) {
-        expect(burnableOf(sim, place)).toMatchObject({ stage: 'whole', fuel: 0, light: -1 });
+        expect(burnableOf(sim, place)).toMatchObject({
+          stage: 'whole',
+          fuel: LASTS,
+          burned: 0,
+          light: -1,
+        });
       }
       expect(burnableOf(sim, count)).toBeNull();
     }
@@ -276,7 +283,7 @@ describe('a thing that burns', () => {
     );
   });
 
-  it('burns once', () => {
+  it('never catches again once it is burnt', () => {
     const sim = scene([{}, FAR]);
     run(sim, CAUGHT, interact(0));
     run(sim, 1);
@@ -287,6 +294,20 @@ describe('a thing that burns', () => {
     const events = run(sim, CAUGHT, interact(0));
     expect(ignited(events)).toEqual([]);
     expect(burnableOf(sim, 0)).toMatchObject({ stage: 'burnt', since: BURNT, fuel: 0, light: -1 });
+  });
+
+  it('is set alight again by the hand once it has been put out', () => {
+    const sim = scene([{}, FAR]);
+    run(sim, CAUGHT, interact(0));
+    run(sim, 30);
+    putOut(sim as RunningSim, 0);
+    const left = burnableOf(sim, 0)?.fuel ?? expect.fail();
+
+    expect(handOf(sim, 0)).toEqual({ work: 'ignite', thing: 0 });
+    run(sim, CAUGHT, interact(0));
+
+    expect(left).toBeLessThan(LASTS);
+    expect(burnableOf(sim, 0)).toMatchObject({ stage: 'burning', fuel: left });
   });
 
   it('gives each of two its own light, and each burns for its own time', () => {
@@ -477,6 +498,47 @@ describe('the run of a fire', () => {
       numbers[0] = was;
     }
     expect(hashSim(sim)).toBe(whole);
+  });
+
+  it('differs by the fuel that is left in one that stands whole', () => {
+    const sim = scene([{}, FAR]) as RunningSim;
+    step(sim);
+    const { fuel } = sim.burnables ?? expect.fail();
+    const untouched = hashSim(sim);
+
+    fuel[0] = LASTS - 1;
+
+    expect(hashSim(sim)).not.toBe(untouched);
+    expect(hashSim(sim)).toBe(hashByBytes(sim));
+  });
+
+  it('comes out the same replayed and taken up after one was put out', () => {
+    const made = setup([{}, { skills: [SNUFF], x: 1, z: -7 }]);
+    const sim = createSim({ ...made, world: new FakeWorld(made.boxes) });
+    const recorder = createRecorder('test', made);
+    const tick = (given: Command[] = []) => {
+      step(sim, given);
+      recorder.note(sim, given);
+    };
+    tick([interact(0)]);
+    while (sim.tick < CAUGHT) tick();
+    tick([aim(1, 1, 0), use(1, SNUFF)]);
+    while (sim.tick < CAUGHT + 30) tick();
+    expect(stageOf(sim)).toBe('whole');
+    const halfway = recorder.file(sim);
+    tick([interact(0)]);
+    while (sim.tick < BURNT + 100) tick();
+    const file = recorder.file(sim);
+
+    const again = replay(file, new FakeWorld(made.boxes));
+    expect(again.differsAt).toBeNull();
+    expect(stageOf(again.sim)).toBe('burnt');
+    const resumed = replay(halfway, new FakeWorld(made.boxes));
+    expect(resumed.differsAt).toBeNull();
+    expect(burnableOf(resumed.sim, 0)).toMatchObject({ stage: 'whole', burned: 19 });
+    step(resumed.sim, [interact(0)]);
+    while (resumed.sim.tick < sim.tick) step(resumed.sim);
+    expect(hashSim(resumed.sim)).toBe(hashSim(sim));
   });
 
   it('comes out the same when a recording is replayed, and taken up in the middle of it', () => {
