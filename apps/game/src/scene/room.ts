@@ -9,7 +9,7 @@ import { createPlacing, type Thing, withWalls } from '../render/cut';
 import type { Loose } from '../render/loose';
 import { stoneMaterial } from '../render/stone';
 import { poolsOf } from '../oil';
-import { boxesOf } from '../world/pieces';
+import { boxesOf, worldBoxesOf } from '../world/pieces';
 import { createBlaze } from './blaze';
 import { addBoxes } from './boxes';
 import { buildBurnablePieces, type BurnableView, createBurnableView } from './burnables';
@@ -102,7 +102,8 @@ export async function buildRoom(
   const found = pieces.slice(afterReliquaries);
   const rise = createRise(room, duel);
   const finds = createFindView(duel, options.player, room.finds, found, rise);
-  const mergeShadows = addShadowProxies(app, boxes, room.areas);
+  // What leaves remains casts by a shadow of its own, which goes with it (burnables.ts).
+  const mergeShadows = addShadowProxies(app, worldBoxesOf(room, PIECES, BURNABLES), room.areas);
   mergeShadows(options.isOn('merged'));
   // After the layers of the proxies, one of which a shut door or a whole web casts from.
   const reads = options.reads ?? {};
@@ -149,7 +150,7 @@ export async function buildRoom(
     { pieces: poolsOf(duel.sim).map(() => flask) },
     skipping,
   );
-  const pools = createPoolView(app, duel, boxes, room.doorways, thrown, options.burnable, rise, {
+  const pools = createPoolView(app, duel, room, thrown, options.burnable, rise, {
     spreads,
     skipping,
     reads,

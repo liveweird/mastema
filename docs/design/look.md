@@ -220,18 +220,19 @@ While somebody [strikes a light](light.md#the-flint), a small burst of sparks fl
 
 ## Things that burn
 
-A [thing that burns](light.md#things-that-burn) is a piece of the room from the load on (`scene/burnables.ts`, its fire in `scene/thing-fire.ts`), and nothing is built as it catches or is burnt. A [door](#a-door-that-burns) burns in the same way.
+A [thing that burns](light.md#things-that-burn) is a piece of the room from the load on (`scene/burnables.ts`, its fire in `scene/thing-fire.ts`), and its heap and that one's shadow are built with it: nothing is built as it catches or is burnt. A [door](#a-door-that-burns) burns in the same way.
 
 - **Whole** it is its model. The barrel is KayKit's, which `make assets` brings to 0.7 m across and 1 m high. The crate is one of our own (`tools/assets/pieces/crate.mjs`), of planks in a frame, 0.7 m each way.
 - **Smouldering,** as it warms, a patch of it chars, from the side of the flame that warms it: it begins at the place of its boxes that is nearest to that flame, `from` of `burnableOf`, with a ragged edge. A fire that starts later does not take the side over: a pyre comes before all, then the thing that has burnt the longest, and it keeps the side when it goes out, or is put out, before another that burned beside it. Once the thing is charred all over and its embers are out, the patch is off (`off=char` has none at all). Deep orange embers lie in flecks in it (`burnable.smoulder` of `content/feel`), which breathe a little, and a few rise over its top. The patch and its embers grow the nearer it is to catching, and go back as it cools. The rest of the wood keeps its own look. There is no smoke. The patch is numbers of the materials that the piece has, whose shader `render/char-patch.ts` adds to: it stops the game if the engine has no such chunks, so after an upgrade of PlayCanvas look at the shot `fire-row`.
 - **Burning,** the flames of a brazier stand on it, a little narrower, and embers rise from it. They stand up in 0.4 s and sink in the last 1.5 s. One that has no light shows them too.
 - **Its light** hangs over its top by `light.above` of its kind, 0.6 m, so that it does not shade itself all round. Things that [share a light](light.md#things-that-burn) each stand in flames of their own, which flicker with it. A light that goes on from one to the next is drawn on its way.
-- **It turns black** over `burnable.chars` seconds of `content/feel`, to `burnable.charred` of its colours, and black it stays. That is a colour of its meshes, not a new texture.
+- **It turns black** over `burnable.chars` seconds of `content/feel`, to `burnable.charred` of its colours. That is a colour of its meshes, not a new texture.
+- **Burnt out,** a barrel or a crate is gone, and its shadow with it. In its place lies a low heap (`charred-heap`, `tools/assets/pieces/remains.mjs`): charred staves and boards across one another on a bed of grey ash, and the hoop of a barrel, broken open. Both kinds leave the same one, turned as the thing stood. It is 12 cm high and 75 cm across, and a torch or an arrow that comes to rest in it is drawn on top. The shots `fire-remains`, `fire-charred` and `fire-scattered` show it.
 - **Put out,** it stands charred as far as it had burnt, with no flame and no ember, and chars on from there when it catches again.
-- **[Scattered](light.md#a-blow-that-scatters),** its flames are gone at once and it is black. Embers burst out of the place of its flame as far as it sets others alight, rise, fall and go dark in 0.7 s (`burnable.burst` of `content/feel`). They are specks, as all embers are, so nothing is built for them.
+- **[Scattered](light.md#a-blow-that-scatters),** its flames are gone at once and its heap lies there. Embers burst out of the place of its flame as far as it sets others alight, rise, fall and go dark in 0.7 s (`burnable.burst` of `content/feel`). They are specks, as all embers are, so nothing is built for them.
 - The cut takes it as any thing of the room.
 
-`?room=fire` shows them, and so do the shots `fire-whole`, `fire-burning`, `fire-charred`, `fire-row`, `fire-pile`, `fire-three`, `fire-snuffed` and `fire-scattered`.
+`?room=fire` shows them, and so do the shots `fire-whole`, `fire-burning`, `fire-charred`, `fire-row`, `fire-pile`, `fire-three`, `fire-snuffed`, `fire-scattered` and `fire-remains`.
 
 ## Creatures that burn
 
@@ -249,7 +250,7 @@ The shots `burning-goblin` and `burning-warrior` show them.
 
 A room lists its pieces with a place and a turn of 0, 90, 180 or 270 degrees. The turn counts as a facing does: at 90, what pointed along +x points along +z. The engine counts the other way round, so a model is turned by minus that angle.
 
-`boxesOf(room, pieces)` gives every solid box of a room: its own, then those of its pieces. Physics and picture ask it, and so must whatever else needs to know what is solid: `room.boxes` alone lacks the pieces.
+`boxesOf(room, pieces, burnables)` gives every box of a room that is solid as a run in it begins: its own, then those of its pieces and of its things that burn. Whatever needs to know what is solid asks it, or `worldBoxesOf`: `room.boxes` alone lacks the pieces. The world of a run takes `worldBoxesOf`, which leaves out what [falls apart](../adr/0014-what-burns-away.md).
 
 `stone` says only how a box is drawn. A box with the stone `none` is solid and is not drawn. The boxes of pieces have it, for the model draws them. A floor is any top that a body stands on, whatever its stone and however high it is: slabs have no boxes, so a room of slabs needs a floor box with the stone `none`.
 

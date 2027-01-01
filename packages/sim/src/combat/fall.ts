@@ -1,7 +1,7 @@
 // A fall: one with nothing within a step under it goes straight down and lands on what is there
 // (ADR 0009, decision 10). Here a fall begins and ends; the movement moves the body. A fall begins
-// where a move takes a body over an edge, and where a door that opens takes its floor away.
-// docs/design/combat.md says the same in words.
+// where a move takes a body over an edge, and where a door that opens or a thing that falls apart
+// takes its floor away. docs/design/combat.md says the same in words.
 import { letFall } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter } from '../characters';
 import { isOver } from '../exits';
@@ -62,8 +62,8 @@ export function beginFall(
 const footed = { y: 0 };
 
 /**
- * Lets down everyone whose floor has gone, the dead too, for a door has just opened. One who stood
- * on it, and has nothing within a step under it now, begins to fall. One who was falling onto it
+ * Lets down everyone whose floor has gone, the dead too, for a door has opened or a thing has fallen
+ * apart. One who stood on it, and has nothing within a step under it now, begins to fall. One who was falling onto it
  * falls on, further, from the height that it fell from.
  */
 export function fallThrough(sim: RunningSim, rules: SimRules): void {

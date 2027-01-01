@@ -14,7 +14,7 @@ import { createStageHandle, lastPerFrame, type Shown } from '../src/models/handl
 import { DEFAULT_LAMP, LAMP, presetNamed } from '../src/models/lighting';
 import { adaptOf, stageOf } from '../src/models/stage';
 import { createFreeCamera } from '../src/render/free-camera';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 
 /** The handle of a stage, the Warrior's unless said, on a page that has `bloom` off. */
 function handle(query = '?models=warrior') {
@@ -24,7 +24,7 @@ function handle(query = '?models=warrior') {
   const duel = createDuel({
     room,
     seed: 1,
-    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    world: new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)),
     adapt: (setup) => adaptOf(model, shown)(setup),
   });
   const acts = model.kind === 'figure' ? actsOf(model.look, model.character) : [];

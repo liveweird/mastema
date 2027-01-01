@@ -18,7 +18,7 @@ import { readsOf } from '../src/models/states';
 import { poolsOf } from '../src/oil';
 import { OWN_LIGHT, thingStage } from '../src/models/things';
 import { thingWebStandings } from '../src/scene/thing-webs';
-import { boxesOf } from '../src/world/pieces';
+import { boxesOf, worldBoxesOf } from '../src/world/pieces';
 import { DOORWAY_RULES, loosePairs, solid } from './room-rules';
 import { ownFloating, piecesFloating, slitsOf, tooSteep } from './shape-rules';
 
@@ -45,7 +45,7 @@ function show(thing: Thing, light = 'torch', clip = thing.states[0]?.id ?? 'idle
   return createDuel({
     room,
     seed: 1,
-    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    world: new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)),
     adapt: adaptOf(thing, { light, lamp: DEFAULT_LAMP, clip }),
   });
 }
@@ -193,8 +193,8 @@ describe('the states of a thing', () => {
     );
 
     expect(states).toEqual({
-      barrel: ['whole', 'burning', 'charred'],
-      crate: ['whole', 'burning', 'charred'],
+      barrel: ['whole', 'burning', 'charred', 'burnt'],
+      crate: ['whole', 'burning', 'charred', 'burnt'],
       oil: ['dark', 'burning', 'burnt'],
       door: ['shut', 'open', 'burning', 'charred', 'burnt'],
       web: ['whole', 'cut', 'burnt'],
@@ -259,13 +259,19 @@ describe('the states of a thing', () => {
     expect(own).toMatchObject({ stage: 'whole', warmth: 0 });
   });
 
-  it('has no fire at a barrel that is whole or charred', () => {
-    for (const clip of ['whole', 'charred']) {
+  it('has no fire at a barrel that is whole, charred or burnt out', () => {
+    for (const [clip, stage] of [
+      ['whole', 'whole'],
+      // As one that was put out: it stands.
+      ['charred', 'whole'],
+      ['burnt', 'burnt'],
+    ] as const) {
       const { sim, reads } = read('barrel', clip);
       const state = burnable();
       reads.burnableOf(sim, 0, state);
 
-      expect(state.stage).toBe(clip === 'whole' ? 'whole' : 'burnt');
+      expect(state.stage).toBe(stage);
+      expect([clip, state.burned > 0]).toEqual([clip, clip === 'charred']);
       expect(state.light).toBe(-1);
       // Its own, for the last of the run are the spare ones.
       expect(sim.lights[OWN_LIGHT]?.lit).toBe(false);

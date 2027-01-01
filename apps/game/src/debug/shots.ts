@@ -763,6 +763,8 @@ const LONE_AT = FIRST_AT + SET + TO_THE_LONE.there + 10;
 const LIT_BY = LONE_AT + SET + TO_VIEW.there + 30;
 /** And long enough for the last of them to be burnt. */
 const BURNT_IN = 720;
+/** Back to what is left of the barrel that stood alone. */
+const TO_THE_HEAP = way([-1.4, -0.9], [['walk', -3.4, -3.3]], [-4, -2.5]);
 /** Where he aims to throw his torch into the pile of crates and barrels. */
 const AT_THE_PILE: Command = { kind: 'aim', character: WARRIOR, x: 4, z: 0.7 };
 const toss: Command = { kind: 'throw', character: WARRIOR };
@@ -791,6 +793,7 @@ const setThree: Shot['script'] = [
   { at: LONE_AT, command: interact },
   ...leg(LONE_AT + SET, TO_VIEW),
 ];
+const backToTheHeap: Shot['script'] = [...setThree, ...leg(LIT_BY + BURNT_IN, TO_THE_HEAP)];
 /** Where the torch on the wall of the room of fire hangs. */
 const AT_THE_WALL_TORCH: Command = { kind: 'aim', character: WARRIOR, x: 3, z: -5.5 };
 /** The Hunter lets his dark torch fall, and with a free hand lights an arrow at the one on the wall. */
@@ -1170,6 +1173,8 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     playerClass: 'hunter',
   },
   'fire-charred': besideTheLone(LIT_BY + BURNT_IN),
+  // Beside the heap that is left of the barrel that stood alone, his torch in his hand.
+  'fire-remains': besideTheLone(LIT_BY + BURNT_IN + TO_THE_HEAP.there + 30, backToTheHeap),
   // The row, three of it burnt or burning and the next one smouldering.
   'fire-row': inFire(ROW_CAUGHT + 450, lightRow),
   // His torch in the pile, and the fire gone on from what it lit.

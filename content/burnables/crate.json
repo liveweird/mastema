@@ -2,6 +2,7 @@
   "id": "crate",
   "name": "crate",
   "piece": "crate",
+  "remains": "charred-heap",
   "kindle": { "seconds": 1, "noise": 4 },
   "warms": 3,
   "lasts": 8,

@@ -2,6 +2,7 @@
   "id": "broken-barrel",
   "name": "barrel",
   "piece": "kaykit-barrel",
+  "remains": "",
   "kindle": { "seconds": 1, "noise": 4 },
   "warms": 3,
   "lasts": 0,

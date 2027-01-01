@@ -256,6 +256,7 @@
     "bared": { "pause": 0, "trauma": 0, "flash": 0 },
     "ignited": { "pause": 0, "trauma": 0, "flash": 0 },
     "burntThrough": { "pause": 0, "trauma": 0, "flash": 0 },
+    "fellApart": { "pause": 0, "trauma": 0, "flash": 0 },
     "scattered": { "pause": 0, "trauma": 0, "flash": 0 },
     "threw": { "pause": 0, "trauma": 0, "flash": 0 },
     "spilt": { "pause": 0, "trauma": 0, "flash": 0 },

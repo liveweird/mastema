@@ -27,7 +27,7 @@ import {
 } from '../apps/game/src/content';
 import { setupOf } from '../apps/game/src/duel';
 import type { LevelName } from '../apps/game/src/level';
-import { boxesOf } from '../apps/game/src/world/pieces';
+import { worldBoxesOf } from '../apps/game/src/world/pieces';
 import { ignite } from '../packages/sim/src/burnables';
 import { reachOf } from '../packages/sim/src/fires';
 import type { RunningSim } from '../packages/sim/src/sim';
@@ -76,7 +76,7 @@ function inPyre(
     ],
   };
   const setup: Setup = setupOf(hall, 1, undefined, level);
-  return createSim({ ...setup, world: new FakeWorld(boxesOf(hall, PIECES, BURNABLES)) });
+  return createSim({ ...setup, world: new FakeWorld(worldBoxesOf(hall, PIECES, BURNABLES)) });
 }
 
 /** Holds the first of the two at a place for so many ticks, and gives what was told of him. */
@@ -188,7 +188,7 @@ describe('a brain at its post beside a barrel that is set alight', () => {
       ],
     };
     const setup: Setup = setupOf(hall, 1);
-    return createSim({ ...setup, world: new FakeWorld(boxesOf(hall, PIECES, BURNABLES)) });
+    return createSim({ ...setup, world: new FakeWorld(worldBoxesOf(hall, PIECES, BURNABLES)) });
   }
 
   it.each([
@@ -308,7 +308,7 @@ describe('a brain with little room round it as a barrel is set alight', () => {
     };
     const sim = createSim({
       ...setupOf(hall, 1),
-      world: new FakeWorld(boxesOf(hall, PIECES, BURNABLES)),
+      world: new FakeWorld(worldBoxesOf(hall, PIECES, BURNABLES)),
     }) as RunningSim;
     const thinks = entry(PERSONALITIES, character);
     if (thinks.brain !== 'utility') expect.fail();
@@ -389,7 +389,7 @@ describe('how far a fire reaches', () => {
     };
     const sim = createSim({
       ...setupOf(hall, 1),
-      world: new FakeWorld(boxesOf(hall, PIECES, BURNABLES)),
+      world: new FakeWorld(worldBoxesOf(hall, PIECES, BURNABLES)),
     });
     return sim;
   }

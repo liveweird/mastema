@@ -89,6 +89,10 @@ export const DRAWN: Readonly<Record<string, Corners>> = {
     [-0.17, 0, -0.17],
     [0.21, 0.33, 0.17],
   ],
+  'charred-heap': [
+    [-0.37, 0, -0.37],
+    [0.31, 0.12, 0.35],
+  ],
   'phial-owls-eyes': PHIAL,
   'phial-stoneskin': PHIAL,
   'phial-swiftness': PHIAL,

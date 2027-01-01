@@ -66,9 +66,10 @@ export function burnablePiecesOf(
 }
 
 /**
- * Every solid box of a room: its own, then those of its pieces, in the order of the pieces, and last
- * those of its things that burn. The world, the shadows and the tests all ask here, and never read
- * `boxes` of the room alone. `burnables` is asked for only by a room that has such things.
+ * Every box of a room that is solid as a run in it begins: its own, then those of its pieces, in the
+ * order of the pieces, and last those of its things that burn. The shadows and the tests ask here, and
+ * never read `boxes` of the room alone. The world of a run takes `worldBoxesOf`. `burnables` is asked
+ * for only by a room that has such things.
  */
 export function boxesOf(
   room: Room,
@@ -81,4 +82,20 @@ export function boxesOf(
       boxesOfPiece(piece, pieces),
     ),
   ];
+}
+
+/**
+ * The boxes of the world of a run in a room: those of `boxesOf` but for the things that leave remains.
+ * Their boxes go with them (`solid`, duel.ts), and the simulation takes them away once one is burnt.
+ */
+export function worldBoxesOf(
+  room: Room,
+  pieces: Readonly<Record<string, Piece>>,
+  burnables: Readonly<Record<string, Burnable>> = {},
+): readonly SolidBox[] {
+  const stays = room.burnables.filter(({ kind }) => {
+    const found = burnables[kind];
+    return found?.remains === null || found?.remains === undefined;
+  });
+  return boxesOf({ ...room, burnables: stays }, pieces, burnables);
 }

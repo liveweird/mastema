@@ -15,7 +15,7 @@ import {
   BURNABLES,
 } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
-import { boxesOf } from '../apps/game/src/world/pieces';
+import { worldBoxesOf } from '../apps/game/src/world/pieces';
 import { walkedFrom } from '../apps/game/test/standing';
 import { reachOf } from '../packages/sim/src/fires';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
@@ -28,7 +28,7 @@ const { hand } = entry(COMBAT_RULES, 'rules');
 /** Everywhere in a room that a body gets to from where someone starts. */
 const stoodIn = (room: Room, body: Body): Point[] =>
   walkedFrom(
-    new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)),
     body,
     room.spawns.map(({ position }) => position),
   );
@@ -41,7 +41,7 @@ const farFrom = (a: Point, b: Point): number =>
  * walked lie too far apart to hold one of the nearest that a broad body can press to.
  */
 function about(room: Room, body: Body, { x, z }: Point, ring: number): Point[] {
-  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const grown = { radius: body.radius + CLEARANCE, height: body.height };
   const hit = { fraction: 0, normalX: 0, normalZ: 0 };
   return Array.from({ length: 72 }, (_, at) => ({
@@ -119,7 +119,7 @@ describe('a fire in the rooms', () => {
               },
             ],
           };
-          const sim = createFight(alone, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
+          const sim = createFight(alone, 1, new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)));
           step(sim);
           expect([position, describeEffects(sim, 0).map(({ effect }) => effect)]).toEqual([
             position,
@@ -134,7 +134,7 @@ describe('a fire in the rooms', () => {
 describe('the bottom of a room', () => {
   it('is its floor at 0, but in the room of the heights the floor of its pit', () => {
     for (const room of rooms) {
-      const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
+      const sim = createFight(room, 1, new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)));
       expect([room.id, sim.bottom]).toEqual([room.id, room.id === 'heights' ? -2 : 0]);
     }
   });

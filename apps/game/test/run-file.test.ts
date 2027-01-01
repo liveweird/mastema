@@ -21,7 +21,7 @@ import { replayFile } from '../src/replay-file';
 import { fingerprintOf } from '../src/save/fingerprint';
 import { isRunFile, readRunFile } from '../src/save/read';
 import { RUN_FORMAT, type RunFacts, runFileOf, startOf } from '../src/save/run-file';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 import { everyRoom, playDungeon } from './whole-way';
 
@@ -50,7 +50,7 @@ it('a run through a dungeon is written, read back and replayed to the same', asy
   });
   // Given to a run of the game's own, which writes them down as it does a person's.
   const { room } = dungeonOf(LONG);
-  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: LONG, world });
   for (const commands of played) {
     duel.play(commands);

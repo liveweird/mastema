@@ -239,7 +239,7 @@ const BARREL = { x: 1, y: 1.6, z: 2 };
 /** A tick on which its flames stand, and one long after it is burnt: the other two are not lit. */
 const [ALIGHT, BURNT_OUT] = [330, 1100];
 
-test('looks as bright as the light level says under a burning barrel, and dark once it is burnt', async ({
+test('looks as bright as the light level says under a burning barrel, and nothing of it once it is burnt', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -337,10 +337,23 @@ test('looks as bright as the light level says under a burning barrel, and dark o
   expect(apart(median(gains), usual)).toBeLessThan(QUARTER);
   expect(apart(Math.min(...gains), usual)).toBeLessThan(QUARTER);
   expect(apart(Math.max(...gains), usual)).toBeLessThan(QUARTER);
-  // Burnt, it adds nothing, to the level and to the picture alike.
-  expect(lit.out.levels).toEqual(dark.out.levels);
-  const left = lit.out.light.map((light, i) => Math.abs(light - (dark.out.light[i] ?? 0)) / usual);
-  expect(Math.max(...left)).toBeLessThan(0.02);
+  // Burnt, it adds nothing of its own, to the level and to the picture alike. But it has fallen apart,
+  // and the torch in his hand now lights the floor that the whole barrel keeps in its shadow.
+  const changes = places.map((_, i) => {
+    const now = lit.out.levels[i] ?? [];
+    const rises = now.map((level, n) => level - (dark.out.levels[i]?.[n] ?? 0));
+    return { rises, shown: ((lit.out.light[i] ?? 0) - (dark.out.light[i] ?? 0)) / usual };
+  });
+  const same = changes.filter(({ rises }) => rises.every((rise) => rise === 0));
+  const opened = changes.filter(({ rises }) => rises.every((rise) => rise > 0.1));
+  console.log(
+    `burnt: ${String(same.length)} places as before, ${String(opened.length)} out of its shadow, by ${Math.min(...opened.map(({ shown }) => shown)).toFixed(3)} at the least`,
+  );
+  expect(Math.min(...changes.flatMap(({ rises }) => rises))).toBeGreaterThanOrEqual(0);
+  expect(same.length).toBeGreaterThanOrEqual(5);
+  expect(Math.max(...same.map(({ shown }) => Math.abs(shown)))).toBeLessThan(0.02);
+  expect(opened.length).toBeGreaterThanOrEqual(5);
+  expect(Math.min(...opened.map(({ shown }) => shown))).toBeGreaterThan(0.02);
 });
 
 test('shows the shaft in the fog, and nothing beside it', async ({ page }) => {

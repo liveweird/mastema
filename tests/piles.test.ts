@@ -254,8 +254,8 @@ const barsTheWay: Rule = (template, pile) => {
 };
 
 /**
- * No pile walls a nook off, which would stay so: a burnt thing is as solid as a whole one. A torch,
- * an arrow or a find that came to lie there would be out of reach.
+ * No pile walls a nook off: until it is burnt out, a torch, an arrow or a find that came to lie there
+ * would be out of reach, and the paths of a brain keep it shut for good.
  */
 const wallsOff: Rule = (template, pile) => {
   const bare = solid(template);

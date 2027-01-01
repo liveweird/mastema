@@ -28,7 +28,7 @@ import {
 } from '../../apps/game/src/content';
 import { setupOf, WOODEN_DOOR } from '../../apps/game/src/duel';
 import { dungeonOf as playedOf } from '../../apps/game/src/dungeon';
-import { boxesOf } from '../../apps/game/src/world/pieces';
+import { boxesOf, sizeOfPiece } from '../../apps/game/src/world/pieces';
 import { setAllAlight, setDoorsAlight } from '../../apps/game/test/alight';
 import type { RunningSim } from '../../packages/sim/src/sim';
 import { flameOf, isAtFlames } from '../flames';
@@ -45,6 +45,8 @@ const THINGS = [2, 6] as const;
 const STAYS = 3 * TICKS_PER_SECOND;
 /** The same in the flames of a door. */
 const STAYS_AT_A_DOOR = 5 * TICKS_PER_SECOND;
+/** The radius of a body that only what stood in a thing's place could be in the way of, in metres. */
+const THIN = 0.2;
 /** For how long a door burns, and so by when every one that was set alight is open. */
 const DOOR_BURNS = entry(BURNABLES, WOODEN_DOOR).lasts * TICKS_PER_SECOND + TICKS_PER_SECOND;
 
@@ -136,6 +138,7 @@ function poolFaults(seed: number, sim: Sim): string[] {
 
 /** With the run of all things alight, the things that are not burnt after the sum of their fuel. */
 interface Piles extends Burnt {
+  readonly room: Room;
   readonly left: readonly number[];
 }
 
@@ -158,18 +161,44 @@ function burnOut(seed: number): Piles {
   );
   const burning = (): number[] => things.filter((t) => burnableOf(sim, t)?.stage !== 'burnt');
   const run = watched(sim, () => sim.tick >= fuel || burning().length === 0);
-  return { ...run, left: burning() };
+  return { ...run, room, left: burning() };
 }
 
 /**
- * The things of a dungeon that are not burnt out after the sum of their fuel, all set alight, and the
- * pools that are anywhere by then.
+ * The places of things that have burnt out where something is left in the way: a thin body finds no
+ * room in the middle of where it stood, or no floor lies under it. A wall beside a thing stands a
+ * little way into its place, so no wider body is asked.
+ */
+function remainsFaults(seed: number, { sim, room }: Piles): string[] {
+  return room.burnables.flatMap(({ kind, position }, thing) => {
+    const { piece, remains } = entry(BURNABLES, kind);
+    if (remains === null || burnableOf(sim, thing)?.stage !== 'burnt') return [];
+    const { x, y, z } = position;
+    const { height } = sizeOfPiece(piece, PIECES);
+    const hit = { fraction: 0, normalX: 0, normalZ: 0 };
+    const body = { radius: THIN, height };
+    const blocked = sim.world.sweep(body, position, position, hit);
+    // From over where it stood to under its floor.
+    const down = sim.world.ray({ x, y: y + height + 0.5, z }, { x, y: y - 0.5, z });
+    const floor = y + height + 0.5 - down * (height + 1);
+    const where = `where thing ${String(thing)} stood`;
+    return [
+      ...(blocked ? [named(seed, `no body has room ${where}`)] : []),
+      ...(Math.abs(floor - y) < 0.01 ? [] : [named(seed, `no floor ${where}: ${String(floor)}`)]),
+    ];
+  });
+}
+
+/**
+ * The things of a dungeon that are not burnt out after the sum of their fuel, all set alight, what is
+ * left in their places, and the pools that are anywhere by then.
  */
 export function alightFaults(seed: number): string[] {
-  const { sim, left } = setAlight(seed);
+  const run = setAlight(seed);
   return [
-    ...left.map((thing) => named(seed, `thing ${String(thing)} is not burnt`)),
-    ...poolFaults(seed, sim),
+    ...run.left.map((thing) => named(seed, `thing ${String(thing)} is not burnt`)),
+    ...remainsFaults(seed, run),
+    ...poolFaults(seed, run.sim),
   ];
 }
 

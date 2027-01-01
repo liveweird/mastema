@@ -23,7 +23,7 @@ const PILE = [9, 13] as const;
 const whole = { stage: 'whole', charred: 0, glow: 0, flames: 0 };
 const stillWhole = (count: number) => Array.from({ length: count }, () => whole);
 
-test('barrels stand whole, then in flames, and are left charred', async ({ page }) => {
+test('barrels stand whole, then in flames, and are burnt out', async ({ page }) => {
   test.setTimeout(300_000);
   const game = await openGame(page, `shot=fire-burning&${QUERY}`);
 
@@ -47,6 +47,35 @@ test('barrels stand whole, then in flames, and are left charred', async ({ page 
     ...[0, 1, 2].map(() => ({ stage: 'burnt', charred: 1, glow: 0, flames: 0 })),
     ...stillWhole(THINGS - 3),
   ]);
+});
+
+test('the Warrior walks across where the burnt barrel stood', async ({ page }) => {
+  test.setTimeout(300_000);
+  const game = await openGame(page, `shot=fire-remains&${QUERY}`);
+
+  // From beside the heap at (-4, -2.5) to before it, and then straight along z over it. Jolt holds
+  // the world of the built game, which no unit test runs in.
+  const reached = await game.evaluate(
+    async (hook, [player, from]) => {
+      await hook.frame(from);
+      let tick = from;
+      const where = () => hook.state().characters[player]?.position ?? { x: 0, z: 0 };
+      const walk = async (x: number, z: number, there: () => boolean) => {
+        await hook.play([{ kind: 'move', character: player, x, z, pace: 'walk' }]);
+        for (const last = tick + 300; tick < last && !there();) {
+          tick += 5;
+          await hook.run(tick);
+        }
+      };
+      await walk(-1, 0, () => where().x <= -3.9);
+      await walk(0, 1, () => where().z >= -1.8);
+      return where();
+    },
+    [WARRIOR, tickOf('fire-remains')] as const,
+  );
+
+  expect(reached.x).toBeCloseTo(-3.95, 0);
+  expect(reached.z).toBeGreaterThanOrEqual(-1.8);
 });
 
 test('the fire takes the row from one end, and the next crate smoulders', async ({ page }) => {

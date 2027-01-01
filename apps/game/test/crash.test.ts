@@ -15,7 +15,7 @@ import { findSavedRun } from '../src/save/saved';
 import { giveUpSavedRun, markDiffers, removeSavedRun } from '../src/save/stored';
 import { createPageSettings } from '../src/store/settings';
 import { createStore, sealable } from '../src/store/store';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { fakeStorage } from './fake-storage';
 
@@ -248,8 +248,8 @@ const practice = entry(ROOMS, 'practice');
 let world: World;
 let practiceWorld: World;
 beforeAll(async () => {
-  world = await createWorld(boxesOf(room, PIECES, BURNABLES));
-  practiceWorld = await createWorld(boxesOf(practice, PIECES, BURNABLES));
+  world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
+  practiceWorld = await createWorld(worldBoxesOf(practice, PIECES, BURNABLES));
 });
 
 /** The world, of which each question throws while it is broken. */

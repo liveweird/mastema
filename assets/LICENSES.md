@@ -18,6 +18,7 @@ Written by `make assets`. Do not edit it.
 | pieces/bier.glb | tools/assets/pieces | Mastema | this repository | MIT | 0124371370ca05802ac3ee8c1a8ad71d79e1bee7745dafaef5c84e42f568e371 |
 | pieces/bones.glb | tools/assets/pieces | Mastema | this repository | MIT | c21ce09930d00739a0a2b1ff6017eedb02ae2d39c3e6e58a0f5e0911bcc01870 |
 | pieces/brazier.glb | tools/assets/pieces | Mastema | this repository | MIT | 4f3beb2fff68e74cd82d2bd658176f8d48c5166a0d392dd38885bc7e4c971533 |
+| pieces/charred-heap.glb | tools/assets/pieces | Mastema | this repository | MIT | fea78f995feb867cc78715046684513f2327d025a18d2c34ae54c4b5ceec4958 |
 | pieces/cinders-a.glb | tools/assets/pieces | Mastema | this repository | MIT | deb2bcfdc250a01afca9b2982898aeaf4f0bf4aa7ecfced8a86a1e575c6e03a2 |
 | pieces/cinders-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 66bbc911ca3aa7fb231f56b1ba284139540533bccfb8da4b3a3234212eb9209a |
 | pieces/cobweb-corner.glb | tools/assets/pieces | Mastema | this repository | MIT | 6385f6e5d43f0441b362cd01dcff7edb7e6f41c0f9add9e6c733387503997263 |

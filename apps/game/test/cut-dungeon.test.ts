@@ -6,7 +6,7 @@ import { BURNABLES, entry, FEEL, PIECES } from '../src/content';
 import { createDuel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { createCut, createPlacing, type Thing } from '../src/render/cut';
-import { boxesOf, burnablePiecesOf } from '../src/world/pieces';
+import { boxesOf, burnablePiecesOf, worldBoxesOf } from '../src/world/pieces';
 
 const NUMBERS = entry(FEEL, 'standard').view;
 const PLAYER = 0;
@@ -38,7 +38,11 @@ function atTheStart(seed: number) {
       .filter(({ door }) => door !== 'none')
       .map((doorway) => ({ boxes: [doorway], door: true })),
   ].map((part) => ({ ...part, ...place(part.boxes), setOpacity: () => undefined }));
-  const { sim } = createDuel({ room, seed: 1, world: new FakeWorld(solid) });
+  const { sim } = createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)),
+  });
   const him = sim.characters[PLAYER];
   if (!him) throw new Error('The dungeon has the player');
   return { room, things, sim, him };

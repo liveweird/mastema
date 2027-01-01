@@ -284,11 +284,13 @@ const seeds = (from: number, count: number): number[] =>
 
 /** So many seeds of each file are gone through from end to end. */
 const WAYS = 8;
+/** And so many of those once more, with every pile burnt out. */
+const BURNT_WAYS = 2;
 
 /** The ways through the dungeons of these seeds, one after another: each has a world of Jolt. */
-async function faultsOfTheWays(all: readonly number[]): Promise<string[]> {
+async function faultsOfTheWays(all: readonly number[], burnt = false): Promise<string[]> {
   const faults: string[] = [];
-  for (const seed of all) faults.push(...(await faultsOfTheWay(seed)));
+  for (const seed of all) faults.push(...(await faultsOfTheWay(seed, burnt)));
   return faults;
 }
 
@@ -389,6 +391,14 @@ export function prove(tenth: number): void {
       `let an undying Warrior through every room and out, everyone awake, ${named(WAYS * tenth, WAYS)}`,
       async () => {
         expect(await faultsOfTheWays(seeds(WAYS * tenth, WAYS))).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    it(
+      `let him through and out where every pile has burnt out, ${named(WAYS * tenth, BURNT_WAYS)}`,
+      async () => {
+        expect(await faultsOfTheWays(seeds(WAYS * tenth, BURNT_WAYS), true)).toEqual([]);
       },
       LIMIT,
     );

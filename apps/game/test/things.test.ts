@@ -14,7 +14,7 @@ import { createThingAim } from '../src/input/things';
 import { isPlaced } from '../src/render/markings/placing';
 import { CAMERA_FOV, cameraAround, SCREEN_RIGHT } from '../src/render/camera';
 import type { Rise } from '../src/scene/drawn-stone';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { NO_RISE } from './rooms';
 
 type Light = Room['lights'][number];
@@ -95,7 +95,7 @@ function scene({
     burnables,
     webs: [],
   };
-  const sim: Sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
+  const sim: Sim = createFight(room, 1, new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)));
   const view = cameraAround(at);
   const aimAtThing = createThingAim({
     running: () => sim,

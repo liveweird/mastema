@@ -1,11 +1,17 @@
-// The stone that is drawn and is not solid: a reliquary and the stair behind the way out. Nothing in
-// the simulation knows of it, so what comes to rest there, as a torch, an arrow or a flask may, would
-// be hidden inside. The picture has it on top instead; where it is stays the simulation's. No engine
+// The stone that is drawn and is not solid: a reliquary, the stair behind the way out and the heap
+// that a thing leaves which has burnt out. Nothing in the simulation knows of it, so what comes to
+// rest there, as a torch, an arrow or a flask may, would be hidden inside. The picture has it on top instead; where it is stays the simulation's. No engine
 // here, so that tests run it in Node.
 import type { Room, RoomPiece } from '@mastema/contracts';
-import { type Point, type SimLight, treasureOf } from '@mastema/sim';
+import {
+  burnableOf,
+  type BurnableState,
+  type Point,
+  type SimLight,
+  treasureOf,
+} from '@mastema/sim';
 
-import { COMBAT_RULES, entry } from '../content';
+import { BURNABLES, COMBAT_RULES, entry } from '../content';
 import type { Duel } from '../duel';
 import { thrownOf } from '../flight';
 import { treasureStandings } from './treasures';
@@ -25,6 +31,8 @@ export const DRAWN_STONE: Readonly<Record<string, Shape>> = {
     const step = Math.ceil((-0.14 - z) / 0.2);
     return Math.abs(x) <= 0.72 && step >= 1 && step <= 9 ? step * 0.25 : 0;
   },
+  // The boards that lie across one another in its middle.
+  'charred-heap': (x, z) => (x * x + z * z <= 0.24 * 0.24 ? 0.08 : 0),
 };
 
 /** A quarter turn, by the cosine and the sine of it. */
@@ -57,13 +65,36 @@ function riseOver({ piece, position, turn }: RoomPiece, at: Point, under: number
   return rise > SLACK ? rise : 0;
 }
 
+/** Each thing that leaves such stone, with its place among the things that burn. */
+function heapsOf({
+  burnables,
+}: Pick<Room, 'burnables'>): readonly (RoomPiece & { thing: number })[] {
+  return burnables.flatMap(({ kind, position, turn }, thing) => {
+    const piece = entry(BURNABLES, kind).remains;
+    return piece !== null && piece in DRAWN_STONE ? [{ piece, position, turn, thing }] : [];
+  });
+}
+
 /** The stone of a room that is only drawn. What it returns allocates nothing. */
 export function createRise(
-  { pieces, treasures }: Pick<Room, 'pieces' | 'treasures'>,
+  { pieces, treasures, burnables }: Pick<Room, 'pieces' | 'treasures' | 'burnables'>,
   duel: Pick<Duel, 'sim'>,
 ): Rise {
   const standing = pieces.filter(({ piece }) => piece in DRAWN_STONE);
   const reliquaries = treasureStandings(treasures);
+  const heaps = heapsOf({ burnables });
+  const state: BurnableState = {
+    kind: '',
+    flame: { x: 0, y: 0, z: 0 },
+    stage: 'whole',
+    since: 0,
+    fuel: 0,
+    burned: 0,
+    light: -1,
+    scattered: false,
+    warmth: 0,
+    from: null,
+  };
   return (at, under) => {
     let rise = 0;
     for (let i = 0; i < standing.length; i++) {
@@ -74,6 +105,13 @@ export function createRise(
       const one = reliquaries[i];
       // One that is taken is gone, and what lay in it lies on the floor.
       if (one && treasureOf(duel.sim, i) === -1) rise = Math.max(rise, riseOver(one, at, under));
+    }
+    for (let i = 0; i < heaps.length; i++) {
+      const one = heaps[i];
+      // One that has not burnt out is a thing and no heap.
+      if (one && burnableOf(duel.sim, one.thing, state)?.stage === 'burnt') {
+        rise = Math.max(rise, riseOver(one, at, under));
+      }
     }
     return rise;
   };

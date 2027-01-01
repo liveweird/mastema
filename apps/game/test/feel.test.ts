@@ -33,7 +33,7 @@ import {
   SENSES_RULES,
   SKILLS,
 } from '../src/content';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { withFlasks } from './oil';
 import {
   createDuel,
@@ -63,7 +63,7 @@ function rig(name = 'duel', room = entry(ROOMS, name), numbers = NUMBERS, noise 
   const duel = createDuel({
     room,
     seed: 1,
-    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    world: new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)),
   });
   const played: (Placed & { name: SoundName })[] = [];
   const holds: number[] = [];
@@ -153,6 +153,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     committed: { kind: 'committed', ...who, skill: 'goblin-stab' },
     feinted: { kind: 'feinted', ...who, skill: 'goblin-stab' },
     burntThrough: { kind: 'burntThrough', door: 0, thing: 0, by: WARRIOR, at: at(sim, GOBLIN) },
+    fellApart: { kind: 'fellApart', thing: 0, at: at(sim, GOBLIN) },
     scattered: { kind: 'scattered', ...who, thing: 0, noise: 20 },
     threw: { kind: 'threw', ...who, item: 'oil-flask' },
     spilt: { kind: 'spilt', ...who, thing: 0, noise: 8 },
@@ -931,7 +932,7 @@ describe('the footsteps of one who treads softly', () => {
     ['walk', 'stepWalk', NOISE.walking],
     ['run', 'stepRun', NOISE.running],
   ] as const)('sound of a %s, and carry as his tread has it', (pace, sound, reach) => {
-    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
+    const sim = createFight(room, 1, new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)));
     const motion = createMotion(NUMBERS.sound.stride, NOISE, {});
     const heard = new Set<string>();
     motion.reset(sim);
@@ -990,7 +991,7 @@ describe('the skills of the Rogue', () => {
     ['backstab', 'hushedSwing', 0],
     ['throw-sand', 'sand', 0],
   ] as const)('carry the stroke of %s as far as the simulation does', (skill, sound, reach) => {
-    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
+    const sim = createFight(room, 1, new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)));
     const motion = createMotion(NUMBERS.sound.stride, NOISE, {
       backstab: 'hushedSwing',
       'throw-sand': 'sand',
@@ -1123,7 +1124,7 @@ describe('the skills of the Hunter', () => {
   });
 
   it('reload the crossbow once in its recovery, in silence for the others', () => {
-    const sim = createFight(far, 1, new FakeWorld(boxesOf(far, PIECES, BURNABLES)));
+    const sim = createFight(far, 1, new FakeWorld(worldBoxesOf(far, PIECES, BURNABLES)));
     const reload = [
       { after: 0, sound: 'crossbowReload' },
       { after: 1.2, sound: 'crossbowNock' },

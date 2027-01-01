@@ -181,8 +181,8 @@ export function placeOnWay(
 
 /**
  * Lets a torch that nobody holds come down when nothing holds it up any more, at once as one that is
- * let go does, and counts that as a landing, so that it is heard. Only a door that opens takes away
- * what held one.
+ * let go does, and counts that as a landing, so that it is heard. Only a door that opens and a thing
+ * that falls apart take away what held one.
  */
 function comeDown(sim: RunningSim, light: RunningLight, rules: SimRules): void {
   const onto = restOf(sim, light.position) + rules.combat.torch.lies;
@@ -192,7 +192,7 @@ function comeDown(sim: RunningSim, light: RunningLight, rules: SimRules): void {
   light.landedAt = sim.tick;
 }
 
-/** Lets down every torch that lies on nothing now, for a door has just opened. */
+/** Lets down every torch that lies on nothing now, for a door has opened or a thing fallen apart. */
 export function letDownTorches(sim: RunningSim, rules: SimRules): void {
   for (const light of sim.lights) {
     // A light that nobody ever held is fixed where it is.

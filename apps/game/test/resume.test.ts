@@ -16,7 +16,7 @@ import { readRecord } from '../src/save/record';
 import { findSavedRun, type SavedRun } from '../src/save/saved';
 import { giveUpSavedRun } from '../src/save/stored';
 import { createStore } from '../src/store/store';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FakeStorage, fakeStorage } from './fake-storage';
 
@@ -24,8 +24,8 @@ const rooms = { dungeon: dungeonOf(3).room, practice: entry(ROOMS, 'practice') }
 let worlds: Readonly<Record<keyof typeof rooms, World>>;
 beforeAll(async () => {
   worlds = {
-    dungeon: await createWorld(boxesOf(rooms.dungeon, PIECES, BURNABLES)),
-    practice: await createWorld(boxesOf(rooms.practice, PIECES, BURNABLES)),
+    dungeon: await createWorld(worldBoxesOf(rooms.dungeon, PIECES, BURNABLES)),
+    practice: await createWorld(worldBoxesOf(rooms.practice, PIECES, BURNABLES)),
   };
 });
 

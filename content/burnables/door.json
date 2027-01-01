@@ -2,6 +2,7 @@
   "id": "door",
   "name": "door",
   "piece": "door-leaf",
+  "remains": null,
   "kindle": { "seconds": 1, "noise": 4 },
   "warms": 3,
   "lasts": 15,

@@ -7,7 +7,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import type { Character, Room, RoomBox, RoomDoorway } from '@mastema/contracts';
 
 import { CHARACTERS, COMBAT_RULES, entry, PIECES, BURNABLES } from '../src/content';
-import { boxesOf } from '../src/world/pieces';
+import { boxesOf, boxesOfPiece, burnablePiecesOf } from '../src/world/pieces';
 
 /** A box, however it is drawn. */
 type Cuboid = Pick<RoomBox, 'centre' | 'size'>;
@@ -262,6 +262,32 @@ const workableFromBothSides: RoomRule = (room) => {
     );
   });
 };
+
+/**
+ * No find, treasure or light is where a thing that burns stands: once that has fallen apart, what was
+ * in it or on it would be in the air, and the remains lie there.
+ */
+export const clearOfThings: RoomRule = ({ burnables, finds, treasures, lights }) => {
+  const footprints = burnablePiecesOf({ burnables }, BURNABLES).map((standing) =>
+    boxesOfPiece(standing, PIECES),
+  );
+  const places = [
+    ...finds.map(({ position }, i) => [`find ${String(i)}`, position] as const),
+    ...treasures.map(({ position }, i) => [`treasure ${String(i)}`, position] as const),
+    ...lights.flatMap(({ position, carriedBy }, i) =>
+      carriedBy === null ? [[`light ${String(i)}`, position] as const] : [],
+    ),
+  ];
+  return footprints.flatMap((boxes, thing) =>
+    places.flatMap(([name, at]) =>
+      boxes.some((box) => distanceTo(box, at) === 0 && at.y <= top(box) + CLEAR_OVER)
+        ? [`${name} in thing ${String(thing)}`]
+        : [],
+    ),
+  );
+};
+/** How far over a thing one is still in it, in metres. */
+const CLEAR_OVER = 0.5;
 
 /** The rules of doorways and areas (slice 15a of docs/milestones/m4-doors.md), by what they say. */
 export const DOORWAY_RULES: Readonly<Record<string, RoomRule>> = {

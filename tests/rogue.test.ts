@@ -28,7 +28,7 @@ import {
   SKILLS,
 } from '../apps/game/src/content';
 import { createFight, type FightContent } from '../apps/game/src/duel';
-import { boxesOf } from '../apps/game/src/world/pieces';
+import { worldBoxesOf } from '../apps/game/src/world/pieces';
 import { moveFor } from '../packages/sim/src/brain/options';
 import type { RunningSim } from '../packages/sim/src/sim';
 
@@ -64,7 +64,7 @@ function room(spawns: Spawn[]): Room {
 
 function fight(spawns: Spawn[], content: FightContent = CONTENT): Sim {
   const made = room(spawns);
-  return createFight(made, 1, new FakeWorld(boxesOf(made, PIECES, BURNABLES)), content);
+  return createFight(made, 1, new FakeWorld(worldBoxesOf(made, PIECES, BURNABLES)), content);
 }
 
 /** Runs so many ticks, with these commands on the first, and gives all that happened. */
@@ -268,7 +268,7 @@ describe('Snuff in the catacomb', () => {
     expect(far).toBeGreaterThan(7);
     expect(far).toBeLessThan(8);
     const made = { ...crypt, lights, spawns: [at('rogue', his[0], his[1], 0), by] };
-    const sim = createFight(made, 1, new FakeWorld(boxesOf(made, PIECES, BURNABLES)));
+    const sim = createFight(made, 1, new FakeWorld(worldBoxesOf(made, PIECES, BURNABLES)));
     const events = run(sim, 60);
 
     events.push(
@@ -356,7 +356,7 @@ describe('Snuff at a thing that burns', () => {
         { ...at('warrior', x + 1, z, 180), personality: 'average-player' },
       ],
     };
-    const world = new FakeWorld(boxesOf(made, PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(made, PIECES, BURNABLES));
     const sim = createFight(made, 1, world);
     // His hand takes 1 s, and then it is alight.
     run(sim, 61, [{ kind: 'interact', character: KINDLER }]);

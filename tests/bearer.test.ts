@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BURNABLES, CONTENT, entry, FIGHTS, PIECES, ROOMS } from '../apps/game/src/content';
 import { createFight, type FightContent, roomOf, setupOf } from '../apps/game/src/duel';
-import { boxesOf } from '../apps/game/src/world/pieces';
+import { worldBoxesOf } from '../apps/game/src/world/pieces';
 import { withBot } from '../apps/game/test/difficulty/batch';
 import type { RunningSim } from '../packages/sim/src/sim';
 
@@ -53,7 +53,7 @@ describe('the fight torch-one-goblin', () => {
     'has him let it fall as he is alerted to the bot, and fight: seed %d',
     (seed) => {
       const room = withBot(roomOf(fight));
-      const sim = createFight(room, seed, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
+      const sim = createFight(room, seed, new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES)));
       const torch = room.lights.length - 1;
       let alerted = 0;
       let fell = 0;
@@ -112,7 +112,7 @@ function scene({ spawns, torches = [1], burnables = [], seed = 1, content }: Sce
     { id: 'hall', room: 'hall', timeOut: 90, spawns, torches },
     { hall: { ...HALL, burnables } },
   );
-  const world = new FakeWorld(boxesOf(made, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(made, PIECES, BURNABLES));
   return createFight(made, seed, world, content);
 }
 

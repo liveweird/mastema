@@ -1,7 +1,8 @@
 // The things of a room that burn, as they are drawn: each is a piece of the room from the load on,
-// and its fire is drawn as a door's is (thing-fire.ts).
+// and its fire is drawn as a door's is (thing-fire.ts). One that leaves remains has those too, built
+// with it and switched off until it is burnt, and a shadow of its own, which goes with it.
 import type { Feel, Room, RoomBox } from '@mastema/contracts';
-import { type BurnableState, burnableOf } from '@mastema/sim';
+import { type Box, type BurnableState, burnableOf } from '@mastema/sim';
 import type * as pc from 'playcanvas';
 
 import { BURNABLES, entry, PIECES } from '../content';
@@ -16,10 +17,21 @@ import type { Fadeable } from '../render/wall-fade';
 import { boxesOfPiece, burnablePiecesOf } from '../world/pieces';
 import { fireOn } from './light-looks';
 import { buildPieces, type DrawnPiece, type Skipping } from './pieces';
+import { createShadowMesh, proxyMaterial } from './shadow-proxies';
 import { createThingFire } from './thing-fire';
 
+/** How high the heap of remains is drawn, in metres (tools/assets/pieces/remains.mjs). */
+const HEAP_HIGH = 0.12;
 /** How high over its top the embers of one that smoulders rise, in metres. */
 const SMOULDERS_TO = 0.5;
+
+/** A thing that burns as it is built: its piece, and what takes its place once it is burnt. */
+export interface DrawnThing extends DrawnPiece {
+  /** Its remains, drawn once it is burnt, and nothing for one that leaves none. */
+  readonly left?: Pick<DrawnPiece, 'place' | 'setOpacity'> | undefined;
+  /** What casts its shadow while it stands, where the room's own shadows leave it out. */
+  readonly casts?: Pick<pc.Entity, 'enabled'> | undefined;
+}
 
 export interface BurnableView {
   /** Each thing, as a thing of the room that the cut takes. */
@@ -57,17 +69,35 @@ export function markToBurn(device: pc.GraphicsDevice, pieces: readonly DrawnPiec
   }
 }
 
-/** Loads and draws the pieces of the things that burn, one for each in their order. */
+/**
+ * Loads and draws the pieces of the things that burn, one for each in their order, with their remains
+ * and the shadows of those that leave some. Call it after the layers of the shadow proxies are there.
+ */
 export async function buildBurnablePieces(
   app: pc.AppBase,
   assets: Assets,
   room: Pick<Room, 'burnables'>,
   skipping: Skipping,
-): Promise<DrawnPiece[]> {
+): Promise<DrawnThing[]> {
   const standings = burnablePiecesOf(room, BURNABLES);
   const pieces = await buildPieces(app, assets, { pieces: standings }, skipping);
   markToBurn(app.graphicsDevice, pieces);
-  return pieces;
+  const remains = room.burnables.map(({ kind }) => entry(BURNABLES, kind).remains);
+  const leaving = standings.flatMap((standing, thing) => {
+    const piece = remains[thing];
+    return piece ? [{ ...standing, piece }] : [];
+  });
+  const built = await buildPieces(app, assets, { pieces: leaving }, skipping);
+  for (const { place } of built) place.enabled = false;
+  const heaps = built.values();
+  const material = proxyMaterial();
+  return pieces.map((piece, thing) => {
+    if (!remains[thing]) return piece;
+    const boxes = boxesOfPiece(piece.standing, PIECES);
+    const casts = createShadowMesh(app.graphicsDevice, material, boxes);
+    app.root.addChild(casts);
+    return { ...piece, left: heaps.next().value, casts };
+  });
 }
 
 /**
@@ -79,7 +109,7 @@ export function createBurnableView(
   duel: Pick<Duel, 'sim'>,
   room: Room,
   boxes: readonly RoomBox[],
-  pieces: readonly DrawnPiece[],
+  pieces: readonly DrawnThing[],
   numbers: Feel['burnable'],
   read: typeof burnableOf = burnableOf,
   spreads: () => boolean = () => true,
@@ -128,13 +158,24 @@ export function createBurnableView(
       numbers,
     );
     tongues += burns.most;
-    const drawn = { burns, share: 1 };
+    /** What the cut takes it to fill: its own boxes, and once it has fallen apart its low heap. */
+    const fills: Box[] = [...own];
+    const heap = {
+      centre: { ...standing.position, y: standing.position.y + HEAP_HIGH / 2 },
+      size: {
+        x: Math.max(...own.map(({ size }) => size.x)),
+        y: HEAP_HIGH,
+        z: Math.max(...own.map(({ size }) => size.z)),
+      },
+    };
+    const drawn = { burns, piece, share: 1, stands: true, fills, own, heap };
     walls.push({
-      boxes: own,
+      boxes: fills,
       mayHide: false,
       setOpacity: (share) => {
         drawn.share = share;
         piece.setOpacity(share);
+        piece.left?.setOpacity(share);
       },
     });
     return drawn;
@@ -150,6 +191,16 @@ export function createBurnableView(
         const drawn = all[thing];
         if (!drawn || !read(sim, thing, state)) continue;
         drawn.burns.add(sim, state, flames, specks, tick, part, drawn.share, spreads());
+        const { piece } = drawn;
+        const stands = state.stage !== 'burnt' || !piece.left;
+        if (stands === drawn.stands) continue;
+        drawn.stands = stands;
+        drawn.fills.length = 0;
+        if (stands) drawn.fills.push(...drawn.own);
+        else drawn.fills.push(drawn.heap);
+        piece.place.enabled = stands;
+        if (piece.left) piece.left.place.enabled = !stands;
+        if (piece.casts) piece.casts.enabled = stands;
       }
     },
     drawn: (thing) => (all[thing]?.share ?? 0) > 0,

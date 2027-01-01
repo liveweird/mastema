@@ -12,7 +12,6 @@ import {
 } from '@mastema/sim';
 
 import { BURNABLES, entry } from '../content';
-import { WOODEN_DOOR } from '../duel';
 import { poolAt, SPILT } from '../oil';
 import type { Reads } from '../scene/reads';
 
@@ -23,7 +22,7 @@ const LONG_AGO = -1000;
 /** For how long what burns has burnt as it is shown, and how long it still would, in seconds. */
 const BURNT_FOR = 2;
 const LEFT_TO_BURN = 10;
-/** For how long a door had burnt that was put out: long enough to be black all over. */
+/** For how long one had burnt that was put out: long enough to be black all over. */
 const PUT_OUT_AFTER = 10;
 /** Where the flask of a pool that is shown has broken. */
 const MIDDLE = { x: 0, y: 0, z: 0 };
@@ -78,13 +77,10 @@ export function readsOf(clip: () => string, fire: number): Required<Reads> {
         state.fuel = secondsToTicks(LEFT_TO_BURN);
         state.burned = secondsToTicks(BURNT_FOR);
         state.light = fire;
-      } else if (shown === 'charred' && state.kind === WOODEN_DOOR) {
-        // A door that was put out: it stands, shut and black.
+      } else if (shown === 'charred') {
+        // One that was put out: it stands, black, and a door shut.
         state.burned = secondsToTicks(PUT_OUT_AFTER);
-      } else if (
-        shown === 'charred' ||
-        (shown === 'burnt' && (spilt || state.kind === WOODEN_DOOR))
-      ) {
+      } else if (shown === 'burnt') {
         state.stage = 'burnt';
         state.since = LONG_AGO;
       }

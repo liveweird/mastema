@@ -29,7 +29,16 @@ import {
   COMBAT_RULES,
 } from '../src/content';
 import { addedBy, JUST_ABOVE, overTheFloor, shiningThrough } from './light-rules';
-import { DOORWAY_RULES, distanceTo, loosePairs, ROUNDING, solid, top, bottom } from './room-rules';
+import {
+  bottom,
+  clearOfThings,
+  DOORWAY_RULES,
+  distanceTo,
+  loosePairs,
+  ROUNDING,
+  solid,
+  top,
+} from './room-rules';
 import {
   floating,
   floorsOf,
@@ -156,6 +165,10 @@ describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
     expect(rule(room, [])).toEqual([]);
   });
 
+  it('has no find, treasure or light where a thing that burns stands', () => {
+    expect(clearOfThings(room, [])).toEqual([]);
+  });
+
   it('has no stair that a body cannot climb', () => {
     expect(tooSteep(boxes)).toEqual([]);
   });
@@ -167,6 +180,26 @@ describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
   // So that nothing becomes a stair by accident (decision 12).
   it('can be stood on at these heights and no other', () => {
     expect(heightsOf(stood)).toEqual(STOOD[room.id]);
+  });
+});
+
+describe('a find, a treasure or a light where a thing that burns stands', () => {
+  const room = entry(ROOMS, 'fire');
+  const at = room.burnables[0]?.position ?? expect.fail();
+  const [find] = room.finds;
+
+  it('would be caught, and one carried or a hand wide beside it is none', () => {
+    if (!find) throw new Error('The room of fire has no find');
+    const inIt = { ...find, position: { ...at, x: at.x + 0.2 } };
+    const beside = { ...find, position: { ...at, x: at.x + 0.5 } };
+
+    expect(clearOfThings({ ...room, finds: [inIt] }, [])).toEqual(['find 0 in thing 0']);
+    expect(clearOfThings({ ...room, finds: [beside] }, [])).toEqual([]);
+    const [light] = room.lights;
+    if (!light) throw new Error('The room of fire has no light');
+    const over = { ...light, position: { ...at, y: at.y + 1.2 }, carriedBy: null };
+    expect(clearOfThings({ ...room, lights: [over] }, [])).toEqual(['light 0 in thing 0']);
+    expect(clearOfThings({ ...room, lights: [{ ...over, carriedBy: 0 }] }, [])).toEqual([]);
   });
 });
 

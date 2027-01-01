@@ -16,11 +16,12 @@ import {
 import type { Fire } from '../fires';
 import { footingAt, withinStep } from '../footing';
 import { TOUCH } from '../sweep';
+import { createNear } from '../near';
 import { burnsOn, CELL, middleOf, untilFire } from './grid';
 import { type Grid, gridsOf, NEAR } from './grids';
 import { nodeAt } from './layers';
 import { createSearch } from './search';
-import type { Barred } from './walk';
+import { type Barred, createWalk } from './walk';
 
 /**
  * How far past the first floor that it meets the look for a free cell at the height of a place goes
@@ -47,15 +48,20 @@ interface End {
 
 /**
  * The ways through a world of these boxes, for bodies of these radii, round the fires. `world` sweeps
- * through the same boxes and says what lies under a body in them.
+ * through the same boxes and says what lies under a body in them. `now` is that world as it stands in
+ * the run, where barrels and crates may have fallen apart: only whether a body walks straight to a
+ * place asks it, so the grids and the routes never change.
  */
 export function createPaths(
   world: Pick<IWorldQuery, 'sweep' | 'ground'>,
   boxes: readonly Box[],
   bodies: readonly Body[],
   fires: readonly Fire[] = [],
+  now: Pick<IWorldQuery, 'sweep' | 'ground'> = world,
 ): PathQuery {
   const { frame, layers, walk, grids } = gridsOf(world, boxes, bodies, fires);
+  // A box that has gone from `now` leaves a border at which the walk looks once more than it must.
+  const walkNow = now === world ? walk : createWalk(now, boxes, createNear(boxes), frame, layers);
   const { originX, originZ, columns, rows } = frame;
   const { y: heights, above, column: cellOf } = layers;
   const search = createSearch(layers, Math.max(0, ...grids.map(({ pairs }) => pairs)));
@@ -85,11 +91,11 @@ export function createPaths(
   const swept = { radius: 0, height: 0 };
 
   /** The height of the feet of a body of this radius that is at the place. */
-  const settled = (radius: number, at: Point): number => {
-    const footing = footingAt(world, radius, at, at.y, footed);
+  const settled = (radius: number, at: Point, on: Pick<IWorldQuery, 'ground'> = world): number => {
+    const footing = footingAt(on, radius, at, at.y, footed);
     if (footing !== 'drop') return footed.y;
     // In the air: what is below.
-    const under = world.ground(0, at);
+    const under = on.ground(0, at);
     return under > -Infinity ? under : at.y;
   };
 
@@ -345,8 +351,8 @@ export function createPaths(
     straight({ radius, height }: Body, from: Point, to: Point): boolean {
       swept.radius = radius + CLEARANCE;
       swept.height = height;
-      const end = settled(radius, to);
-      return withinStep(walk.to(swept, radius, from.x, from.z, from.y, to.x, to.z), end);
+      const end = settled(radius, to, now);
+      return withinStep(walkNow.to(swept, radius, from.x, from.z, from.y, to.x, to.z), end);
     },
     route(radius: number, from: Point, to: Point, out: Waypoint[]): number {
       const on = gridFor(radius);

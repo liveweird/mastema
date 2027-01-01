@@ -568,6 +568,7 @@
         "bared",
         "ignited",
         "burntThrough",
+        "fellApart",
         "scattered",
         "left"
       ],
@@ -894,6 +895,14 @@
         },
         "burntThrough": {
           "description": "When a wooden door has burnt through.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "fellApart": {
+          "description": "When a barrel or a crate that has burnt out has fallen apart.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

@@ -1,10 +1,11 @@
 // Things that burn (docs/design/light.md#things-that-burn): each stands whole until it is set alight,
 // by a hand (`combat/hand.ts`), by a torch that lands or by the heat of a fire (`heat.ts`), burns for
-// as long in all as its kind says and then stands there burnt. A skill that quenches
+// as long in all as its kind says and then is burnt. A skill that quenches
 // (`combat/quench.ts`) has it whole again with the fuel that is left, and a blow that scatters it
-// (`scatter.ts`) burns it out at once. It is as solid burnt as whole, by the boxes of its piece. A
-// wooden door is a thing too, whose box is its doorway's (`door-fire.ts`). So is the pool of a flask of
-// oil (`flasks.ts`), which is nowhere until the flask has broken and is not solid.
+// (`scatter.ts`) burns it out at once. A barrel or a crate is solid by the boxes of its piece until it
+// is burnt, and then falls apart (`remains.ts`). A wooden door is a thing too, whose box is its
+// doorway's (`door-fire.ts`). So is the pool of a flask of oil (`flasks.ts`), which is nowhere until
+// the flask has broken and is not solid.
 // Only this file changes a stage or a fuel; whose light is whose is `fire-lights.ts`.
 import type { Burnable, LightSource } from '@mastema/contracts';
 
@@ -13,7 +14,7 @@ import type { Doors } from './doors';
 import { byPlace } from './flames';
 import type { LightPlacement, RunningSim, Sim, SimRules } from './sim';
 import { secondsToTicks } from './time';
-import type { IWorldQuery, Point } from './world-query';
+import type { Box, IWorldQuery, Point } from './world-query';
 
 /** A thing that burns, as a new run is given it. */
 export interface BurnablePlacement {
@@ -26,6 +27,12 @@ export interface BurnablePlacement {
   readonly height: number;
   /** Half as wide as its piece is, in metres, from the middle of its foot. */
   readonly radius: number;
+  /**
+   * Of one that leaves remains: the boxes by which it is solid until it is burnt. The world and the
+   * box list of the run do not hold them, for `createSim` puts them in itself (`remains.ts`). Left
+   * out, nothing of it leaves the world: it is solid, if at all, by the boxes of the run.
+   */
+  readonly solid?: readonly Box[];
   /**
    * Of a wooden door: the place of its doorway. Its position is then the middle of the foot of the
    * door's box, its height half that of the box, so that its flame is in the middle, and its radius
@@ -353,7 +360,7 @@ export function putOut(sim: RunningSim, thing: number): void {
 }
 
 /**
- * Burns out at once a thing that burns: it has no fuel left and stands there burnt from this tick.
+ * Burns out at once a thing that burns: it has no fuel left and is burnt from this tick.
  * Its light is let go of, as by `stepBurnables`.
  */
 export function burnOut(sim: RunningSim, thing: number): void {

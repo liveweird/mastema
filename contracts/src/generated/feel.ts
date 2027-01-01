@@ -504,6 +504,10 @@ export interface Feel {
      */
     burntThrough: Answer;
     /**
+     * When a barrel or a crate that has burnt out has fallen apart.
+     */
+    fellApart: Answer;
+    /**
      * When a thing that burns has caught fire.
      */
     ignited: Answer;

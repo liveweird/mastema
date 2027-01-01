@@ -6,19 +6,20 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { RunningSim } from '../../../packages/sim/src/sim';
 import { CLASSES } from '../src/classes';
 import { BURNABLES, entry, FEEL, PIECES } from '../src/content';
 import { createDuel, type Duel, withClass } from '../src/duel';
 import { type Spot, spotOf } from '../src/input/aim';
 import { createThingAim } from '../src/input/things';
-import { poolsOf } from '../src/oil';
+import { burnRadiusOf, poolsOf } from '../src/oil';
 import type { FlameView } from '../src/render/flame-view';
 import type { SpeckView } from '../src/render/speck-view';
 import { CAMERA_FOV, cameraAround } from '../src/render/camera';
 import type { DrawnPiece } from '../src/scene/pieces';
 import { createPoolView } from '../src/scene/pools';
 import { lentStands } from '../src/scene/lights';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 import { withFlasks } from './oil';
 import { NO_RISE } from './rooms';
@@ -40,7 +41,7 @@ function built({
   lit = false,
   room = withFlasks(1, { lit }),
 }: { lit?: boolean; room?: Room } = {}) {
-  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: 1, world });
   const app = headlessApp();
   const pieces = poolsOf(duel.sim).map(() => {
@@ -48,8 +49,7 @@ function built({
     app.root.addChild(place);
     return { place, setOpacity: vi.fn() };
   }) as unknown as DrawnPiece[];
-  const boxes = boxesOf(room, PIECES, BURNABLES);
-  const view = createPoolView(app, duel, boxes, room.doorways, pieces, NUMBERS, NO_RISE);
+  const view = createPoolView(app, duel, room, pieces, NUMBERS, NO_RISE);
   const flames = { add: vi.fn() };
   const draw = (part = 1): void => {
     flames.add.mockClear();
@@ -203,10 +203,77 @@ describe('a flask as it is drawn', () => {
   });
 });
 
+describe('a pool by a thing that leaves remains', () => {
+  /** A crate `off` metres along z from where the flask lands. */
+  const byACrate = (off: number): Room => ({
+    ...withFlasks(1),
+    burnables: [{ kind: 'crate', position: { x: THERE.x, y: 0, z: THERE.z + off }, turn: 0 }],
+  });
+  const radius = burnRadiusOf('oil');
+
+  /** As if it had burnt for its fuel: on the next tick it falls apart. */
+  function burnOut(duel: Duel): void {
+    const { burnables } = duel.sim as RunningSim;
+    if (!burnables) throw new Error('Nothing burns here');
+    burnables.stage[0] = 'burnt';
+    run(duel, 1);
+  }
+
+  /** A dark pool laid on `THERE`, with the crate burnt before or standing. */
+  function thrown(off: number, { burnt }: { burnt: boolean }) {
+    const made = built({ room: byACrate(off) });
+    run(made.duel, 60, interact);
+    if (burnt) burnOut(made.duel);
+    run(made.duel, 90, aim, toss);
+    made.draw();
+    expect(made.view.shown()).toEqual([{ flask: false, pool: 'dark' }]);
+    return made;
+  }
+
+  /** How near the corners of the wet shape come to its middle. */
+  function narrowest(shape: pc.Entity): number {
+    const [middle, ...corners] = cornersOf(shape);
+    return Math.min(
+      ...corners.map(({ x, z }) => Math.hypot(x - (middle?.x ?? 0), z - (middle?.z ?? 0))),
+    );
+  }
+
+  /** How far towards the crate it goes, across the crate's own width. */
+  const towards = (shape: pc.Entity): number =>
+    Math.max(
+      ...cornersOf(shape)
+        .filter(({ x }) => Math.abs(x - THERE.x) <= 0.35)
+        .map(({ z }) => z),
+    );
+
+  it('is whole on the place of a burnt one', () => {
+    const { shapes } = thrown(0, { burnt: true });
+
+    expect(narrowest(shapes[0] as pc.Entity)).toBeGreaterThan(0.7 * radius);
+  });
+
+  it('is not cut short by a burnt one beside it', () => {
+    const { shapes } = thrown(0.8, { burnt: true });
+
+    expect(towards(shapes[0] as pc.Entity)).toBeGreaterThan(THERE.z + 0.6);
+  });
+
+  it('is laid anew as the one beside it falls apart', () => {
+    const { duel, shapes, draw } = thrown(0.8, { burnt: false });
+    const near = THERE.z + 0.8 - 0.35;
+    expect(towards(shapes[0] as pc.Entity)).toBeLessThanOrEqual(near + 1e-6);
+
+    burnOut(duel);
+    draw();
+
+    expect(towards(shapes[0] as pc.Entity)).toBeGreaterThan(THERE.z + 0.6);
+  });
+});
+
 describe('the cursor on a pool', () => {
   it('finds dark oil for an arrow that flies alight', () => {
     const room = withClass(withFlasks(1), entry(CLASSES, 'hunter'));
-    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+    const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world });
     run(duel, 60, interact);
     run(duel, 90, aim, toss);

@@ -26,7 +26,7 @@ import { placingOf, scripted, setupOfShot, SHOTS } from '../src/debug/shots';
 import { buildMarkings } from '../src/render/markings';
 import { isPlaced } from '../src/render/markings/placing';
 import { createPlayerView } from '../src/render/view';
-import { boxesOf } from '../src/world/pieces';
+import { worldBoxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 import { withFlasks } from './oil';
 
@@ -38,7 +38,7 @@ const OPEN = { x: 1, z: -4.3 };
 /** The room of fire with flasks at his feet, his keys, his cursor and the markings. */
 function playing(flasks: number) {
   const room = withFlasks(flasks);
-  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const cursor = { ...OPEN };
   const input = createInput({
     character: WARRIOR,
@@ -212,7 +212,7 @@ describe('holding the key of the oil', () => {
 it('the shot of it shows the circle on the floor, with the flask still in his hand', () => {
   const shot = entry(SHOTS, 'oil-aim');
   const room = entry(ROOMS, shot.room ?? '');
-  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = new FakeWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: shot.seed, world, adapt: setupOfShot(shot) });
   const app = headlessApp();
   const view = createPlayerView(duel, WARRIOR, entry(FEEL, 'standard').view);

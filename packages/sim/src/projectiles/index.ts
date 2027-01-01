@@ -221,8 +221,8 @@ const isBy = ({ x, y, z }: Point, { centre, size }: Box): boolean =>
 const down: { readonly position: Point; readonly place: number }[] = [];
 
 /**
- * Lets down every arrow at rest that the box of a door held, for the door has gone from there: one
- * stuck in it, and one that lies on its top, a lost one too while it still burns, which then sets
+ * Lets down every arrow at rest that a box held which has gone, that of a door that burnt through
+ * or of a thing that fell apart: one stuck in it, and one that lies on its top, a lost one too while it still burns, which then sets
  * alight what it lies by. No chance is drawn. One at its foot stays where it is.
  */
 export function shakeLoose(sim: RunningSim, box: Box): void {

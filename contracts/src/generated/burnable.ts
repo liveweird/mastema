@@ -1,7 +1,7 @@
 // Generated from schemas/burnable.schema.json by `make contracts`. Do not edit.
 
 /**
- * A kind of thing that burns, such as a barrel. The hand of one who holds a lit torch, a torch that lands beside it or the heat of a fire sets it alight, it burns for a while, and then it stands there burnt. A skill that quenches puts it out: then it can be set alight again, and burns for what was left.
+ * A kind of thing that burns, such as a barrel. The hand of one who holds a lit torch, a torch that lands beside it or the heat of a fire sets it alight, it burns for a while, and then it is burnt. A skill that quenches puts it out: then it can be set alight again, and burns for what was left.
  */
 export interface Burnable {
   /**
@@ -13,9 +13,13 @@ export interface Burnable {
    */
   name: string;
   /**
-   * The id of the piece by which it is drawn and by whose boxes it is solid, whole and burnt.
+   * The id of the piece by which it is drawn and by whose boxes it is solid while it stands.
    */
   piece: string;
+  /**
+   * The id of the piece that is drawn in its place once it is burnt. Its boxes then leave the world: nothing stops at what is left, which has none of its own. null for one that leaves nothing of its own: it stays as it is drawn and as solid as it was, and a door burns through.
+   */
+  remains: null | string;
   /**
    * Setting it alight with a lit torch in the hand, at any pace. It is all or nothing, at the end.
    */
@@ -51,7 +55,7 @@ export interface Burnable {
     above: number;
   };
   /**
-   * What a blow that harms and looses nothing does to it while it burns: it is burnt out at once and stands there burnt, and everyone near its flame catches fire. null for one that no blow scatters.
+   * What a blow that harms and looses nothing does to it while it burns: it is burnt out at once, and everyone near its flame catches fire. null for one that no blow scatters.
    */
   scatter: null | {
     /**

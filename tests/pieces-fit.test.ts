@@ -30,6 +30,7 @@ const TRIANGLES = 5000;
 const DRAWN_ONLY = [
   'axe',
   'bones',
+  'charred-heap',
   'cinders-a',
   'cinders-b',
   'cobweb-corner',
@@ -435,6 +436,12 @@ describe('the stone that a thing is drawn on', () => {
     'well-grate': Array.from({ length: 9 }, (_, step) =>
       [-0.5, 0, 0.5].map((x) => [x, -0.24 - step * 0.2] as const),
     ).flat(),
+    'charred-heap': [
+      [0, 0],
+      [0.1, 0],
+      [-0.1, 0.05],
+      [0.05, 0.12],
+    ],
   };
 
   it('is where the model has it', async () => {
