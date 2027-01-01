@@ -1,6 +1,6 @@
 # Mastema backlog
 
-Updated 2027-01-01. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
+Updated 2027-01-02. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
 
 **Status tags.** Every top-level item under a `##` section opens with one tag:
 - `[next]`: what comes next;
@@ -120,13 +120,13 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## Later: world and enemies
 
-- [new] **More underground locations.** Mines, dungeons, underground temples of dark forces, with their own architecture.
+- [new] **More underground locations.** Dungeons, underground temples of dark forces, with their own architecture. A mine comes first, with version 0.4.
 - [new] **Shallow water.** Small springs and pools that can be crossed but slow the character down.
 - [new] **Deep water.** Too deep to go through, so it blocks the way and has to be walked around.
 - [new] **Locks and keys** of different kinds, for the doors that M4 brings.
-- [new] **Spiders, an enemy that goes with the webs.** An unbroken web across a way says that nobody has gone there for long, or that what lives behind it needs no door. Open: how they fight, and whether they feel it when a web is cut.
+- [next] **Spiders, an enemy that goes with the webs.** They come with version 0.4 ([plan](docs/milestones/m9.md)): low, fast and poisonous, they feel it when a web near them is cut, and fear fire. An unbroken web across a way says that nobody has gone there for long, or that what lives behind it needs no door.
 - [new] **A bridge:** a passage that leads over another.
-- [new] **A second kind of dungeon** from the same generator as the catacombs.
+- [next] **A second kind of dungeon** from the same generator as the catacombs: a mine, in version 0.4 ([plan](docs/milestones/m9.md)).
 - [new] **More enemy types.**
 - [new] **Enemies that are afraid of light, and slowed by fire.** Near a fire they would be slower and less accurate, and a new source of light may even make them flee. Only some kinds. Goblins [fear fire](docs/design/ai.md#fear-of-fire) already; they also try to put out your torch, and orcs walk towards it.
 - [new] **Bosses.**
