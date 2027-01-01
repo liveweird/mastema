@@ -182,6 +182,7 @@ const NOTICES: ReadonlyMap<string, string> = new Map([
   ['interact', 'Nothing here'],
   ['drop', 'No torch in hand'],
   ['throw', 'No torch in hand'],
+  [OIL, 'No flask of oil'],
 ]);
 
 /** What a press says when a door does not shut for what stands or lies in it. */

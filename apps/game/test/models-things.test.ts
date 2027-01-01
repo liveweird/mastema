@@ -342,4 +342,18 @@ describe('the pool of oil', () => {
       });
     }
   });
+
+  it('is told of its place in the middle without a word to the run', () => {
+    const pool = thingNamed('oil');
+    const reads = readsOf(() => 'dark', OWN_LIGHT);
+    const { sim } = show(pool);
+    const thing = poolsOf(sim)[0] ?? -1;
+    const own = burnableOf(sim, thing)?.flame as { x: number };
+    // A flame of the run that is not where the browser shows it.
+    own.x = 5;
+
+    reads.burnableOf(sim, thing);
+
+    expect(own.x).toBe(5);
+  });
 });

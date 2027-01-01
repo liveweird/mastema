@@ -332,7 +332,7 @@ A weapon is an item of the slot `weapon`: he changes to it and back, and it is n
 
 ## Oil
 
-The flask of oil, `oil-flask`, is an [item](#finds) of a third slot, `oil`: it is neither drunk nor wielded but thrown (`throw` of its file: the kind of pool that it spills, its range, its time and its noise). One carries 2 at most. **No room and no dungeon holds one yet,** and no key or button throws it. The code is `packages/sim/src/flasks.ts`.
+The flask of oil, `oil-flask`, is an [item](#finds) of a third slot, `oil`: it is neither drunk nor wielded but thrown (`throw` of its file: the kind of pool that it spills, its range, its time and its noise). One carries 2 at most. **Two lie in the room `fire`, and none in a dungeon yet.** `5` throws one ([ui](ui.md)). The code is `packages/sim/src/flasks.ts`.
 
 - **It is thrown** by `use` with its id, at the point aimed at, as a [torch](light.md#carried-lights) is: level with the thrower's feet, 10 m at most, in 0.7 s, past no wall. No windup, and no brain throws one. The refusals are `unknown` to a brain and `supplies` with none left. One asked for in the middle of an action [waits](#asking-too-early), as a drink does. A torch in the other hand stays there. The event is `threw`.
 - **It breaks** where it comes down, on whatever is there, and leaves a **pool**: a [thing that burns](light.md#things-that-burn) of the kind `oil`, 1.5 m across and flat, which stops no body, blow, arrow or eye. The breaking is heard 8 m, as a torch that lands is, and the event is `spilt`. A body in the way does not stop it, and it harms nobody.

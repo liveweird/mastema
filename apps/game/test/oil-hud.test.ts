@@ -58,6 +58,17 @@ describe('the slot of the oil', () => {
     expect(oil(read())).toBeUndefined();
   });
 
+  it.each([
+    ['a run with the slot', 2],
+    ['a run without a flask', 0],
+  ])('says that he has none as its key gets nothing, in %s', (_, flasks) => {
+    const { duel, read } = newHud(withFlasks(flasks));
+
+    run(duel, 1, toss);
+
+    expect(read().hand).toEqual({ ask: false, text: 'No flask of oil' });
+  });
+
   it('has the free hand offer to set dark oil alight', () => {
     const { duel, read } = newHud(withFlasks(1, { lit: false }));
     run(duel, 60, interact);

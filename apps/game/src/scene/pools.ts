@@ -28,10 +28,16 @@ import { fireOn, type Tongue } from './light-looks';
 import { type DrawnPiece, fadeParts, type Part, type Skipping } from './pieces';
 import { POOL_RAYS, reachesOf } from './pool-shape';
 import { createThingFire, type ThingFire } from './thing-fire';
+import { ceilingAt } from './wall';
 
-/** How far over what it lies on a pool is drawn, and the ash of a scorch mark over that. */
+/** How far over what it lies on a pool is drawn, and the heart of a scorch mark over that. */
 const LIFT = 0.012;
-const ASH_LIFT = 0.018;
+const HEART_LIFT = 0.018;
+/** How much higher each further pool lies than the one before it. */
+const STACK = 0.001;
+/** How far over its flame its embers fly, and from how far over a pool a ceiling is looked for. */
+const RISE = 0.6;
+const OVER = 0.1;
 /** How the flask is drawn in the air: larger than where it lies, so that it is seen. */
 const FLYING = 1.5;
 /** Half the height of the model of the flask, about whose middle it tumbles. */
@@ -159,6 +165,14 @@ const jitter = (seed: number): number => {
   return far - Math.floor(far);
 };
 
+/** Chance that goes softly around an outline: `knots` numbers of it, each eased into the next. */
+const around = (ray: number, knots: number, seed: number): number => {
+  const at = (ray * knots) / POOL_RAYS;
+  const from = Math.floor(at);
+  const ease = (1 - Math.cos((at - from) * Math.PI)) / 2;
+  return jitter(seed + from) * (1 - ease) + jitter(seed + ((from + 1) % knots)) * ease;
+};
+
 /** What asks the run. The model browser gives its own. */
 export interface PoolReads {
   readonly flaskOf: typeof flaskOf;
@@ -247,7 +261,9 @@ export function createPoolView(
   const wet = surface([0.11, 0.068, 0.018], 0.8, [0.035, 0.022, 0.008]);
   // Matte, under its own flames too.
   const soot = surface([0.03, 0.026, 0.024], 0.05, [0, 0, 0]);
-  const ash = surface([0.17, 0.155, 0.145], 0.05, [0, 0, 0]);
+  // A scorch mark is black at its heart and brown around it, so that its edge is no hard line.
+  const scorched = surface([0.16, 0.13, 0.11], 0.05, [0, 0, 0]);
+  const heart = surface([0.05, 0.042, 0.038], 0.05, [0, 0, 0]);
 
   const door: DoorState = { shut: false, since: 0, web: false, burned: false, thing: -1 };
   /** Which doors are shut, as one number, and their boxes. It allocates only the boxes. */
@@ -277,12 +293,14 @@ export function createPoolView(
       wet: createShape(app, wet),
       // Under its own flames it is matte, or their light would turn the sheen white.
       hot: createShape(app, soot),
-      soot: createShape(app, soot),
-      ash: createShape(app, ash),
+      soot: createShape(app, scorched),
+      heart: createShape(app, heart),
     };
-    const parts = [shapes.wet.part, shapes.hot.part, shapes.soot.part, shapes.ash.part];
+    const parts = [shapes.wet.part, shapes.hot.part, shapes.soot.part, shapes.heart.part];
     const flame = { x: 0, y: 0, z: 0 };
     const tongues = tonguesOf(light.above, radius);
+    /** Where its embers fly, from its flame: how high goes by what lies over it (`lay`). */
+    const space = { radius: radius * 0.8, from: -light.above, to: RISE };
     const fire: ThingFire = createThingFire(
       duel.sim,
       {
@@ -294,7 +312,7 @@ export function createPoolView(
         flame,
         fire: {
           tongues: tongues.map(({ tongue }) => tongue),
-          embers: { count: 14, space: { radius: radius * 0.8, from: -light.above, to: 0.6 } },
+          embers: { count: 14, space },
         },
         smoulder: { radius: radius * 0.7, from: -light.above, to: 0.4 - light.above },
       },
@@ -309,11 +327,13 @@ export function createPoolView(
       const angle = (ray * 2 * Math.PI) / POOL_RAYS;
       const turn = angle + 2.4 * place;
       blob[ray] = radius * (0.86 + 0.09 * Math.sin(3 * turn) + 0.05 * Math.sin(5 * turn));
-      // Torn at its edge, each corner by itself: points all alike would read as a sign.
-      const torn = jitter(ray + 7 * place);
-      ragged[ray] = radius * (0.76 + 0.34 * torn + 0.08 * Math.sin(3 * turn));
+      // It runs out here and there, by no count that the eye finds: points would read as a sign.
+      const wide = around(ray, 7, 17 * place);
+      const small = around(ray, 13, 101 + 17 * place);
+      ragged[ray] = radius * (0.6 + 0.4 * wide + 0.22 * small);
     }
     const reach = { blob: new Float32Array(POOL_RAYS), ragged: new Float32Array(POOL_RAYS) };
+    const over = { x: 0, y: 0, z: 0 };
     /** Where its outline was last worked out for, and with which doors shut. */
     const laid = { x: Number.NaN, y: Number.NaN, z: Number.NaN, shut: 0 };
     /** Where it was on the tick before and on the last one that was drawn, in the air. */
@@ -336,12 +356,17 @@ export function createPoolView(
       shapeTo(shapes.wet, reach.blob, 1);
       shapeTo(shapes.hot, reach.blob, 1);
       shapeTo(shapes.soot, reach.ragged, 1);
-      shapeTo(shapes.ash, reach.blob, 0.45);
-      const up = rise(at, 0);
+      shapeTo(shapes.heart, reach.blob, 0.55);
+      over.x = at.x;
+      over.y = at.y + OVER;
+      over.z = at.z;
+      space.to = Math.min(RISE, ceilingAt(boxes, over, space.radius) - at.y - light.above);
+      // Two pools on one spot would lie in one plane.
+      const up = rise(at, 0) + STACK * place;
       shapes.wet.entity.setLocalPosition(at.x, at.y + up + LIFT, at.z);
       shapes.hot.entity.setLocalPosition(at.x, at.y + up + LIFT, at.z);
       shapes.soot.entity.setLocalPosition(at.x, at.y + up + LIFT, at.z);
-      shapes.ash.entity.setLocalPosition(at.x, at.y + up + ASH_LIFT, at.z);
+      shapes.heart.entity.setLocalPosition(at.x, at.y + up + HEART_LIFT, at.z);
       for (const { tongue, x, z } of tongues) {
         const far = Math.sqrt(x * x + z * z);
         const most = reach.blob[rayTo(x, z)] ?? 0;
@@ -395,7 +420,7 @@ export function createPoolView(
         shapes.wet.entity.enabled = pool === 'dark';
         shapes.hot.entity.enabled = pool === 'burning';
         shapes.soot.entity.enabled = pool === 'burnt';
-        shapes.ash.entity.enabled = pool === 'burnt';
+        shapes.heart.entity.enabled = pool === 'burnt';
         if (pool === 'none') return;
         lay(sim, flask.position);
         flame.x = state.flame.x;

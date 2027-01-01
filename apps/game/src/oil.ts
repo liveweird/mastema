@@ -1,6 +1,6 @@
 // The pools of a run: what a flask spills is a thing that burns, one for each flask that lies or is
 // carried, and nowhere until its flask has broken.
-import { burnableOf, type Sim } from '@mastema/sim';
+import { type BurnableState, burnableOf, type Sim } from '@mastema/sim';
 
 import { ITEMS } from './content';
 
@@ -16,4 +16,18 @@ export function poolsOf(sim: Sim): readonly number[] {
     if (SPILT.has(one.kind)) pools.push(thing);
   }
   return pools;
+}
+
+/**
+ * The place among the things that burn of the `place`th pool of this run, or -1. It makes nothing,
+ * for the picture may ask on every frame: `into` is what each thing is read into.
+ */
+export function poolAt(sim: Sim, place: number, into: BurnableState): number {
+  let pools = 0;
+  for (let thing = 0; burnableOf(sim, thing, into); thing++) {
+    if (!SPILT.has(into.kind)) continue;
+    if (pools === place) return thing;
+    pools++;
+  }
+  return -1;
 }

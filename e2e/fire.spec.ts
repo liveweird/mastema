@@ -169,6 +169,11 @@ const BESIDE_IT = ON_THE_POOL.map(({ x, z }) => ({
   z: OIL.z + (z - OIL.z) * 3,
 }));
 
+/** Places a little over the pool, where its flames stand. */
+const OVER_IT = [-0.3, 0, 0.3].flatMap((x) =>
+  [-0.3, 0, 0.3].flatMap((z) => [0.15, 0.4].map((y) => ({ x: OIL.x + x, y, z: OIL.z + z }))),
+);
+
 const middleOf = (values: readonly number[]): number =>
   values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
@@ -184,8 +189,14 @@ test('a flask flies, and its pool is told from the floor dark, alight and burnt'
       middleOf(
         await brightness(page, picture, await spotsOf(game, places), { side: 3, linear: false }),
       );
+    const over = await coloursOf(page, picture, await spotsOf(game, OVER_IT), {
+      side: 3,
+      linear: false,
+    });
     return {
       pools: await game.evaluate((hook) => hook.pools()),
+      /** How many of the places over it are the colour of a flame: far more red than blue. */
+      flames: over.filter(([red, , blue]) => red - blue > 100).length,
       on: await at(ON_THE_POOL),
       beside: await at(BESIDE_IT),
     };
@@ -196,11 +207,14 @@ test('a flask flies, and its pool is told from the floor dark, alight and burnt'
   const dark = await look('oil-dark');
   expect(dark.pools).toEqual([{ flask: false, pool: 'dark' }, none]);
   expect(dark.on).toBeLessThan(0.75 * dark.beside);
+  expect(dark.flames).toBe(0);
   const burning = await look('oil-burning');
   expect(burning.pools).toEqual([{ flask: false, pool: 'burning' }, none]);
+  expect(burning.flames).toBeGreaterThanOrEqual(4);
   const burnt = await look('oil-burnt');
   expect(burnt.pools).toEqual([{ flask: false, pool: 'burnt' }, none]);
   expect(burnt.on).toBeLessThan(0.75 * burnt.beside);
+  expect(burnt.flames).toBe(0);
 });
 
 // Twice the same run, but that in the second no flask is thrown. What differs between the two

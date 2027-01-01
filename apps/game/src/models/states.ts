@@ -2,11 +2,18 @@
 // is charred, and a door that burns, was put out or has burnt through. The picture is told of them
 // in place of the run (`reads` of scene/room.ts), which has the thing whole for good. No engine, so
 // that tests run it in Node.
-import { burnableOf, doorOf, flaskOf, secondsToTicks, webOf } from '@mastema/sim';
+import {
+  type BurnableState,
+  burnableOf,
+  doorOf,
+  flaskOf,
+  secondsToTicks,
+  webOf,
+} from '@mastema/sim';
 
 import { BURNABLES, entry } from '../content';
 import { WOODEN_DOOR } from '../duel';
-import { poolsOf, SPILT } from '../oil';
+import { poolAt, SPILT } from '../oil';
 import type { Reads } from '../scene/reads';
 
 /** The states that only a pool has, or shares with what burns, which has no flask. */
@@ -18,21 +25,38 @@ const BURNT_FOR = 2;
 const LEFT_TO_BURN = 10;
 /** For how long a door had burnt that was put out: long enough to be black all over. */
 const PUT_OUT_AFTER = 10;
+/** Where the flask of a pool that is shown has broken. */
+const MIDDLE = { x: 0, y: 0, z: 0 };
 
 /**
  * What the picture reads, by the state that `clip` names at each reading. `fire` is the place among
  * the lights of the one that what burns burns by (models/stage.ts).
  */
 export function readsOf(clip: () => string, fire: number): Required<Reads> {
+  /** What things are read into as a pool is looked for: nothing is made on a frame. */
+  const looked: BurnableState = {
+    kind: '',
+    flame: MIDDLE,
+    stage: 'whole',
+    since: 0,
+    fuel: 0,
+    burned: 0,
+    light: -1,
+    scattered: false,
+    warmth: 0,
+    from: null,
+  };
+  /** The flame of a pool that is shown. The run's own stays as it is. */
+  const flame = { x: 0, y: 0, z: 0 };
   return {
     // A pool is shown by a state of its own: it lies in the middle, as though its flask had broken
     // there. The flask alone has no such state, and is where the run has it.
     flaskOf: (sim, place, out) => {
       const shown = clip();
-      const thing = poolsOf(sim)[place];
-      if (thing === undefined || !POOL_STATES.has(shown)) return flaskOf(sim, place, out);
+      const thing = poolAt(sim, place, looked);
+      if (thing < 0 || !POOL_STATES.has(shown)) return flaskOf(sim, place, out);
       const flask = out ?? { item: '', position: { x: 0, y: 0, z: 0 }, flying: false, thing: -1 };
-      Object.assign(flask.position, { x: 0, y: 0, z: 0 });
+      Object.assign(flask.position, MIDDLE);
       flask.flying = false;
       flask.thing = thing;
       return flask;
@@ -44,7 +68,8 @@ export function readsOf(clip: () => string, fire: number): Required<Reads> {
       const spilt = SPILT.has(state.kind);
       if (spilt) {
         // The run has it nowhere, so neither its place nor its flame.
-        Object.assign(state.flame, { x: 0, y: entry(BURNABLES, state.kind).light.above, z: 0 });
+        flame.y = entry(BURNABLES, state.kind).light.above;
+        state.flame = flame;
         state.stage = 'whole';
       }
       if (shown === 'burning') {

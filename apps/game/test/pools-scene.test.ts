@@ -1,7 +1,7 @@
 // A flask of oil as it is drawn: in the air, as a dark pool, a burning one and a scorch mark. And
 // what the cursor finds of a pool.
-import type { Feel } from '@mastema/contracts';
-import { burnableOf, type Command, hasLitArrow } from '@mastema/sim';
+import type { Feel, Room } from '@mastema/contracts';
+import { burnableOf, type Command, doorOf, hasLitArrow } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,7 @@ import { type Spot, spotOf } from '../src/input/aim';
 import { createThingAim } from '../src/input/things';
 import { poolsOf } from '../src/oil';
 import type { FlameView } from '../src/render/flame-view';
+import type { SpeckView } from '../src/render/speck-view';
 import { CAMERA_FOV, cameraAround } from '../src/render/camera';
 import type { DrawnPiece } from '../src/scene/pieces';
 import { createPoolView } from '../src/scene/pools';
@@ -35,8 +36,10 @@ function run(duel: Duel, ticks: number, ...commands: Command[]): void {
   for (let tick = 0; tick < ticks; tick++) duel.tick();
 }
 
-function built({ lit = false } = {}) {
-  const room = withFlasks(1, { lit });
+function built({
+  lit = false,
+  room = withFlasks(1, { lit }),
+}: { lit?: boolean; room?: Room } = {}) {
   const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: 1, world });
   const app = headlessApp();
@@ -53,7 +56,24 @@ function built({ lit = false } = {}) {
     view.add(flames as unknown as FlameView, null, duel.sim.tick, part);
   };
   draw();
-  return { room, duel, view, pieces, flames, draw };
+  /** The four shapes of each pool in turn: wet, burning, scorched and its ash. */
+  const shapes = app.root
+    .find(({ name }) => name === 'pool')
+    .filter((node): node is pc.Entity => node instanceof pc.Entity);
+  return { app, room, duel, view, pieces, flames, draw, shapes };
+}
+
+/** The corners of the outline of a shape, as places on the floor. */
+function cornersOf(shape: pc.Entity): { x: number; z: number }[] {
+  const mesh = shape.render?.meshInstances[0]?.mesh;
+  if (!mesh) throw new Error('No mesh');
+  const flat: number[] = [];
+  mesh.getPositions(flat);
+  const { x, z } = shape.getLocalPosition();
+  return Array.from({ length: flat.length / 3 }, (_, i) => ({
+    x: x + (flat[3 * i] ?? 0),
+    z: z + (flat[3 * i + 2] ?? 0),
+  }));
 }
 
 const poolThing = (duel: Duel): number => poolsOf(duel.sim)[0] ?? -1;
@@ -107,6 +127,68 @@ describe('a flask as it is drawn', () => {
     draw();
 
     expect(view.shown()).toEqual([{ flask: false, pool: 'none' }]);
+  });
+
+  it('lies a millimetre higher than one before it, so that two on one spot do not flicker', () => {
+    const { duel, shapes, draw } = built({ room: withFlasks(2) });
+    run(duel, 60, interact);
+    run(duel, 60, interact);
+
+    run(duel, 60, aim, toss);
+    run(duel, 60, aim, toss);
+    draw();
+
+    const [first, second] = [shapes[0], shapes[4]].map((shape) => shape?.getLocalPosition());
+    expect(first?.y).toBeGreaterThan(0);
+    expect(second?.y).toBeCloseTo((first?.y ?? 0) + 0.001, 6);
+    expect(second?.x).toBeCloseTo(first?.x ?? 0, 6);
+  });
+
+  it('has its outline laid again as a door beside it opens', () => {
+    /** A shut door along the near side of where the flask lands, by which he stands. */
+    const door: Room['doorways'][number] = {
+      centre: { x: 1.7, y: 1.5, z: -3.6 },
+      size: { x: 2.4, y: 3, z: 0.3 },
+      between: [0, 1],
+      door: 'shut',
+    };
+    const { duel, shapes, draw } = built({ room: { ...withFlasks(1), doorways: [door] } });
+    const furthest = (): number => Math.max(...cornersOf(shapes[0] as pc.Entity).map(({ z }) => z));
+    run(duel, 60, interact);
+    run(duel, 60, aim, toss);
+    draw();
+    expect(furthest()).toBeLessThanOrEqual(-3.75 + 1e-6);
+
+    run(duel, 90, { kind: 'aim', character: WARRIOR, x: 2.5, z: -3.6 }, interact);
+    expect(doorOf(duel.sim, 0)?.shut).toBe(false);
+    draw();
+
+    expect(furthest()).toBeGreaterThan(-3.75);
+  });
+
+  it('keeps its embers under a low ceiling', () => {
+    const room = withFlasks(1, { lit: true });
+    /** The underside of a floor, 1.25 m up, over where the flask lands: under its embers' top. */
+    const slab: Room['boxes'][number] = {
+      stone: 'floor',
+      centre: { x: THERE.x, y: 1.35, z: THERE.z },
+      size: { x: 1.6, y: 0.2, z: 1.6 },
+    };
+    const { duel, view, draw } = built({ room: { ...room, boxes: [...room.boxes, slab] } });
+    run(duel, 60, interact);
+    run(duel, 90, aim, toss);
+    draw();
+    expect(view.shown()).toEqual([{ flask: false, pool: 'burning' }]);
+
+    let highest = 0;
+    const specks = { add: (_x: number, y: number) => void (highest = Math.max(highest, y)) };
+    for (let frame = 0; frame < 200; frame++) {
+      run(duel, 1);
+      view.add(null, specks as unknown as SpeckView, duel.sim.tick, 1);
+    }
+
+    expect(highest).toBeGreaterThan(0.6);
+    expect(highest).toBeLessThanOrEqual(1.25);
   });
 
   it('has the light that is lent to its fire over the floor on which it lies', () => {

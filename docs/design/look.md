@@ -309,8 +309,8 @@ A flask of oil ([combat](combat.md#oil)) that lies to be taken is the piece `oil
 
 - **In the air** it is the same jug, half again as large, and it tumbles.
 - **A dark pool** is a flat, uneven patch about 1.5 m across, of a dark brown that is drawn by the lights and never gives light of its own. It gives back a weak amber sheen, so that a torch shows in it without making a white spot that would read as a light.
-- **Burning,** the flames of a barrel stand over it at several places, low and spread, and embers rise. Under them the pool is matte. Its light is drawn as that of any thing that burns.
-- **Burnt,** it is a scorch mark: a torn black patch with a grey middle of ash, which stays.
+- **Burning,** the flames of a barrel stand over it at several places, low and spread, and embers rise, no higher than a floor over the pool. Under them the pool is matte. Its light is drawn as that of any thing that burns.
+- **Burnt,** it is a scorch mark, which stays: a brown patch that runs out unevenly, black at its heart.
 - **It ends at stone** that stands over it, as a wall or a shut door, and at the edge of what it lies on, as the top of a crate (`scene/pool-shape.ts`). The outline is worked out as the pool comes to lie, and again if a door by it opens or shuts. Whom it burns goes by the simulation, not by this outline.
 - The cut takes the flask and the pool as loose things.
 

@@ -53,7 +53,7 @@
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
 - The interface is [Leadlight](../../docs/design/ui.md#the-look-leadlight): a screen takes it by the class `leadlight`. `page/leadlight.css` holds what any screen is made of, the title and its dialogs, `page/screens.css` the screens of a game, `page/page.css` what hides what, and `index.html` no CSS. The CSS of the HUD is `hud/hud.css`, scoped under `#vitals` and `#foes`, and `hud/end-screen.css`: both come with the game's code (`hud/index.ts`), for the title fetches none of their pictures. A picture that the HUD sets by name comes in through `hud/pictures.ts`, which puts all it matches into the build: match no picture of another screen.
 - The screen of a crash may show nothing that has to be fetched: its pictures are those that Vite inlines (under 4096 bytes), and its font only one that has come (`page/crash-screen.ts`).
-- What is left of a supply is read again on `loosed`, `took`, `relieved`, `drank` and `wielded` (`hud/state.ts`): a new way to spend or gain one needs its event there.
+- What is left of a supply is read again on `loosed`, `took`, `relieved`, `drank`, `threw` and `wielded` (`hud/state.ts`): a new way to spend or gain one needs its event there.
 - Text over the canvas, and any other sign, shows only while the game is not paused, or it ends up in the reference screenshots.
 - Only `startDecoder` in `apps/game/src/assets.ts` imports `meshoptimizer`, which starts WebAssembly at once: call it when there is a model to load.
 - Load every piece and texture of a room through `apps/game/src/assets.ts`. A new folder of `assets/` needs a line in its list.
