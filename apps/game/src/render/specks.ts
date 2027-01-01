@@ -122,3 +122,34 @@ export function dustAt(
   out.age = age;
   return out;
 }
+
+/** How high an ember of a burst is thrown, and how far it has fallen by its end, in metres. */
+const THROWN = 1.2;
+const FALLS = 1.4;
+
+/**
+ * Writes into `out` an ember of a burst, in metres from the flame that it burst from, when `share` of
+ * the burst's time has passed: it flies out, no farther than `reach` on the floor, rises, falls and
+ * goes dark.
+ */
+export function burstAt(
+  reach: number,
+  seed: number,
+  index: number,
+  share: number,
+  out: SpeckShown,
+): SpeckShown {
+  const own = seed * 1000 + index;
+  const t = Math.min(1, Math.max(0, share));
+  // Fast at first, and slower as it cools.
+  const way = t * (2 - t);
+  const angle = TURN * chance(own, 0, 9);
+  const far = reach * (0.4 + 0.6 * chance(own, 0, 10)) * way;
+  out.x = far * Math.cos(angle);
+  out.z = far * Math.sin(angle);
+  out.y = THROWN * chance(own, 0, 11) * way - FALLS * t * t;
+  out.size = 0.025 + 0.025 * chance(own, 0, 12);
+  out.strength = 1 - t * t;
+  out.age = t;
+  return out;
+}

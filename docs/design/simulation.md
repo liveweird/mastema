@@ -58,8 +58,8 @@ With `fire` the rules need `bodyFire`, the light source of [one who burns](light
 5. Actions and timers. Then the skills that became active [quench](combat.md#quenching) their flames.
 6. Movement.
 7. Arrows are loosed and fly.
-8. All hits of the tick, those of arrows too, are collected and then resolved together.
-9. Heat [warms](light.md#things-that-burn) what stands near a fire, by the stages as they were before the tick, and what is warm enough catches. What burns uses its fuel, and a door with none left opens for good. Then fires scorch who stands in them, and who has stood in them for long enough catches fire. Effects work: harm over time is taken, and what has had its time ends.
+8. All hits of the tick, those of arrows too, are collected and then resolved together. Then what burns and was struck is [scattered](light.md#a-blow-that-scatters), and the webs that were struck fall.
+9. Heat [warms](light.md#things-that-burn) what stands near a fire, by the stages as they are after the hits, before any fuel is taken: one that was [scattered](light.md#a-blow-that-scatters) in step 8 warms nothing any more. What is warm enough catches. What burns uses its fuel, and a door with none left opens for good. Then fires scorch who stands in them, and who has stood in them for long enough catches fire. Effects work: harm over time is taken, and what has had its time ends.
 10. The dead are counted.
 11. Carried lights move to their carriers, as those do that burn on somebody, and thrown ones fly. A torch that came down on this tick sets alight what is beside it, and which doors stop light is settled by what burns now. Then the lights of what burns are seen to: one that burned on a creature which burns no more goes out, one whose thing is burnt goes on or goes out, the things that caught on this tick get one, then the creatures that have none, and each lent one moves and grows.
 12. Senses.

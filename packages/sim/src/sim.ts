@@ -457,7 +457,8 @@ function stepRest(running: RunningSim): void {
   stepMovement(running);
   stepArrows(running);
   resolveHits(running);
-  // Before the fuel is taken, for heat goes by the stages as they were before the tick.
+  // Before the fuel is taken: what burns its last on this tick still warms, and what a blow of it
+  // has scattered does not.
   stepHeat(running);
   // Before the fires: what is burnt on this tick scorches no more, and what has caught does.
   stepBurnables(running);

@@ -50,4 +50,13 @@ export interface Burnable {
      */
     above: number;
   };
+  /**
+   * What a blow that harms and looses nothing does to it while it burns: it is burnt out at once and stands there burnt, and everyone near its flame catches fire. null for one that no blow scatters.
+   */
+  scatter: null | {
+    /**
+     * How near its flame one catches fire, seen from above and in height, in metres.
+     */
+    radius: number;
+  };
 }

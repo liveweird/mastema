@@ -15,7 +15,7 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire steps 10 to 12:** oil and a blow that scatters, goblins with torches, and the close with its release candidate.
+- [new] **Fire steps 10 to 12:** oil, goblins with torches, and the close with its release candidate.
 - [new] **A key of its own for setting alight.** A door is set alight by `F` with the guard key held (M8, step 9).
 - [new] **An open door that burns.** Only a shut one catches.
 - [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
@@ -57,7 +57,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **One that fights, or has a bow, trembles in a narrow passage:** where both ways round are shut it turns to the other on every tick. Those who wait behind a friend with a blade are cured. An archer held to the same rule found its line of fire half as often. To let it stand instead, as before an edge, makes the goblin weaker: it then beats one who only Cleaves in 19 of 40 fights, where `tests/goblin-duel.test.ts` asks for 24.
 - [new] **Brains without a bow look less far behind them than they walk.** Their walk turns off 0.9 to 1.2 m before a wall and they count as cornered at 0.6 m. No fight is known in which it holds one up. To look as far moves the orc brute's rate and a test of the duel.
 - [new] **A blow all round heeds only the chosen foe.** Only the line to him is asked: the blow is refused when he is screened, though it would hit two others, and `caughtBy` counts bodies behind things. It touches only one with several foes, today the bot.
-- [new] **No enemy twitches on the spot.** One that waits for a fire behind a door that it has opened steps 12 to 20 cm to and fro, and now and then one paces round a barrel that stands by where it is going, burning or not. The random places are named in `KNOWN` of `packages/sim/test/brain/fire-ways.test.ts`.
+- [new] **No enemy twitches on the spot.** One that waits for a fire behind a door that it has opened steps 12 to 20 cm to and fro, and now and then one paces round a barrel that stands by where it is going, burning or not. The random places are named in `KNOWN` of `packages/sim/test/brain/fire-ways.test.ts`. A second one behind a friend who waits before a burning door trembles too where the way is narrower than 3 m for an orc or 1.8 m for a goblin: no corridor is now.
 
 ## Look and feel (0.1)
 

@@ -856,6 +856,29 @@ describe('a brain and a door that burns', () => {
     expect(off(sim, 1)).toBeLessThanOrEqual(3.07);
   });
 
+  // The corridors of the dungeons are 3 m wide. In a narrower one the broad would pace: BACKLOG.md.
+  it.each([
+    ['goblin', FEARS],
+    ['orc', ORC],
+  ] as const)(
+    'stands still, a second %s in a corridor behind one who waits before it',
+    (_, stats) => {
+      const sim = fireHall([BRAIN({ stats, x: -3.1 }), BRAIN({ stats, x: -6 }), PLAYER(HIM)], {
+        boxes: [...WALLS, block(-8, -0.15, -4, -1.5), block(-8, -0.15, 1.5, 4)],
+      });
+      kindle(sim);
+      watch(sim, 300, alerted(2, 0, 1));
+      const { x, z } = sim.characters[1]?.position ?? expect.fail();
+      let farthest = 0;
+      watch(sim, 300, alerted(2, 0, 1), (now) => {
+        const at = now.characters[1]?.position ?? expect.fail();
+        farthest = Math.max(farthest, Math.hypot(at.x - x, at.z - z));
+      });
+
+      expect(farthest).toBeLessThan(0.05);
+    },
+  );
+
   it('goes round another fire on its way to one, as anywhere', () => {
     const other = barrel(-3.5, 1.2, 0, { lasts: 60, warms: 10_000 });
     const sim = fireHall([BRAIN({ stats: FEARS, x: -5.9, z: -1.5 }), PLAYER(HIM)], {

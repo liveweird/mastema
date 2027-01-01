@@ -222,6 +222,18 @@ export type SimEvent =
       readonly inHand: boolean;
       readonly at: Point;
     }
+  /**
+   * Its blow scattered a thing that burned, which is burnt out. `thing` is its place among those of
+   * the run, `at` where the one who struck stood, and `noise` how far that was heard: as far as the
+   * blow is. Whom it set alight is told as `afflicted`.
+   */
+  | {
+      readonly kind: 'scattered';
+      readonly character: number;
+      readonly thing: number;
+      readonly noise: number;
+      readonly at: Point;
+    }
   /** It left the run by an exit. `at` is where it stood. */
   | { readonly kind: 'left'; readonly character: number; readonly at: Point }
   /**

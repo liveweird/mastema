@@ -3,7 +3,7 @@ import type { Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import { type Cards, createCards, NUMBERS } from './cards';
-import { type EmberSpace, emberAt, type SpeckShown } from './specks';
+import { burstAt, type EmberSpace, emberAt, type SpeckShown } from './specks';
 
 const VERTEX = `
 varying spot: vec2f;
@@ -116,6 +116,43 @@ export function addEmbers(view: SpeckView, embers: EmbersShown, seconds: number)
       at.x + speck.x - (along?.x ?? 0) * behind,
       at.y + speck.y,
       at.z + speck.z - (along?.z ?? 0) * behind,
+      size,
+      colour.r ** deep * light,
+      colour.g ** deep * light,
+      colour.b ** deep * light,
+    );
+  }
+}
+
+/** What bursts out of a thing that a blow scatters. */
+export interface BurstShown {
+  readonly count: number;
+  /** How far from it the embers fly at the most, on the floor, in metres. */
+  readonly reach: number;
+  /** A whole number of this one's own, so that no two burst the same. */
+  readonly seed: number;
+  /** Where its flame was. */
+  readonly at: Point;
+  /** How far over that they rise at the most, in metres: they end under a floor above. */
+  readonly top: number;
+  /** The colour of its fire, linear. */
+  readonly colour: pc.Color;
+  /** How brightly they glow, as a share of what is plain. */
+  readonly share: number;
+}
+
+/** Adds the embers of a burst of which `past` of its time has passed. It allocates nothing. */
+export function addBurst(view: SpeckView, burst: BurstShown, past: number): void {
+  const { count, reach, seed, at, top, colour, share } = burst;
+  for (let i = 0; i < count; i++) {
+    const { x, y, z, strength, size, age } = burstAt(reach, seed, i, past, speck);
+    if (strength <= 0) continue;
+    const light = strength * share * EMBER_GLOW;
+    const deep = 1.25 + 0.5 * age;
+    view.add(
+      at.x + x,
+      at.y + Math.min(top, y),
+      at.z + z,
       size,
       colour.r ** deep * light,
       colour.g ** deep * light,

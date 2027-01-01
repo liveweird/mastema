@@ -59,7 +59,8 @@
     "crackle": 0.45,
     "chars": 4,
     "charred": [0.1, 0.09, 0.09],
-    "smoulder": { "glow": 0.22, "embers": 16 }
+    "smoulder": { "glow": 0.22, "embers": 16 },
+    "burst": { "seconds": 0.7, "embers": 48 }
   },
   "sound": {
     "volume": 0.6,
@@ -258,6 +259,11 @@
       "flash": 0
     },
     "ignited": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "scattered": {
       "pause": 0,
       "trauma": 0,
       "flash": 0

@@ -70,7 +70,8 @@
     "crackle": 0.45,
     "chars": 4,
     "charred": [0.16, 0.13, 0.12],
-    "smoulder": { "glow": 0.25, "embers": 6 }
+    "smoulder": { "glow": 0.25, "embers": 6 },
+    "burst": { "seconds": 0.7, "embers": 48 }
   },
   "sound": {
     "volume": 0.6,
@@ -253,6 +254,7 @@
     "bared": { "pause": 0, "trauma": 0, "flash": 0 },
     "ignited": { "pause": 0, "trauma": 0, "flash": 0 },
     "burntThrough": { "pause": 0, "trauma": 0, "flash": 0 },
+    "scattered": { "pause": 0, "trauma": 0, "flash": 0 },
     "left": { "pause": 0, "trauma": 0, "flash": 0 }
   }
 }

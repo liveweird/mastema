@@ -34,6 +34,11 @@ interface ShotPlayed {
   readonly off?: readonly Switch[];
   /** The player's class, as named in classes.ts; left out, the Warrior. */
   readonly playerClass?: string;
+  /**
+   * Who of the room has no brain at work, by id, as nobody of a dungeon has: his blow would scatter
+   * what the script sets alight.
+   */
+  readonly holds?: readonly number[];
   /** Who of the room stands elsewhere at the start than there, by id, and where he looks, in degrees. */
   readonly stands?: Readonly<
     Record<number, { readonly x: number; readonly z: number; readonly facing: number }>
@@ -756,6 +761,16 @@ const throwAtPile: Shot['script'] = [
   { at: TORCH_LIT_IN, command: AT_THE_PILE },
   { at: TORCH_LIT_IN, command: toss },
 ];
+/** With one barrel alight, back out of the 2 m that a blow takes, still facing it. */
+const OUT_OF_REACH = way([1, 1], [['walk', 1, -0.3]], [1, 2]);
+const STRUCK_AT = SECOND_AT + SET + OUT_OF_REACH.there + 30;
+const scatterOne: Shot['script'] = [
+  { at: 5, command: interact },
+  ...leg(TORCH_LIT_IN, TO_THE_SECOND),
+  { at: SECOND_AT, command: interact },
+  ...leg(SECOND_AT + SET, OUT_OF_REACH),
+  { at: STRUCK_AT, command: use('cleave') },
+];
 const setThree: Shot['script'] = [
   { at: 5, command: interact },
   ...leg(TORCH_LIT_IN, TO_THE_SECOND),
@@ -792,6 +807,14 @@ const setThreeFires: Shot['script'] = [
 function inFire(tick: number, script: Shot['script'] = setThree): Shot {
   return { room: 'fire', seed: 1, script, tick, places: [] };
 }
+
+/**
+ * A shot in which the barrel alone burns: the goblin beside it is held, or his stab would scatter it.
+ */
+const besideTheLone = (tick: number, script?: Shot['script']): Shot => ({
+  ...inFire(tick, script),
+  holds: [1],
+});
 
 /** The second goblin beside the pile, with its back to it: what it does every 2 s takes it away. */
 const AT_ITS_BACK = { 2: { x: 3.36, z: 1.1, facing: 180 } } as const;
@@ -1034,7 +1057,7 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     ...inFire(TORCH_LIT_IN + FROM_THE_START.there + 30),
     script: [{ at: 5, command: interact }, ...leg(TORCH_LIT_IN, FROM_THE_START)],
   },
-  'fire-burning': inFire(LIT_BY),
+  'fire-burning': besideTheLone(LIT_BY),
   // The Hunter with his arrow lit: its flame at his hand, and the seconds of it over his bars.
   'fire-arrow-lit': {
     ...inFire(ARROW_LIT + AWAY_LIT.there + 30, [...lightAnArrow, ...leg(ARROW_LIT, AWAY_LIT)]),
@@ -1050,18 +1073,20 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     ]),
     playerClass: 'hunter',
   },
-  'fire-charred': inFire(LIT_BY + BURNT_IN),
+  'fire-charred': besideTheLone(LIT_BY + BURNT_IN),
   // The row, three of it burnt or burning and the next one smouldering.
   'fire-row': inFire(ROW_CAUGHT + 450, lightRow),
   // His torch in the pile, and the fire gone on from what it lit.
   'fire-pile': inFire(TORCH_LIT_IN + 42 + 240, throwAtPile),
   // Three fires at once: the one alone, the two 2 m apart and the pile.
-  'fire-three': inFire(LIT_BY + 42 + 190, setThreeFires),
+  'fire-three': besideTheLone(LIT_BY + 42 + 190, setThreeFires),
   // The Rogue has put out the barrel of the pile: it stands half charred beside a crate in flames.
   'fire-snuffed': { ...inFire(SNUFF_AT + 60, snuffThePile), playerClass: 'rogue' },
   // A goblin that caught at the pile and lunges away from it, and the Warrior who has walked in.
   'burning-goblin': { ...inFire(320, throwAtPile), stands: AT_ITS_BACK },
   'burning-warrior': { ...inFire(OUT_AT + OUT_OF_FLAMES.there + 30, intoFlames), hud: true },
+  // A Cleave into a burning barrel: its flames are gone, it is black and its embers fly.
+  'fire-scattered': inFire(STRUCK_AT + 42, scatterOne),
   bay: {
     room: 'bay',
     seed: 1,
@@ -1121,13 +1146,14 @@ const placed = (setup: Setup, stands: NonNullable<Shot['stands']>): Setup => ({
  * posts, and a shot there is of a place.
  */
 export const setupOfShot =
-  ({ dungeon, stands = {} }: Shot) =>
+  ({ dungeon, stands = {}, holds = [] }: Shot) =>
   (setup: Setup): Setup => {
     const quiet = placed(heedless(setup), stands);
-    if (dungeon === undefined) return quiet;
     return {
       ...quiet,
-      characters: quiet.characters.map((spawn) => ({ ...spawn, control: 'player' })),
+      characters: quiet.characters.map((spawn, id) =>
+        dungeon !== undefined || holds.includes(id) ? { ...spawn, control: 'player' } : spawn,
+      ),
     };
   };
 

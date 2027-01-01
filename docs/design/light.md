@@ -75,9 +75,9 @@ A light source with `burns` scorches, while it is lit, whoever has his middle wi
 
 ## Things that burn
 
-A room may list things that burn (`burnables`): each names its kind, its place and its turn. A kind is a file of `content/burnables/`: its piece, how long the hand works at it and how far that is heard, how long it warms before it catches and how long it burns, and its light source with the height of the flame over its top. A room lists two: the barrel (12 s) and the crate (8 s). The third, the `door` (15 s), stands in no list: it is every wooden door ([below](#doors-that-burn)). Each is solid, whole and burnt, by the boxes of its piece, but for a door. The numbers of fire that are no kind's are `fire` of `content/combat/rules.json`. The code is `packages/sim/src/burnables.ts`, `heat.ts` and `fire-lights.ts`.
+A room may list things that burn (`burnables`): each names its kind, its place and its turn. A kind is a file of `content/burnables/`: its piece, how long the hand works at it and how far that is heard, how long it warms before it catches and how long it burns, and its light source with the height of the flame over its top. A room lists two: the barrel (12 s) and the crate (8 s). The third, the `door` (15 s), stands in no list: it is every wooden door ([below](#doors-that-burn)). Each is solid, whole and burnt, by the boxes of its piece, but for a door. The numbers of fire that are no kind's are `fire` of `content/combat/rules.json`. The code is `packages/sim/src/burnables.ts`, `heat.ts`, `scatter.ts` and `fire-lights.ts`.
 
-- **Whole, burning, burnt.** It burns until its fuel is used up, and then stands burnt for good. Only a skill that quenches puts it out: whatever else happens around it, it burns on. No chance is drawn, and the order in which a room lists its things changes nothing.
+- **Whole, burning, burnt.** It burns until its fuel is used up, and then stands burnt for good. A skill that quenches puts it out and a blow [scatters](#a-blow-that-scatters) it: whatever else happens around it, it burns on. No chance is drawn, and the order in which a room lists its things changes nothing.
 - **Put out** by a skill that [quenches](combat.md#quenching), it stands whole again from that tick: it scorches nobody, warms nothing and gives its light back. Its own heat is gone, so beside a fire it needs the whole of `warms` again, while what it warmed keeps its heat and cools. A hand, a torch that lands or heat sets it alight again, and it burns for the fuel that is left.
 - **Its fuel only falls.** So it burns no longer in all than its `lasts`, however often it is put out. The tick on which it caught takes none of it, and is paid for as it is put out. One that is put out on its last tick is burnt.
 - **What sets one alight:**
@@ -96,6 +96,17 @@ A room may list things that burn (`burnables`): each names its kind, its place a
 - **It is an [unexpected light](senses.md#unexpected-lights),** by the rule of any other: it is the doing of whoever set it alight. One who watches a light go on to another thing follows it with his eyes, and it is no news again. No route of the brains knows of it: one that has seen it [steers round it](ai.md#ways-round-walls) and what stands by it, and comes to look as near as that lets it.
 - **A run without such things** has no key of them in its setup and nothing in its hash. A room with a wooden door is a run with them. One without any fire has no dark lights either, and no rules of fire: it is as it was.
 
+### A blow that scatters
+
+A blow that does damage and looses nothing, the one that also fells a [web](combat.md#webs), scatters a barrel or a crate that burns. It is anybody's blow, on each tick on which it can hit.
+
+- **Which things:** one that burns and whose kind states `scatter`: the barrel and the crate, by 2 m. Not a door, and not one that is whole or burnt.
+- **Reached:** the skill's area takes in some of the circle of the thing's half width about its middle, its foot is within the height of a blow, and nothing solid stands between the striker's middle and the near side of the thing, at the middle of its height. So a parapet 1 m high stops this blow as it stops one at a body.
+- **Once every hit of the tick is dealt** it is burnt at once: its fuel is gone, its light is let go of, and it stands there burnt, as solid as before. The event is `scattered`, heard as the blow is. Of several who reach it on one tick it is told of the one who stands first.
+- **Everyone alive within 2 m of its flame burns at once** ([creatures](#creatures-that-burn)), by the striker's doing: he and his friends too. The 2 m are seen from above, his body comes within 2 m of the flame in height, and there is a clear line from the flame to the place of him that is nearest to its height. A guard does not stop it. The harmless time of a dodge does. One whom a blow of that tick has felled does not catch. There is no other harm.
+- **It sets nothing alight,** so a fire that is scattered spreads no further, and what warmed beside it cools.
+- **No brain chooses a blow for it,** or holds one back. An arrow scatters nothing.
+
 ### Doors that burn
 
 Every wooden door, shut or open, is a thing that burns, of the kind `door`; a [web](combat.md#webs) is none. It comes after the room's own things in the list of the run, in the order of the doorways. All that is said above holds for it but what follows.
@@ -112,7 +123,7 @@ Every wooden door, shut or open, is a thing that burns, of the kind `door`; a [w
 
 ## Creatures that burn
 
-Whoever stands for `catches.after` (0.5 s) in flames without leaving them catches fire: in those of a pyre, of a thing that burns, or of one after the other. Whom a [burning arrow](combat.md#arrows) gets through to catches at once. It is the same for every class, enemy and level, and draws no chance. The orc brute is too broad to come within 0.9 m of the flame of a barrel or a pyre, so he burns as his edge comes [near it](#fire-that-burns). The numbers are `fire.catches` of `content/combat/rules.json`, the effect is [`burning`](combat.md#effects), and the code is `packages/sim/src/fires.ts` and `flames.ts`.
+Whoever stands for `catches.after` (0.5 s) in flames without leaving them catches fire: in those of a pyre, of a thing that burns, or of one after the other. Whom a [burning arrow](combat.md#arrows) gets through to catches at once, and so does everyone near a thing that a blow [scatters](#a-blow-that-scatters). It is the same for every class, enemy and level, and draws no chance. The orc brute is too broad to come within 0.9 m of the flame of a barrel or a pyre, so he burns as his edge comes [near it](#fire-that-burns). The numbers are `fire.catches` of `content/combat/rules.json`, the effect is [`burning`](combat.md#effects), and the code is `packages/sim/src/fires.ts` and `flames.ts`.
 
 - **In the flames the harm stays what it was:** 5 health each half second. While he stands in them his burning begins anew on every tick, and with it the time to its first harm. So it takes its own, 3 health a second, only once he is out: 12 in the 4 s after.
 - **A dodge [rolls it out](combat.md#dodge),** and the half second begins anew. So one who rolls and is still in the flames catches again after another half second in them.

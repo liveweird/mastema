@@ -230,6 +230,19 @@ export interface Feel {
        */
       embers: number;
     };
+    /**
+     * How one that a blow scatters shows it: its flames are gone at once, and embers burst out of it as far as it sets others alight.
+     */
+    burst: {
+      /**
+       * How long they take to fly out and go dark, in seconds.
+       */
+      seconds: number;
+      /**
+       * How many there are, as a count. The picture makes room for them at the load: save and reload after a change.
+       */
+      embers: number;
+    };
   };
   /**
    * How a web is drawn, across a doorway or over a thing. The simulation takes it on one tick.
@@ -446,6 +459,10 @@ export interface Feel {
      * When a web over a thing is gone, cut or burnt.
      */
     bared: Answer;
+    /**
+     * When a blow has scattered a thing that burned.
+     */
+    scattered: Answer;
     /**
      * When a wooden door has burnt through.
      */

@@ -4,7 +4,7 @@
   "description": "A kind of thing that burns, such as a barrel. The hand of one who holds a lit torch, a torch that lands beside it or the heat of a fire sets it alight, it burns for a while, and then it stands there burnt. A skill that quenches puts it out: then it can be set alight again, and burns for what was left.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "piece", "kindle", "warms", "lasts", "light"],
+  "required": ["id", "name", "piece", "kindle", "warms", "lasts", "light", "scatter"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -71,6 +71,25 @@
           "maximum": 3
         }
       }
+    },
+    "scatter": {
+      "description": "What a blow that harms and looses nothing does to it while it burns: it is burnt out at once and stands there burnt, and everyone near its flame catches fire. null for one that no blow scatters.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["radius"],
+          "properties": {
+            "radius": {
+              "description": "How near its flame one catches fire, seen from above and in height, in metres.",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            }
+          }
+        }
+      ]
     }
   }
 }

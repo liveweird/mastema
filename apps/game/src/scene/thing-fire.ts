@@ -2,9 +2,10 @@
 // barrel, a crate or a door. While it warms it smoulders: a patch of it chars and glows, from the
 // side of the flame that warms it, and it gives off a few embers. While it burns it stands in flames
 // and throws up embers, and it turns black by the time that it has burnt; black it stays, also when
-// it is put out. Nothing is made as it warms, catches or is burnt: the flames are cards of the views
-// that the lights have, and the patch and the black are numbers of its meshes
-// (render/char-patch.ts).
+// it is put out. One that a blow scatters has its flames gone at once, is black and bursts into
+// embers that fly as far as it sets others alight. Nothing is made as it warms, catches or is burnt:
+// the flames are cards of the views that the lights have, and the patch and the black are numbers of
+// its meshes (render/char-patch.ts).
 import type { Feel } from '@mastema/contracts';
 import {
   type Box,
@@ -20,7 +21,13 @@ import { entry, LIGHT_SOURCES } from '../content';
 import type { ShownBurnable } from '../debug/reports';
 import type { FlameView } from '../render/flame-view';
 import { flameStretch, shareOfPlain } from '../render/lights';
-import { addEmbers, type EmbersShown, type SpeckView } from '../render/speck-view';
+import {
+  addBurst,
+  addEmbers,
+  type BurstShown,
+  type EmbersShown,
+  type SpeckView,
+} from '../render/speck-view';
 import type { EmberSpace } from '../render/specks';
 import type { Embers, Tongue } from './light-looks';
 import type { DrawnPiece } from './pieces';
@@ -143,6 +150,8 @@ export interface Burns {
    */
   readonly smoulder: EmberSpace;
   readonly atPatch?: boolean;
+  /** How far its embers fly as a blow scatters it, in metres. Without it no blow does. */
+  readonly scatters?: number | undefined;
 }
 
 export interface ThingFire {
@@ -199,6 +208,16 @@ export function createThingFire(sim: Sim, burns: Burns, numbers: Feel['burnable'
     colour,
     share: 0,
   };
+  /** What bursts out of it as a blow scatters it: none of one that no blow scatters. */
+  const burst: BurstShown & { share: number } = {
+    count: burns.scatters === undefined ? 0 : numbers.burst.embers,
+    reach: burns.scatters ?? 0,
+    seed,
+    at: flame,
+    top: fire.embers.space.to,
+    colour,
+    share: 0,
+  };
   /** The heat in it, and whether its patch could spread, as last drawn. */
   let warmed = 0;
   let spreading = true;
@@ -210,8 +229,9 @@ export function createThingFire(sim: Sim, burns: Burns, numbers: Feel['burnable'
 
   return {
     most: fire.tongues.length,
-    // One smoulders or burns, and both are counted, for the views are as large from the load on.
-    specks: embers.count + smoulder.count,
+    // One smoulders, burns or bursts, and all are counted, for the views are as large from the load
+    // on.
+    specks: embers.count + smoulder.count + burst.count,
     add: (running, state, flames, specks, tick, part, share, spreads) => {
       const now = tick - 1 + part;
       const seconds = Math.max(0, now) / TICKS_PER_SECOND;
@@ -250,6 +270,13 @@ export function createThingFire(sim: Sim, burns: Burns, numbers: Feel['burnable'
       if (specks && heat > 0 && share > 0 && (!atPatch || state.from)) {
         smoulder.share = heat * share;
         addEmbers(specks, smoulder, seconds);
+      }
+      if (specks && state.scattered && share > 0) {
+        const past = Math.max(0, passed) / secondsToTicks(numbers.burst.seconds);
+        if (past < 1) {
+          burst.share = share;
+          addBurst(specks, burst, past);
+        }
       }
       flameCount = 0;
       if (!burning || share === 0) return;

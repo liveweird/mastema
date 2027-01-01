@@ -213,6 +213,7 @@ const emptyFire = (): BurnableState => ({
   fuel: 0,
   burned: 0,
   light: -1,
+  scattered: false,
   warmth: 0,
   from: null,
 });

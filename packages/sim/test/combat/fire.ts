@@ -47,6 +47,7 @@ export const BARREL: Burnable = {
   warms: 1,
   lasts: 2,
   light: { source: 'barrel-fire', above: 0.6 },
+  scatter: { radius: 2 },
 };
 
 export const FIRE = source({
@@ -140,6 +141,7 @@ export const DOOR: Burnable = {
   warms: 3,
   lasts: 15,
   light: { source: 'barrel-fire', above: 0 },
+  scatter: null,
 };
 
 /** The thing that the door of the doorway in this place is. */

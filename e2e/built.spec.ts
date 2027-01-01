@@ -259,7 +259,8 @@ for (const [quality, query] of [
     });
 
     report(late);
-    expect(happened).toContain('ignited');
+    // The goblin beside the lone barrel stabs it, so a blow scatters one here too.
+    expect(happened).toEqual(expect.arrayContaining(['ignited', 'scattered']));
     const stages = await game.evaluate((hook) => hook.burnables()?.map(({ stage }) => stage));
     expect(stages?.filter((stage) => stage === 'burnt')).toHaveLength(7);
     expect(stages).not.toContain('burning');

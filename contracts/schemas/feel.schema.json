@@ -313,7 +313,7 @@
       "description": "How a thing that burns is heard and drawn.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["crackle", "chars", "charred", "smoulder"],
+      "required": ["crackle", "chars", "charred", "smoulder", "burst"],
       "properties": {
         "crackle": {
           "description": "How often one that burns crackles while the player sees it, in seconds.",
@@ -351,6 +351,26 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 40
+            }
+          }
+        },
+        "burst": {
+          "description": "How one that a blow scatters shows it: its flames are gone at once, and embers burst out of it as far as it sets others alight.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seconds", "embers"],
+          "properties": {
+            "seconds": {
+              "description": "How long they take to fly out and go dark, in seconds.",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 3
+            },
+            "embers": {
+              "description": "How many there are, as a count. The picture makes room for them at the load: save and reload after a change.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
             }
           }
         }
@@ -511,6 +531,7 @@
         "bared",
         "ignited",
         "burntThrough",
+        "scattered",
         "left"
       ],
       "properties": {
@@ -796,6 +817,14 @@
         },
         "bared": {
           "description": "When a web over a thing is gone, cut or burnt.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "scattered": {
+          "description": "When a blow has scattered a thing that burned.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

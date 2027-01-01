@@ -93,6 +93,7 @@ export function createBurnableView(
     fuel: 0,
     burned: 0,
     light: -1,
+    scattered: false,
     warmth: 0,
     from: null,
   };
@@ -102,7 +103,7 @@ export function createBurnableView(
     if (!piece || !read(duel.sim, thing, state)) {
       throw new Error(`The thing ${String(thing)} that burns is not there to be drawn`);
     }
-    const { light } = entry(BURNABLES, state.kind);
+    const { light, scatter } = entry(BURNABLES, state.kind);
     const flame = { ...state.flame };
     const fire = fireOn(light.above, flame, boxes);
     const own = boxesOfPiece(standing, PIECES);
@@ -122,6 +123,7 @@ export function createBurnableView(
           from: -light.above,
           to: SMOULDERS_TO - light.above,
         },
+        scatters: scatter?.radius,
       },
       numbers,
     );

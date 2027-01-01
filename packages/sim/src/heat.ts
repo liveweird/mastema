@@ -33,10 +33,10 @@ const doerOf = (sim: RunningSim, { by }: Burnables, { of, place }: Warmer): numb
 
 /**
  * One tick of heat: a whole thing near a fire warms by one, and any other whole one cools by one, as
- * does a door that is open. One
- * that has stood in it for as long as its kind says catches, and it is the doing of whoever set the
- * nearest of those fires alight. Two fires warm it no faster. Before the fuel is taken, so it goes by
- * the stages as they were before the tick.
+ * does a door that is open. One that has stood in it for as long as its kind says catches, and it is
+ * the doing of whoever set the nearest of those fires alight. Two fires warm it no faster. Before the
+ * fuel is taken, so what burns its last on this tick still warms. What a blow has scattered on this
+ * tick warms no more (`scatter.ts`).
  */
 export function stepHeat(sim: RunningSim): void {
   const { burnables } = sim;
