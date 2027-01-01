@@ -198,6 +198,29 @@ test('builds nothing as a door opens, a wall fades and a torch is dropped', asyn
   expect(late).toEqual([]);
 });
 
+// A goblin holds a lit torch, his buckler on his back. The Warrior walks up to him, and as he is
+// alerted he lets the torch fall and takes the buckler on his arm.
+test('builds nothing as a goblin lets his torch fall', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `fight=torch-one-goblin&${PAUSED}`);
+
+  const { late, happened } = await play(game, {
+    script: [{ at: 0, command: move(-1, 0) }],
+    until: 200,
+    every: 10,
+  });
+
+  report(late);
+  expect(happened).toContain('dropped');
+  // It was the goblin's.
+  expect(
+    await game.evaluate((hook) =>
+      hook.events().flatMap((e) => (e.kind === 'dropped' ? [e.character] : [])),
+    ),
+  ).toEqual([1]);
+  expect(late).toEqual([]);
+});
+
 test('builds nothing as a web is burnt and hangs in tatters', async ({ page }) => {
   test.setTimeout(600_000);
   const game = await open(page, `room=web&${PAUSED}`);

@@ -211,6 +211,14 @@ describe('readOptions', () => {
     });
   });
 
+  it('takes the fight that a shot names, and its room', () => {
+    const fought: Shot = { fight: 'torch-one-goblin', seed: 1, tick: 40, script: [], places: [] };
+
+    expect(
+      readOptions('?shot=fought&fight=two-skirmishers&room=bay', { shots: { fought } }),
+    ).toMatchObject({ fight: 'torch-one-goblin', room: 'duel', dungeon: null });
+  });
+
   it('shows the HUD and leaves effects out where the shot asks', () => {
     expect(readOptions('?shot=shown&off=bloom', { shots })).toMatchObject({
       hud: true,

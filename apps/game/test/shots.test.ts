@@ -15,9 +15,9 @@ import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES, DEFAULT_CLASS } from '../src/classes';
-import { BURNABLES, CAMERAS, CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CAMERAS, CHARACTERS, entry, FEEL, FIGHTS, PIECES, ROOMS } from '../src/content';
 import { scripted, setupOfShot, type Shot, SHOTS } from '../src/debug/shots';
-import { createDuel, playerOf, withClass } from '../src/duel';
+import { createDuel, playerOf, roomOf, withClass } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { spotOf } from '../src/input/aim';
 import { stepTo } from '../src/loop';
@@ -31,9 +31,10 @@ import { boxesOf } from '../src/world/pieces';
 /** The room that a shot is taken in. */
 const roomOfShot = (shot: Shot) => {
   const played = entry(CLASSES, shot.playerClass ?? DEFAULT_CLASS);
-  return shot.dungeon === undefined
-    ? withClass(entry(ROOMS, shot.room), played)
-    : dungeonOf(shot.dungeon, played).room;
+  if (shot.dungeon !== undefined) return dungeonOf(shot.dungeon, played).room;
+  const room =
+    shot.fight === undefined ? entry(ROOMS, shot.room) : roomOf(entry(FIGHTS, shot.fight));
+  return withClass(room, played);
 };
 
 /** A shot played to its tick, with what the simulation refused and what the game would draw. */
@@ -98,11 +99,18 @@ const isGuardWithTorch = (event: SimEvent, character: number | undefined): boole
   event.skill === 'guard' &&
   event.reason === 'hands';
 
-describe.each(Object.entries(SHOTS))('the shot %s', (name, shot) => {
-  it('names a room that exists, or a dungeon', () => {
-    expect(shot.dungeon === undefined ? Object.keys(ROOMS) : [undefined]).toContain(shot.room);
-  });
+// A shot in a dungeon names only its seed.
+describe.each(Object.entries(SHOTS).filter(([, shot]) => shot.dungeon === undefined))(
+  'where the shot %s is taken',
+  (_, shot) => {
+    it('is a room or a fight that exists', () => {
+      const named = shot.fight === undefined ? ROOMS : FIGHTS;
+      expect(Object.keys(named)).toContain(shot.fight ?? shot.room);
+    });
+  },
+);
 
+describe.each(Object.entries(SHOTS))('the shot %s', (name, shot) => {
   it('gives each line of its script before its tick, in the order of the ticks', () => {
     const at = shot.script.map((line) => line.at);
 
@@ -239,6 +247,33 @@ describe('the shots', () => {
         'web',
       ]),
     );
+  });
+});
+
+describe('a shot of the torch bearer', () => {
+  /** The goblin of the fight, whose torch is the last of its lights. */
+  const GOBLIN = 1;
+  const bearer = (name: 'torch' | 'let-fall') => {
+    const shot = entry(SHOTS, `bearer-${name}`);
+    const played = play(shot);
+    const { lights } = played.duel.sim;
+    return { ...played, shot, torch: lights.at(-1) ?? expect.fail() };
+  };
+
+  it('shows him in sight, his lit torch in his hand', () => {
+    const { torch, view } = bearer('torch');
+
+    expect(torch).toMatchObject({ lit: true, carriedBy: GOBLIN });
+    expect(view.share(GOBLIN, 1)).toBe(1);
+  });
+
+  it('shows him in sight just after he has let it fall, still lit', () => {
+    const { shot, torch, view } = bearer('let-fall');
+    const earlier = play({ ...shot, tick: shot.tick - 30 });
+
+    expect(torch).toMatchObject({ lit: true, carriedBy: null, lastCarrier: GOBLIN });
+    expect(view.share(GOBLIN, 1)).toBe(1);
+    expect(earlier.duel.sim.lights.at(-1)).toMatchObject({ carriedBy: GOBLIN });
   });
 });
 

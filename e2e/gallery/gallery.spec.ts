@@ -44,7 +44,7 @@ test('draws every shot into reports/gallery', async ({ page }) => {
         .toBuffer({ resolveWithObject: true });
       shots.push({
         name,
-        room: shot.room ?? `of dungeon ${String(shot.dungeon)}`,
+        room: shot.room ?? shot.fight ?? `of dungeon ${String(shot.dungeon)}`,
         seed: shot.seed,
         tick: shot.tick,
         off: shot.off ?? [],

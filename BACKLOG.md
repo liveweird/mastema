@@ -96,6 +96,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Fire that spreads by creatures.** Fire moves to and from creatures that burn. Between things it spreads already ([light](docs/design/light.md#things-that-burn)).
 - [new] **A fire with no light is unknown to brains until felt.** A fourth fire only glows, and a brain knows a fire [by its light](docs/design/senses.md#fires).
 - [new] **A more dramatic fade of light.** A brighter pool near the flame and deeper gloom further out. It must change in the rules and in the picture together.
+- [new] **A pose for a goblin with a torch.** His arm hangs, so the rag of the torch goes up to 3.7 cm into his forearm ([look](docs/design/look.md)). An arm held out would clear it.
 - [new] **More light sources.** Lanterns, more kinds of torches, magical light orbs and others.
 
 ## Later: combat
