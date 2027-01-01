@@ -55,6 +55,8 @@ Since version 9, [step 6](../milestones/m7.md), a find may be [held](../design/c
 
 Version 11, [step 9](../milestones/m7.md#4f-step-9-the-warriors-axe-l): a third row of one axe, and a third mark `find` in each side template, so that a room with a potion and an elixir has one free. No layout, group, potion, elixir, drop or treasure moved.
 
+[Step 10 of M8](../milestones/m8.md): a fourth row of 1 or 2 [flasks of oil](../design/combat.md#oil), and a fourth mark `find` in each side template. No layout, group, potion, elixir, axe, drop or treasure moved. Only the kind and the templates changed, which the generator takes as input, so its version stays.
+
 ## Dressing
 
 Version 12. A template states candidates, `dressing`: glows, which are lights without a shadow such as fungus and runes, shafts of daylight and cobwebs. The kind states how many rooms get a glow and a shaft, and what share of the cobwebs hangs. `dress.ts` draws them after the layout, each of the three from a stream of chance of its own, so no layout, group, find or drop moved.

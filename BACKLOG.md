@@ -15,7 +15,7 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire steps 10 to 12:** what a player sees of the oil and where he finds it, goblins with torches, and the close with its release candidate.
+- [new] **Fire steps 11 and 12:** goblins with torches, and the close with its release candidate.
 - [new] **A flask that breaks on a body.** Oil thrown at an enemy stops at him, and he is oiled.
 - [new] **A marking for where a flask lands,** shown while it is aimed.
 - [new] **Webs that catch from a fire,** as the fire of oil under one.
