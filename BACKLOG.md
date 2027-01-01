@@ -15,7 +15,7 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire steps 7 to 12,** from burning arrows to the release candidate.
+- [new] **Fire steps 9 to 12:** wooden doors that burn, oil and a blow that scatters, goblins with torches, and the close with its release candidate.
 - [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
 
 ## Combat (0.1)
@@ -82,10 +82,9 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 ## Later: fire and light
 
 - [new] **Setting things on fire,** what is left of it: enemies who set something or somebody alight.
-- [new] **Immolating arrows.** Special ammunition that sets its target on fire.
+- [new] **A bundle of fire arrows as a find.** Arrows that burn without a fire to light them at (M8, decision 2).
 - [new] **Fire that spreads by creatures.** Fire moves to and from creatures that burn. Between things it spreads already ([light](docs/design/light.md#things-that-burn)).
 - [new] **A fire with no light is unknown to brains until felt.** A fourth fire only glows, and a brain knows a fire [by its light](docs/design/senses.md#fires).
-- [new] **Before a fire a brain tries only the short way round** ([ai](docs/design/ai.md#ways-round-walls)). Where that side is shut it stands, though the long side is open.
 - [new] **A more dramatic fade of light.** A brighter pool near the flame and deeper gloom further out. It must change in the rules and in the picture together.
 - [new] **More light sources.** Lanterns, more kinds of torches, magical light orbs and others.
 

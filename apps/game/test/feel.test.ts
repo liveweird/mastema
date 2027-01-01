@@ -182,6 +182,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     burned: { kind: 'burned', ...who, door: 0, noise: 2 },
     bared: { kind: 'bared', ...who, web: 0, burned: false, noise: 6 },
     ignited: { kind: 'ignited', ...who, thing: 0, noise: 4 },
+    putOut: { kind: 'putOut', ...who, thing: 0, noise: 4 },
     left: { kind: 'left', ...who },
     drank: { kind: 'drank', ...who, item: 'healing-potion', health: 40 },
     wielded: { kind: 'wielded', ...who, item: 'axe', inHand: true },
@@ -1328,6 +1329,22 @@ describe('what is heard of a torch and a fire', () => {
     expect(hears(sound, event(kind, 7.1, 7))).toBe(false);
   });
 
+  it('is the quenching of a thing that is put out, as far as the event says', () => {
+    const { warrior, hears } = there();
+    const putOut = (far: number, noise: number, character = GOBLIN): SimEvent => ({
+      kind: 'putOut',
+      character,
+      thing: 0,
+      noise,
+      at: { x: warrior.x + far, y: 0, z: warrior.z },
+    });
+
+    expect(hears('quench', putOut(6.9, 7))).toBe(true);
+    expect(hears('quench', putOut(7.1, 7))).toBe(false);
+    expect(hears('quench', putOut(0.1, 0))).toBe(false);
+    expect(hears('quench', putOut(0, 0, WARRIOR))).toBe(true);
+  });
+
   it('is nothing of a flame that another puts out without a sound, however near', () => {
     const { event, hears } = there();
 
@@ -1401,6 +1418,15 @@ describe('what is heard of a torch and a fire', () => {
     pretend([given('burning')]);
 
     expect(names()).toEqual(['scorch', 'alight']);
+  });
+
+  it('is the kindling of the arrow that he lights', () => {
+    const { duel, pretend, names } = rig('practice');
+    const { afflicted } = eventsOf(duel.sim);
+
+    pretend([{ ...afflicted, character: WARRIOR, effect: 'lit-arrow' } as SimEvent]);
+
+    expect(names()).toEqual(['kindle']);
   });
 });
 

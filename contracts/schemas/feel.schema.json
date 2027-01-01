@@ -500,6 +500,7 @@
         "rallied",
         "kindled",
         "quenched",
+        "putOut",
         "dropped",
         "fell",
         "landed",
@@ -722,6 +723,14 @@
         },
         "quenched": {
           "description": "When a light is put out.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "putOut": {
+          "description": "When a thing that burns has been put out.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

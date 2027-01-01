@@ -212,6 +212,11 @@
       "trauma": 0,
       "flash": 0
     },
+    "putOut": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
     "dropped": {
       "pause": 0,
       "trauma": 0,

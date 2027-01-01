@@ -90,6 +90,7 @@ const TAKES_HOLD: Readonly<Record<string, SoundName>> = {
   'hold-ground': 'holdGround',
   venom: 'venom',
   blinded: 'grit',
+  'lit-arrow': 'kindle',
   // What a fire gives.
   scorched: 'scorch',
   burning: 'alight',
@@ -186,6 +187,8 @@ export const SOUND_OF: {
   rallied: () => null,
   kindled: () => 'kindle',
   quenched: () => 'quench',
+  // A thing that a skill puts out hisses as a light does.
+  putOut: () => 'quench',
   // The dodge or the leap that carried it over is heard already.
   fell: () => null,
   // A thud, or for a shallow one no more than a footfall.
@@ -257,6 +260,7 @@ export function createFeel(options: FeelOptions): FightFeel {
     stage: 'whole',
     since: 0,
     fuel: 0,
+    burned: 0,
     light: -1,
     warmth: 0,
     from: null,
@@ -292,7 +296,7 @@ export function createFeel(options: FeelOptions): FightFeel {
     if (tellsNoise(event) || event.kind === 'kindled' || event.kind === 'quenched') {
       return event.noise;
     }
-    if (event.kind === 'ignited') return event.noise;
+    if (event.kind === 'ignited' || event.kind === 'putOut') return event.noise;
     if (event.kind === 'left') return rules.exit;
     return sim.characters[event.character]?.noise ?? 0;
   };

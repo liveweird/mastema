@@ -34,6 +34,7 @@ import type { Options } from './options';
 import type { Game } from './page/game';
 import type { Loading } from './page/loading';
 import { addCamera, createApp } from './render/app';
+import { createArrowFire } from './render/arrow-fire';
 import { buildArrows } from './render/arrow-view';
 import { buildAll, placesOf, statesOf } from './render/built';
 import { plainSurfaces } from './render/calibration';
@@ -75,7 +76,7 @@ function createPlayer(
   room: Room,
   { width, height, shot, bench, bindings, zoom }: Options,
   restart: (kind: Restart) => void,
-  things: Pick<ThingAimOptions, 'running' | 'drawn' | 'rise' | 'shown'>,
+  things: Pick<ThingAimOptions, 'running' | 'drawn' | 'drawnThing' | 'rise' | 'shown'>,
   halted: () => boolean,
 ): Player | undefined {
   const id = playerOf(room);
@@ -183,6 +184,7 @@ export async function boot(
   ]);
   // Set once the room is built, and no tick runs before that.
   let lightDrawn: (light: number) => boolean = () => false;
+  let thingDrawn: (thing: number) => boolean = () => false;
   let rise: Rise = () => 0;
   // The keys can ask only once the duel is there.
   const player = createPlayer(
@@ -195,6 +197,7 @@ export async function boot(
     {
       running: () => duel.sim,
       drawn: (light) => lightDrawn(light),
+      drawnThing: (thing) => thingDrawn(thing),
       rise: (at, under) => rise(at, under),
       // The view is made below, before the first tick.
       shown: (character) => limited.live(character),
@@ -252,12 +255,22 @@ export async function boot(
   const { shadows } = atmosphere;
   const hands = new Hands();
   const bodyFires = new BodyFires(duel, hasFire(room));
+  // The arrows are made after the room, whose lights draw these flames.
+  let arrowShare: (place: number) => number = () => 1;
+  const arrowFire = createArrowFire(duel, {
+    player: player?.id,
+    fire: hasFire(room),
+    hand: (character) => hands.bare(character),
+    rise: (at, under) => rise(at, under),
+    share: (place) => arrowShare(place),
+  });
   told('room');
   const built = await buildRoom(app, room, duel, {
     shadows,
     isOn: switches.isOn,
     hands,
     bodyFires,
+    arrowFire,
     door: entry(FEEL, 'standard').door,
     web: entry(FEEL, 'standard').web,
     burnable: entry(FEEL, 'standard').burnable,
@@ -265,7 +278,7 @@ export async function boot(
     spares: options.fires,
   });
   const { followLights, warmLights, doors, webs, treasures, finds, mergeShadows } = built;
-  ({ lightDrawn, rise } = built);
+  ({ lightDrawn, thingDrawn, rise } = built);
   if (options.calibration) plainSurfaces(app.root);
   const { glow } = entry(FEEL, 'standard').view;
   told('figures');
@@ -288,6 +301,7 @@ export async function boot(
   const under = { graphicsDevice: gpu.device, root: marks };
   const followAttacks = buildMarkings(under, duel, limited, switches.isOn, player?.placing);
   const arrows = buildArrows(app, duel, player?.id, switches.isOn, rise);
+  arrowShare = arrows.share;
   // After the figures and the arrows, which it takes, and hears a restart after they do.
   const roomFade = createRoomFade({
     room: built,

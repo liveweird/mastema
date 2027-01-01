@@ -14,9 +14,10 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
+import { CLASSES } from '../src/classes';
 import { BURNABLES, CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { scripted, SHOTS } from '../src/debug/shots';
-import { createDuel, setupOf } from '../src/duel';
+import { createDuel, setupOf, withClass } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { createHudReader } from '../src/hud/state';
 import type { FlameView } from '../src/render/flame-view';
@@ -69,10 +70,12 @@ describe('the setup of a room with things that burn', () => {
       kind: entry(BURNABLES, 'barrel'),
       position: ROOM.burnables[LONE]?.position,
       height: 1,
+      radius: 0.35,
     });
     expect(setup.burnables?.[ROW[0]]).toMatchObject({
       kind: entry(BURNABLES, 'crate'),
       height: 0.7,
+      radius: 0.35,
     });
     expect(setup.rules.combat.fire).toBeDefined();
   });
@@ -235,50 +238,58 @@ describe('a light that goes on from one thing to another', () => {
   });
 });
 
+const numbers = entry(FEEL, 'standard').burnable;
+
+/** The view of the things that burn of a duel in the room, with what it has its meshes be. */
+function viewOf(duel: ReturnType<typeof run>['duel'], spreads: () => boolean = () => true) {
+  const meshes = ROOM.burnables.map(() => ({ setParameter: vi.fn() }));
+  const pieces = burnablePiecesOf(ROOM, BURNABLES).map(
+    (standing, i) =>
+      ({
+        standing,
+        setOpacity: vi.fn(),
+        parts: [{ mesh: meshes[i], surface: { whole: { diffuse: new pc.Color(1, 1, 1) } } }],
+      }) as unknown as DrawnPiece,
+  );
+  const view = createBurnableView(duel, ROOM, boxes, pieces, numbers, burnableOf, spreads);
+  /** Draws a frame, and says how many tongues and embers it had. */
+  const frame = (part = 1) => {
+    const tongues = vi.fn();
+    const embers = vi.fn();
+    view.add(
+      { add: tongues } as unknown as FlameView,
+      { add: embers } as unknown as SpeckView,
+      duel.sim.tick,
+      part,
+    );
+    return { tongues: tongues.mock.calls.length, embers: embers.mock.calls.length };
+  };
+  /** A number of its material that the mesh of a thing was last drawn with. */
+  const last = (thing: number, name: string): Float32Array => {
+    const calls = meshes[thing]?.setParameter.mock.calls ?? [];
+    const value = calls.findLast(([which]) => which === name)?.[1] as Float32Array | undefined;
+    return value ?? expect.fail();
+  };
+  const red = (thing: number): number => last(thing, 'material_diffuse')[0] ?? expect.fail();
+  /** The patch that chars: where on its boxes it begins, and how far over it has spread. */
+  const patch = (thing: number) => {
+    const [x = 0, y = 0, z = 0, reach = 0] = last(thing, 'charAt');
+    return { x, y, z, reach };
+  };
+  /** The red that the patch gives off. */
+  const gives = (thing: number): number => last(thing, 'charGlow')[0] ?? expect.fail();
+  const of = (thing: number) => view.shown()[thing] ?? expect.fail();
+  return { view, pieces, meshes, numbers, frame, last, red, patch, gives, of };
+}
+
+/** A shot of the room as it is played, with its view. */
+function drawn(taken = shot, spreads: () => boolean = () => true) {
+  const made = run(taken);
+  return { ...made, ...viewOf(made.duel, spreads) };
+}
+
 describe('the things that burn as they are drawn', () => {
   const numbers = entry(FEEL, 'standard').burnable;
-
-  function drawn(taken = shot, spreads: () => boolean = () => true) {
-    const made = run(taken);
-    const meshes = ROOM.burnables.map(() => ({ setParameter: vi.fn() }));
-    const pieces = burnablePiecesOf(ROOM, BURNABLES).map(
-      (standing, i) =>
-        ({
-          standing,
-          setOpacity: vi.fn(),
-          parts: [{ mesh: meshes[i], surface: { whole: { diffuse: new pc.Color(1, 1, 1) } } }],
-        }) as unknown as DrawnPiece,
-    );
-    const view = createBurnableView(made.duel, ROOM, boxes, pieces, numbers, burnableOf, spreads);
-    /** Draws a frame, and says how many tongues and embers it had. */
-    const frame = (part = 1) => {
-      const tongues = vi.fn();
-      const embers = vi.fn();
-      view.add(
-        { add: tongues } as unknown as FlameView,
-        { add: embers } as unknown as SpeckView,
-        made.duel.sim.tick,
-        part,
-      );
-      return { tongues: tongues.mock.calls.length, embers: embers.mock.calls.length };
-    };
-    /** A number of its material that the mesh of a thing was last drawn with. */
-    const last = (thing: number, name: string): Float32Array => {
-      const calls = meshes[thing]?.setParameter.mock.calls ?? [];
-      const value = calls.findLast(([which]) => which === name)?.[1] as Float32Array | undefined;
-      return value ?? expect.fail();
-    };
-    const red = (thing: number): number => last(thing, 'material_diffuse')[0] ?? expect.fail();
-    /** The patch that chars: where on its boxes it begins, and how far over it has spread. */
-    const patch = (thing: number) => {
-      const [x = 0, y = 0, z = 0, reach = 0] = last(thing, 'charAt');
-      return { x, y, z, reach };
-    };
-    /** The red that the patch gives off. */
-    const gives = (thing: number): number => last(thing, 'charGlow')[0] ?? expect.fail();
-    const of = (thing: number) => view.shown()[thing] ?? expect.fail();
-    return { ...made, view, pieces, meshes, frame, last, red, patch, gives, of };
-  }
 
   it('are whole at first: as their models, with no flame and no ember', () => {
     const { frame, red, view, meshes } = drawn();
@@ -510,6 +521,112 @@ describe('the Warrior before a barrel', () => {
 
     for (const part of [0, 0.5, 1]) {
       expect(duel.lightBetween(light, part, { x: 0, y: 0, z: 0 })).toEqual(flame);
+    }
+  });
+});
+
+describe('a thing that is put out, as it is drawn', () => {
+  const ROGUE = 0;
+  /** The room with the Rogue a metre before the barrel that stands alone, his torch lit. */
+  function byTheBarrel() {
+    const theirs = withClass(ROOM, entry(CLASSES, 'rogue'));
+    const spawn = theirs.spawns[ROGUE] ?? expect.fail();
+    const at = ROOM.burnables[LONE]?.position ?? expect.fail();
+    const room: Room = {
+      ...theirs,
+      lights: theirs.lights.map((light, i) => (i === 0 ? { ...light, lit: true } : light)),
+      spawns: [
+        { ...spawn, position: { ...at, x: at.x + 1.05 }, facing: 180 },
+        ...theirs.spawns.slice(1),
+      ],
+    };
+    const duel = createDuel({ room, seed: 1, world: world() });
+    const thing = () => burnableOf(duel.sim, LONE) ?? expect.fail();
+    const ticks = (count: number): void => {
+      for (let tick = 0; tick < count; tick++) duel.tick();
+    };
+    const until = (stage: FireStage): void => {
+      for (let tick = 0; thing().stage !== stage; tick++) {
+        if (tick > 200) throw new Error(`It is not ${stage}`);
+        duel.tick();
+      }
+    };
+    /** He sets it alight by hand, and it burns for so many ticks. */
+    const burn = (count: number): void => {
+      duel.play([{ kind: 'interact', character: ROGUE }]);
+      until('burning');
+      ticks(count);
+    };
+    const snuff = (): void => {
+      const { x, z } = at;
+      duel.play([
+        { kind: 'aim', character: ROGUE, x, z },
+        { kind: 'use', character: ROGUE, skill: 'snuff' },
+      ]);
+      until('whole');
+    };
+    return { duel, thing, ticks, burn, snuff };
+  }
+
+  const CHARS = secondsToTicks(entry(FEEL, 'standard').burnable.chars);
+
+  /** Lit, burnt for a second and put out. */
+  function snuffed() {
+    const made = byTheBarrel();
+    made.burn(60);
+    made.snuff();
+    return { ...viewOf(made.duel), made };
+  }
+
+  it('stands charred as far as it had burnt, with no flame and no ember', () => {
+    const { made, frame, red, of, patch } = snuffed();
+    const { burned } = made.thing();
+    expect(burned).toBeGreaterThan(60);
+
+    const drawnNow = frame();
+
+    expect(drawnNow).toEqual({ tongues: 0, embers: 0 });
+    expect(of(LONE)).toEqual({ stage: 'whole', charred: burned / CHARS, glow: 0, flames: 0 });
+    expect(red(LONE)).toBeLessThan(1);
+    expect(red(LONE)).toBeGreaterThan(entry(FEEL, 'standard').burnable.charred[0]);
+    expect(patch(LONE).reach).toBe(0);
+    made.ticks(120);
+    frame();
+    expect(of(LONE).charred).toBe(burned / CHARS);
+  });
+
+  it('chars on from there when it catches again', () => {
+    const { made, frame, of } = snuffed();
+    const before = made.thing().burned / CHARS;
+    made.ticks(30);
+
+    made.burn(0);
+    frame();
+    expect(of(LONE).charred).toBe(before);
+    made.ticks(30);
+    const { tongues } = frame();
+
+    expect(of(LONE).charred).toBeCloseTo(before + 30 / CHARS);
+    expect(tongues).toBeGreaterThan(0);
+  });
+
+  it('is drawn the same by one that did not watch it burn, as of a run taken up', () => {
+    const watched = snuffed();
+    watched.frame();
+    const meshes = ROOM.burnables.map(() => ({ setParameter: vi.fn() }));
+    const pieces = watched.pieces.map((piece, i) => ({
+      ...piece,
+      parts: [{ ...piece.parts[0], mesh: meshes[i] }],
+    })) as unknown as DrawnPiece[];
+    const fresh = createBurnableView(watched.made.duel, ROOM, boxes, pieces, watched.numbers);
+
+    fresh.add(null, null, watched.made.duel.sim.tick, 1);
+
+    for (const name of ['material_diffuse', 'charAt', 'charWood', 'charGlow']) {
+      const drawnFresh = meshes[LONE]?.setParameter.mock.calls.findLast(
+        ([which]) => which === name,
+      );
+      expect(drawnFresh?.[1], name).toEqual(watched.last(LONE, name));
     }
   });
 });

@@ -145,6 +145,16 @@ describe('how to play', () => {
     );
   });
 
+  it('says that the Hunter lights an arrow at a fire, and what it then does', () => {
+    const { keys, rules } = howToOf(KEYS, 'hunter');
+    const hand = keys.find((each) => each.codes.includes('KeyF'));
+
+    expect(hand?.does).toMatch(/light an arrow at a fire \(the Hunter\)/);
+    expect(rules.join(' ')).toMatch(
+      /The Hunter lights an arrow at any fire\. For 10 s his next shot burns/,
+    );
+  });
+
   it('names the class and tells a newcomer no more than six things', () => {
     const { playerClass, rules } = howToOf(KEYS, 'rogue');
 

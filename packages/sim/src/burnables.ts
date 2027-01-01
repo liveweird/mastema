@@ -1,7 +1,9 @@
 // Things that burn (docs/design/light.md#things-that-burn): each stands whole until it is set alight,
 // by a hand (`combat/hand.ts`), by a torch that lands or by the heat of a fire (`heat.ts`), burns for
-// as long as its kind says and then stands there burnt. It is as solid burnt as whole, by the boxes of
-// its piece. Only this file changes a stage or a fuel; whose light is whose is `fire-lights.ts`.
+// as long in all as its kind says and then stands there burnt. A skill that quenches
+// (`combat/quench.ts`) has it whole again with the fuel that is left. It is as solid burnt as whole,
+// by the boxes of its piece. Only this file changes a stage or a fuel; whose light is whose is
+// `fire-lights.ts`.
 import type { Burnable, LightSource } from '@mastema/contracts';
 
 import { copyOf } from './characters';
@@ -19,6 +21,8 @@ export interface BurnablePlacement {
   readonly position: Point;
   /** How far its top is over its foot, in metres: that of its piece. */
   readonly height: number;
+  /** Half as wide as its piece is, in metres, from the middle of its foot. */
+  readonly radius: number;
 }
 
 export type Stage = 'whole' | 'burning' | 'burnt';
@@ -39,9 +43,9 @@ export interface Burnables {
   readonly warmers: readonly (readonly Warmer[])[];
   /** By thing. Plain data, for the hash, as are all that follow but `kindlers`. */
   readonly stage: Stage[];
-  /** The tick of its last change; 0 while it is whole. */
+  /** The tick of its last change; 0 while it has had none. */
   readonly since: number[];
-  /** The ticks that it still burns. */
+  /** The ticks that it still burns, or would if it were set alight. It only falls. */
   readonly fuel: number[];
   /** The place of its light among those of the run, or -1 while it has none. */
   readonly light: number[];
@@ -143,7 +147,7 @@ export function createBurnables(
     warmers: fire ? warmersOf(flames, lights, fire, world) : places.map(() => []),
     stage: places.map(() => 'whole'),
     since: places.map(() => 0),
-    fuel: places.map(() => 0),
+    fuel: places.map(({ kind }) => secondsToTicks(kind.lasts)),
     light: places.map(() => -1),
     by: places.map(() => -1),
     warmth: places.map(() => 0),
@@ -160,8 +164,25 @@ export function ignite(sim: RunningSim, thing: number, by: number): void {
   }
   burnables.stage[thing] = 'burning';
   burnables.since[thing] = tick;
-  burnables.fuel[thing] = secondsToTicks(found.kind.lasts);
   burnables.by[thing] = by;
+}
+
+/**
+ * Puts out a thing that burns: it stands whole from this tick, with none of its heat, and with the
+ * fuel that is left. The tick on which it caught took none, so one that has burnt since pays for it
+ * now, or it would burn a tick longer each time. With nothing left it is burnt. Its light is let go
+ * of, as by `stepBurnables`. One that does not burn stays as it is.
+ */
+export function putOut(sim: RunningSim, thing: number): void {
+  const { burnables, tick } = sim;
+  if (burnables?.stage[thing] !== 'burning') return;
+  const { stage, since, fuel, light, by, warmth } = burnables;
+  if (since[thing] !== tick) fuel[thing] = (fuel[thing] ?? 0) - 1;
+  stage[thing] = (fuel[thing] ?? 0) > 0 ? 'whole' : 'burnt';
+  since[thing] = tick;
+  light[thing] = -1;
+  by[thing] = -1;
+  warmth[thing] = 0;
 }
 
 /**
@@ -189,10 +210,12 @@ export interface BurnableState {
   /** Where its flame is. */
   flame: Point;
   stage: Stage;
-  /** The tick of its last change; 0 while it is whole. */
+  /** The tick of its last change; 0 while it has had none. */
   since: number;
-  /** The ticks that it still burns. */
+  /** The ticks that it still burns, or would if it were set alight. */
   fuel: number;
+  /** The ticks that it has burnt in all, by which it is charred. */
+  burned: number;
   /** The place of its light among those of the run, which others may share, or -1 without one. */
   light: number;
   /**
@@ -208,12 +231,20 @@ export interface BurnableState {
   from: Point | null;
 }
 
-/** The tick on which a thing caught, or `Infinity` for a whole one. */
-function caughtOn({ stage, since, places }: Burnables, place: number): number {
-  const at = since[place] ?? 0;
-  if (stage[place] === 'burning') return at;
-  // A burnt one has burnt for the whole of its time.
-  return stage[place] === 'burnt' ? at - secondsToTicks(places[place]?.kind.lasts ?? 0) : Infinity;
+/** The ticks that a thing has burnt in all. */
+const burnedOf = ({ places, fuel }: Burnables, place: number): number =>
+  secondsToTicks(places[place]?.kind.lasts ?? 0) - (fuel[place] ?? 0);
+
+/**
+ * The tick on which a thing caught, or `Infinity` for one that has never burnt. Of one that is burnt
+ * or was put out it is reckoned from the ticks that it has burnt in all. So after it has been lit
+ * again, the side from which its neighbour chars may be that of another flame.
+ */
+function caughtOn(burnables: Burnables, place: number): number {
+  const at = burnables.since[place] ?? 0;
+  if (burnables.stage[place] === 'burning') return at;
+  const burned = burnedOf(burnables, place);
+  return burned > 0 ? at - burned : Infinity;
 }
 
 /**
@@ -257,7 +288,7 @@ function flameOver(sim: RunningSim, burnables: Burnables, thing: number): Point 
     const caught = caughtOn(burnables, place);
     // Of two that caught together the nearer, which is listed first.
     if (caught >= before || caught >= first) continue;
-    if (stage[place] === 'burnt' && (since[place] ?? 0) <= from) continue;
+    if (stage[place] !== 'burning' && (since[place] ?? 0) <= from) continue;
     found = flames[place] ?? null;
     first = caught;
   }
@@ -274,6 +305,7 @@ export function burnableOf(
     stage: 'whole',
     since: 0,
     fuel: 0,
+    burned: 0,
     light: -1,
     warmth: 0,
     from: null,
@@ -288,6 +320,7 @@ export function burnableOf(
   out.stage = stage;
   out.since = burnables.since[thing] ?? 0;
   out.fuel = burnables.fuel[thing] ?? 0;
+  out.burned = burnedOf(burnables, thing);
   out.light = burnables.light[thing] ?? -1;
   const warms = burnables.places[thing]?.kind.warms ?? 0;
   const warmth = stage === 'burnt' ? 0 : (burnables.warmth[thing] ?? 0);

@@ -1,6 +1,6 @@
 // What the tests of things that burn share: a barrel and a crate, the rules of their fire and the
 // runs that are made of them.
-import type { Burnable, RoomDoorway } from '@mastema/contracts';
+import type { Burnable, RoomDoorway, Skill } from '@mastema/contracts';
 
 import {
   type BurnablePlacement,
@@ -21,7 +21,7 @@ import type { Box } from '../../src/world-query';
 import { effect } from '../effects/fixtures';
 import { source } from '../fixtures';
 import { slab } from '../walks';
-import { GOBLIN, ofKind, placed, type Placed, RULES } from './fixtures';
+import { CLEAVE, GOBLIN, ofKind, placed, type Placed, RULES } from './fixtures';
 
 /** The ticks of setting one alight, by the kind below. */
 export const KINDLE = 60;
@@ -33,6 +33,8 @@ export const CAUGHT = KINDLE + 1;
 export const BURNT = CAUGHT + LASTS;
 /** How high the thing is, and its flame over its foot. */
 export const HEIGHT = 1;
+/** Half as wide as it is. */
+export const RADIUS = 0.35;
 export const FLAME = 1.6;
 /** The ticks of heat after which one catches. */
 export const WARMS = 60;
@@ -86,11 +88,18 @@ export const SCORCHING: SimRules = {
       most: 2,
       swells: 0.7,
       glides: 3,
+      arrow: {
+        kindle: { seconds: 0.6, noise: 2 },
+        effect: 'lit-arrow',
+        burns: 5,
+        near: 0.5,
+      },
     },
   },
   effects: {
     scorched: effect('scorched', { harm: { health: 5, every: 0.5 }, lasts: 0.5 }),
     burning: effect('burning', { harm: { health: 3, every: 1 }, lasts: 4, rolledOut: true }),
+    'lit-arrow': effect('lit-arrow', { lasts: 10 }),
   },
   bodyFire: BODY_FIRE,
 };
@@ -119,12 +128,32 @@ export const barrel = (
   source: FIRE,
   position: { x, y, z },
   height: HEIGHT,
+  radius: RADIUS,
 });
+
+/** The Rogue's skill that quenches, by the numbers of content/. */
+export const SNUFF: Skill = {
+  ...CLEAVE,
+  id: 'snuff',
+  name: 'Snuff',
+  aim: { kind: 'circle', radius: 0.6, range: 8 },
+  windup: 0.3,
+  active: 0.05,
+  recovery: 0.3,
+  energy: 10,
+  damage: 0,
+  guardCost: 0,
+  stagger: 0,
+  cooldown: 4,
+  walkShare: 0,
+  harm: 'none',
+  quenches: true,
+};
 
 /** The solid thing that stands where a placement is. */
 export const boxOf = ({ position: { x, y, z }, height }: BurnablePlacement): Box => ({
   centre: { x, y: y + height / 2, z },
-  size: { x: 0.7, y: height, z: 0.7 },
+  size: { x: 2 * RADIUS, y: height, z: 2 * RADIUS },
 });
 
 export const FLOOR = slab(-20, 20, -20, 20, 0);

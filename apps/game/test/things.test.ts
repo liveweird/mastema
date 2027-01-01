@@ -1,11 +1,11 @@
 // A cursor on a flame that the skill in hand could put out aims at the foot of it, so that the
 // circle lies under it. The camera looks down, so without this it would aim behind the flame.
 import type { Room, RoomBox } from '@mastema/contracts';
-import { attackOf, type Command, type Point, type Sim, step } from '@mastema/sim';
+import { attackOf, burnableOf, type Command, type Point, type Sim, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FEEL, SKILLS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, FEEL, PIECES, SKILLS } from '../src/content';
 import { createFight } from '../src/duel';
 import { createAim, type Spot, spotOf } from '../src/input/aim';
 import { createInput } from '../src/input/input';
@@ -14,6 +14,7 @@ import { createThingAim } from '../src/input/things';
 import { isPlaced } from '../src/render/markings/placing';
 import { CAMERA_FOV, cameraAround, SCREEN_RIGHT } from '../src/render/camera';
 import type { Rise } from '../src/scene/drawn-stone';
+import { boxesOf } from '../src/world/pieces';
 import { NO_RISE } from './rooms';
 
 type Light = Room['lights'][number];
@@ -49,6 +50,11 @@ interface Scene {
   readonly boxes?: RoomBox[];
   readonly drawn?: (light: number) => boolean;
   readonly rise?: Rise;
+  readonly burnables?: Room['burnables'];
+  readonly drawnThing?: (thing: number) => boolean;
+  /** In place of the Rogue, and with him. */
+  readonly who?: 'rogue' | 'hunter';
+  readonly others?: Room['spawns'];
 }
 
 /** The Rogue alone, the camera on him, and the keys and the mouse as the game wires them. */
@@ -58,6 +64,10 @@ function scene({
   boxes = [FLOOR],
   drawn = () => true,
   rise = NO_RISE,
+  burnables = [],
+  drawnThing = () => true,
+  who = 'rogue',
+  others = [],
 }: Scene) {
   const room: Room = {
     id: 'floor',
@@ -67,37 +77,40 @@ function scene({
     lights,
     spawns: [
       {
-        character: 'rogue',
+        character: who,
         control: 'player',
-        personality: 'average-rogue',
+        personality: who === 'rogue' ? 'average-rogue' : 'average-hunter',
         position: at,
         facing: 0,
       },
+      ...others,
     ],
     areas: [],
     doorways: [],
     exits: [],
     treasures: [],
     finds: [],
-    burnables: [],
+    burnables,
     webs: [],
   };
-  const sim: Sim = createFight(room, 1, new FakeWorld(boxes));
+  const sim: Sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
   const view = cameraAround(at);
+  const aimAtThing = createThingAim({
+    running: () => sim,
+    player: 0,
+    view,
+    aspect: ASPECT,
+    drawn,
+    drawnThing,
+    rise,
+    shown: () => true,
+  });
   const input = createInput({
     character: 0,
     bindings: KEYS,
-    skillAt: (place) => byKey(entry(CHARACTERS, 'rogue').skills)[place],
+    skillAt: (place) => byKey(entry(CHARACTERS, who).skills)[place],
     aimAt: createAim(ASPECT, view),
-    aimAtThing: createThingAim({
-      running: () => sim,
-      player: 0,
-      view,
-      aspect: ASPECT,
-      drawn,
-      rise,
-      shown: () => true,
-    }),
+    aimAtThing,
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
   });
   const tick = (also: readonly Command[] = []): Command[] => {
@@ -145,7 +158,7 @@ function scene({
     run(60);
   };
   const lit = (): boolean[] => sim.lights.map((one) => one.lit);
-  return { sim, input, tick, run, seen, point, floorAt, aimHolding, snuff, lit };
+  return { sim, input, tick, run, seen, point, floorAt, aimAtThing, aimHolding, snuff, lit };
 }
 
 const footOf = ({ position: { x, z } }: Light) => ({ x, z });
@@ -374,5 +387,148 @@ describe('Snuff with the cursor on a flame', () => {
     expect(next).toContainEqual({ kind: 'aim', character: 0, ...floor });
     run(60);
     expect(lit()).toEqual([false]);
+  });
+});
+
+/** A barrel where the brazier stood, 5 m off. */
+const BARREL: Room['burnables'][number] = {
+  kind: 'barrel',
+  position: { x: BRAZIER.position.x, y: 0, z: BRAZIER.position.z },
+  turn: 0,
+};
+/** Where the Rogue stands to set it alight by hand: 1 m from it. */
+const BESIDE = { x: BARREL.position.x + 1, y: 0, z: BARREL.position.z };
+
+describe('a cursor on a burning thing, while he places Snuff', () => {
+  const footOfBarrel = { x: BARREL.position.x, z: BARREL.position.z };
+
+  /** The Rogue beside the barrel, with his torch, and the barrel as he is told to leave it. */
+  function beside(options: Partial<Scene> = {}, lasted = 61) {
+    const made = scene({ lights: [IN_HAND], burnables: [BARREL], at: BESIDE, ...options });
+    const thing = () => burnableOf(made.sim, 0) ?? expect.fail();
+    if (lasted > 0) {
+      made.tick([{ kind: 'interact', character: 0 }]);
+      made.run(lasted);
+    }
+    /** The cursor on its flame. */
+    const point = () => made.point(thing().flame);
+    return { ...made, thing, on: point };
+  }
+
+  it('aims at the thing, well in front of the floor behind its flame', () => {
+    const { thing, on, floorAt, aimHolding } = beside();
+    expect(thing().stage).toBe('burning');
+    const behind = floorAt(on());
+
+    expect(aimHolding()).toEqual(footOfBarrel);
+    const off = Math.hypot(behind.x - footOfBarrel.x, behind.z - footOfBarrel.z);
+    expect(off).toBeGreaterThan(0.6);
+  });
+
+  it.each([
+    ['one that is whole', {}, 0, 'whole'],
+    ['one that is burnt', {}, 800, 'burnt'],
+    ['one that the cut has taken', { drawnThing: () => false }, 61, 'burning'],
+  ])('aims at the floor for %s', (_, options, lasted, stage) => {
+    const { thing, on, floorAt, aimHolding } = beside(options, lasted);
+    expect(thing().stage).toBe(stage);
+    const spot = on();
+
+    expect(aimHolding()).toEqual(floorAt(spot));
+  });
+
+  it('puts it out, with the key let go', () => {
+    const { thing, on, snuff } = beside();
+    on();
+
+    snuff();
+
+    expect(thing().stage).toBe('whole');
+    expect(thing().burned).toBeGreaterThan(0);
+  });
+});
+
+describe('a cursor on a thing that burns, with a bow in his hand', () => {
+  /** A brazier in reach of his hand. */
+  const AT_HAND = light(0.9, 0);
+  const BARREL = { x: -3, y: 0, z: -4 };
+  /** Half way up the barrel. */
+  const ON_IT = { ...BARREL, y: 0.5 };
+  const SHOT = 'quick-shot';
+
+  function hunter(options: Partial<Scene> = {}) {
+    const made = scene({
+      lights: [AT_HAND],
+      who: 'hunter',
+      burnables: [{ kind: 'barrel', position: BARREL, turn: 0 }],
+      ...options,
+    });
+    /** His arrow is lit at the brazier. */
+    const lightArrow = (): void => {
+      made.tick([
+        { kind: 'aim', character: 0, x: AT_HAND.position.x, z: AT_HAND.position.z },
+        { kind: 'interact', character: 0 },
+      ]);
+      for (let i = 0; i < 60; i++) made.tick();
+    };
+    /** Where the shot aims with the cursor on this point, or `null` for where the floor is. */
+    const aimedAt = (on: Point): { x: number; z: number } | null => {
+      const out = { x: 0, z: 0 };
+      return made.aimAtThing(SHOT, made.seen(on), ORIGIN, out) ? out : null;
+    };
+    return { ...made, lightArrow, aimedAt };
+  }
+
+  it('aims a lit shot at it, and one that is not lit at the floor', () => {
+    const { lightArrow, aimedAt } = hunter();
+    expect(aimedAt(ON_IT)).toBeNull();
+
+    lightArrow();
+
+    expect(aimedAt(ON_IT)).toEqual({ x: BARREL.x, z: BARREL.z });
+    expect(aimedAt({ x: 3, y: 0, z: -4 })).toBeNull();
+  });
+
+  it('takes none that is not drawn', () => {
+    const { lightArrow, aimedAt } = hunter({ drawnThing: () => false });
+
+    lightArrow();
+
+    expect(aimedAt(ON_IT)).toBeNull();
+  });
+
+  it('takes none that already burns', () => {
+    const { sim, tick, lightArrow, aimedAt } = hunter();
+    lightArrow();
+    tick([
+      { kind: 'aim', character: 0, x: BARREL.x, z: BARREL.z },
+      { kind: 'use', character: 0, skill: SHOT },
+    ]);
+    for (let i = 0; i < 120; i++) tick();
+    expect(burnableOf(sim, 0)?.stage).toBe('burning');
+
+    lightArrow();
+
+    expect(aimedAt(ON_IT)).toBeNull();
+  });
+
+  it('takes an enemy in its place where the cursor is nearer to him', () => {
+    const goblin = { x: -2, y: 0, z: -4 };
+    const { lightArrow, aimedAt } = hunter({
+      others: [
+        {
+          character: 'goblin-skirmisher',
+          control: 'player',
+          personality: 'goblin-skirmisher',
+          position: goblin,
+          facing: 0,
+        },
+      ],
+    });
+
+    lightArrow();
+
+    expect(aimedAt({ ...goblin, y: 0.8 })).toEqual({ x: goblin.x, z: goblin.z });
+    expect(aimedAt(ON_IT)).toEqual({ x: BARREL.x, z: BARREL.z });
   });
 });

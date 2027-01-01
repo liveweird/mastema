@@ -255,6 +255,9 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'relight':
     case 'relightAt':
       return 'Light your torch';
+    case 'lightArrow':
+    case 'lightArrowAt':
+      return 'Light an arrow';
     case 'open':
       return of === 'web' ? CUT_WEB : 'Open the door';
     case 'strip':
@@ -580,6 +583,7 @@ export function createHudReader(
     stage: 'whole',
     since: 0,
     fuel: 0,
+    burned: 0,
     light: -1,
     warmth: 0,
     from: null,

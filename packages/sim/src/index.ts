@@ -16,6 +16,7 @@ export {
   attackOf,
   type AttackPhase,
   canQuench,
+  canQuenchThing,
   cooldownOf,
   describeCombat,
   type Dodge,
@@ -83,6 +84,7 @@ export { FLOOR_WIDTH, groundAt } from './floor';
 export { type Footing, footingAt, landingAt } from './footing';
 export { createPaths } from './paths';
 export { type Arrow, arrowsIn, arrowsOf } from './projectiles';
+export { arrowFlame, hasLitArrow } from './projectiles/alight';
 export { type AskedShot, foreseeShot, type ForeseenShot } from './projectiles/foresee';
 export { secondsToTicks, TICKS_PER_SECOND } from './time';
 export { createGround } from './ground';

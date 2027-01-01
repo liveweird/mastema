@@ -59,7 +59,7 @@ export interface Room {
    */
   finds: RoomFind[];
   /**
-   * The things that burn: each stands there, solid, until a hand sets it alight, and burns once. A room with none has none.
+   * The things that burn: each stands there, solid, until it is set alight, and burns for as long in all as its kind says. A room with none has none.
    *
    * @maxItems 64
    */

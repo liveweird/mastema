@@ -22,7 +22,7 @@ import type { PlayerClass } from './classes';
 import { CONTENT, entry, PIECES, ROOMS, type Table } from './content';
 import { DEFAULT_LEVEL, type LevelName } from './level';
 import { isEnemy, onLevel } from './level-factors';
-import { boxesOf, boxesOfPiece } from './world/pieces';
+import { boxesOf, sizeOfPiece } from './world/pieces';
 
 /** The tables of content that a fight is made of. */
 export type FightContent = Pick<
@@ -56,17 +56,15 @@ function lightsOf({ lights }: Room, content: FightContent): LightPlacement[] {
   }));
 }
 
-/** The things that burn in the room, as a run takes them: each with its kind, its light and how high it is. */
+/** The things that burn in the room, as a run takes them: each with its kind, light and size. */
 function burnablesOf({ burnables }: Room, content: FightContent): BurnablePlacement[] {
   return burnables.map(({ kind, position }) => {
     const found = entry(content.burnables, kind);
-    const stands = { piece: found.piece, position: { x: 0, y: 0, z: 0 }, turn: 0 } as const;
-    const tops = boxesOfPiece(stands, PIECES).map(({ centre, size }) => centre.y + size.y / 2);
     return {
       kind: found,
       source: entry(content['light-sources'], found.light.source),
       position,
-      height: Math.max(...tops),
+      ...sizeOfPiece(found.piece, PIECES),
     };
   });
 }

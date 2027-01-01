@@ -1,10 +1,11 @@
 // The Rogue with the numbers of content/ (docs/milestones/m5.md, 2.1): he kills one who has not
-// noticed him and nobody hears it, sand breaks a blow and breaks contact, and his bot knows which
-// of his skills is which. It is here, and not under packages/sim, because a package may not read
+// noticed him and nobody hears it, sand breaks a blow and breaks contact, Snuff puts a fire out, and
+// his bot knows which of his skills is which. It is here, and not under packages/sim, because a package may not read
 // content/.
 import type { Room, Spawn } from '@mastema/contracts';
 import {
   actionOf,
+  burnableOf,
   type Command,
   describeCombat,
   describeSenses,
@@ -329,5 +330,85 @@ describe('the bot of the Rogue', () => {
     expect(moveFor(view, mind, 'attack')?.id).toBe('stab');
     expect(moveFor(view, mind, 'heavyAttack')?.id).toBe('backstab');
     expect(moveFor(view, mind, 'interrupt')?.id).toBe('throw-sand');
+  });
+});
+
+// Step 8 of docs/milestones/m8.md, in the room of fire: a Warrior with a lit torch sets a thing
+// alight a metre before him, and the Rogue, 8 m from it, puts it out.
+describe('Snuff at a thing that burns', () => {
+  const KINDLER = 2;
+  const fire = entry(ROOMS, 'fire');
+  const torch = fire.lights[0] ?? expect.fail();
+  /** The lone barrel of the room and the first two crates of its row. */
+  const thing = (place: number) => fire.burnables[place] ?? expect.fail();
+  const [BARREL, CRATE, NEXT] = [thing(0), thing(4), thing(5)];
+
+  /** The Rogue and the goblin, with the things, and the Warrior who lights the first of them. */
+  function lit(burnables: Room['burnables'], goblin: Spawn, bearing = 8): Sim {
+    const { x, z } = burnables[0]?.position ?? expect.fail();
+    const made: Room = {
+      ...fire,
+      burnables,
+      lights: [{ ...torch, lit: true, carriedBy: KINDLER }, ...fire.lights.slice(1)],
+      spawns: [
+        at('rogue', x + bearing, z, 180),
+        goblin,
+        { ...at('warrior', x + 1, z, 180), personality: 'average-player' },
+      ],
+    };
+    const world = new FakeWorld(boxesOf(made, PIECES, BURNABLES));
+    const sim = createFight(made, 1, world);
+    // His hand takes 1 s, and then it is alight.
+    run(sim, 61, [{ kind: 'interact', character: KINDLER }]);
+    expect(burnableOf(sim, 0)?.stage).toBe('burning');
+    return sim;
+  }
+
+  const snuff = (sim: Sim): SimEvent[] => {
+    const { x, z } = burnableOf(sim, 0)?.flame ?? expect.fail();
+    return run(sim, 30, [
+      { kind: 'aim', character: ROGUE, x, z },
+      { kind: 'use', character: ROGUE, skill: 'snuff' },
+    ]);
+  };
+
+  it('puts out the barrel 8 m off, and the goblin that it set alight burns on', () => {
+    const { x, z } = BARREL.position;
+    // It stands in the flames, with its back to the Rogue.
+    const goblin = at('goblin-skirmisher', x - 0.8, z, 180);
+    const sim = lit([BARREL], goblin);
+    // The same without him doing anything.
+    const left = lit([BARREL], goblin);
+    for (const each of [sim, left]) run(each, 60);
+    const burns = () => effectsOf(sim, GOBLIN).map(({ effect }) => effect);
+    expect(burns()).toContain('burning');
+
+    const events = snuff(sim);
+    run(left, 30);
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: 'putOut', character: ROGUE, thing: 0, noise: 0 }),
+    );
+    expect(burnableOf(sim, 0)?.stage).toBe('whole');
+    expect(burns()).toContain('burning');
+    // It knows of him what the fire told it, and nothing of what he has done.
+    expect(knows(sim, GOBLIN, ROGUE)).toEqual(knows(left, GOBLIN, ROGUE));
+    expect(knows(sim, GOBLIN, ROGUE)).toMatchObject({ seen: false, heard: false });
+  });
+
+  it('stops the row at its first crate: the next one cools and does not catch', () => {
+    const sim = lit([CRATE, NEXT], at('goblin-skirmisher', 5, 4, 0));
+    run(sim, 60);
+    const warmth = () => burnableOf(sim, 1)?.warmth ?? expect.fail();
+
+    snuff(sim);
+    const warmed = warmth();
+    expect(warmed).toBeGreaterThan(0);
+    run(sim, 30);
+
+    expect([0, 1].map((thing) => burnableOf(sim, thing)?.stage)).toEqual(['whole', 'whole']);
+    expect(warmth()).toBeLessThan(warmed);
+    run(sim, 600);
+    expect(burnableOf(sim, 1)).toMatchObject({ stage: 'whole', warmth: 0, burned: 0 });
   });
 });

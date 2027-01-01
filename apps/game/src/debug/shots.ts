@@ -755,6 +755,22 @@ const setThree: Shot['script'] = [
   { at: LONE_AT, command: interact },
   ...leg(LONE_AT + SET, TO_VIEW),
 ];
+/** Where the torch on the wall of the room of fire hangs. */
+const AT_THE_WALL_TORCH: Command = { kind: 'aim', character: WARRIOR, x: 3, z: -5.5 };
+/** The Hunter lets his dark torch fall, and with a free hand lights an arrow at the one on the wall. */
+const lightAnArrow: Shot['script'] = [
+  { at: 5, command: { kind: 'drop', character: WARRIOR } },
+  { at: 70, command: AT_THE_WALL_TORCH },
+  { at: 70, command: interact },
+];
+/** By then it is lit. */
+const ARROW_LIT = 120;
+/** Out from under the torch, its flame at his hand, and towards the camera. */
+const AWAY_LIT = way(FIRE_START, [['walk', 1.4, -1.6]], [1.4, 4]);
+/** Across the hall, to where the crate that stands alone is beside him on the screen. */
+const TO_THE_CRATE = way(FIRE_START, [['walk', 2.2, 4.4]], [4.6, 4.5]);
+const ARROW_LOOSED = ARROW_LIT + TO_THE_CRATE.there + 15;
+
 /** And then his torch into the pile: three fires, for the two share a light. */
 const setThreeFires: Shot['script'] = [
   ...setThree,
@@ -788,6 +804,17 @@ const intoFlames: Shot['script'] = [
   ...throwAtPile,
   ...leg(PILE_LIT, INTO_FLAMES),
   ...leg(OUT_AT, OUT_OF_FLAMES),
+];
+
+/**
+ * The barrel of the pile catches by the heat of the crate that the torch sets alight, 3 s after it.
+ * The Rogue puts it out when it has burnt for 2 s, while that crate burns on beside it.
+ */
+const SNUFF_AT = TORCH_LIT_IN + 42 + 180 + 120;
+const snuffThePile: Shot['script'] = [
+  ...throwAtPile,
+  { at: SNUFF_AT, command: { kind: 'aim', character: WARRIOR, x: 5.2, z: 1.9 } },
+  { at: SNUFF_AT, command: use('snuff') },
 ];
 
 /** To the near end of the row of crates, round the barrel that stands alone, and back to see it. */
@@ -992,6 +1019,21 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     script: [{ at: 5, command: interact }, ...leg(TORCH_LIT_IN, FROM_THE_START)],
   },
   'fire-burning': inFire(LIT_BY),
+  // The Hunter with his arrow lit: its flame at his hand, and the seconds of it over his bars.
+  'fire-arrow-lit': {
+    ...inFire(ARROW_LIT + AWAY_LIT.there + 30, [...lightAnArrow, ...leg(ARROW_LIT, AWAY_LIT)]),
+    playerClass: 'hunter',
+    hud: true,
+  },
+  // A second after it has struck: it burns in the side of the crate, which has caught.
+  'fire-arrow-struck': {
+    ...inFire(ARROW_LOOSED + 100, [
+      ...lightAnArrow,
+      ...leg(ARROW_LIT, TO_THE_CRATE),
+      { at: ARROW_LOOSED, command: use('quick-shot') },
+    ]),
+    playerClass: 'hunter',
+  },
   'fire-charred': inFire(LIT_BY + BURNT_IN),
   // The row, three of it burnt or burning and the next one smouldering.
   'fire-row': inFire(ROW_CAUGHT + 450, lightRow),
@@ -999,6 +1041,8 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   'fire-pile': inFire(TORCH_LIT_IN + 42 + 240, throwAtPile),
   // Three fires at once: the one alone, the two 2 m apart and the pile.
   'fire-three': inFire(LIT_BY + 42 + 190, setThreeFires),
+  // The Rogue has put out the barrel of the pile: it stands half charred beside a crate in flames.
+  'fire-snuffed': { ...inFire(SNUFF_AT + 60, snuffThePile), playerClass: 'rogue' },
   // A goblin that caught at the pile and lunges away from it, and the Warrior who has walked in.
   'burning-goblin': { ...inFire(320, throwAtPile), stands: AT_ITS_BACK },
   'burning-warrior': { ...inFire(OUT_AT + OUT_OF_FLAMES.there + 30, intoFlames), hud: true },

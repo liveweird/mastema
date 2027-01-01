@@ -170,6 +170,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Bolt** | The ammunition of the Hunter's crossbow, which he loads in the recovery of Crippling Bolt. It is no arrow: it has a quiver of its own. |
 | **Shot** | The use of a skill that looses an arrow. Its [numbers](design/combat.md#arrows) are the skill's and the arrow's, added. |
 | **Scatter** | How far off its aim a shot can fly to either side, in degrees. A skill states it on its line. |
+| **Burning arrow** | An arrow or bolt that was lit at a fire: it sets alight what it meets and is lost. See [combat](design/combat.md#arrows). |
 | **Mark** (of a shot) | The enemy that a shot is meant for, to whose middle it is sloped. See [combat](design/combat.md#the-mark). |
 | **Figure** | An enemy's body as it is seen, from its feet to its head: what a cursor can be on. See [combat](design/combat.md#the-mark). |
 | **Thing** | What is drawn as one and fades as one: a stone box, a piece, a door, or what is at a light that stays where it is. |
@@ -179,7 +180,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Cut** | What is not drawn, or only faintly, for being in the way. The shadows stay: what casts is still drawn, with none of its pixels, and what casts nothing is left out of the frame. See [ADR 0012](adr/0012-the-cut.md). |
 | **Fire** | A lit light that burns whoever stands in it: the pyre, and the light of a thing that burns. |
 | **Creature that burns** | One who has stood in flames for half a second: the effect `burning` takes his health, and he shines, until it ends or he dodges, which rolls it out. |
-| **Thing that burns** | What a room lists in `burnables`, such as a barrel or a crate: whole until a torch or the heat of a fire sets it alight, then burning for its fuel, then burnt and charred for good. It stays solid. |
+| **Thing that burns** | What a room lists in `burnables`, such as a barrel or a crate: whole until a torch or the heat of a fire sets it alight, then burning for its fuel, then burnt and charred for good. Put out by a skill, it is whole again with the fuel that is left. It stays solid. |
 | **Pile** | One or two things that burn and stand together, which a template states and a dungeon may draw. See [ADR 0010](adr/0010-the-generator.md#dressing). |
 | **Heat** | What a fire gives to the things that burn near it: each warms, and after a while catches. |
 | **Smoulder** | How a whole thing that warms looks: a patch of it chars and glows, from the side of the flame that warms it, and it gives off a few embers. |

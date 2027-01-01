@@ -27,6 +27,13 @@ function isOfItsSide(sim: RunningSim, { stats }: SimCharacter, light: RunningLig
   return by !== null && ofCharacter(sim.characters, by).stats.side === stats.side;
 }
 
+/**
+ * Whether the note of a light will never say that it is seen: it was first made for a friend's light,
+ * and the light has not moved so far since that it was made anew.
+ */
+const isUnwatched = (note: NotedLight | undefined): boolean =>
+  note !== undefined && note.expected && note.tick === 0;
+
 function forget(known: KnownFire): void {
   known.since = 0;
   known.seenAt = 0;
@@ -35,8 +42,8 @@ function forget(known: KnownFire): void {
 /**
  * Writes what a living observer now knows of the fires, after it has noted the lights (`noted`, by the
  * place of the light). It sees a fire where that note says that it saw the light on this tick, so no
- * new line is asked for. It forgets one once the longest thing of the run has burnt since it saw it,
- * or as it sees that no light stands by a thing there.
+ * new line is asked for, but where the note never will. It forgets one once the longest thing of the
+ * run has burnt since it saw it, or as it sees that no light stands by a thing there.
  */
 export function noteFires(
   sim: RunningSim,
@@ -55,7 +62,13 @@ export function noteFires(
     const light = sim.lights[place];
     if (!known || !light) continue;
     const stands = light.lit && (flames.host[spare] ?? -1) >= 0;
-    if (stands && (noted[place]?.seenAt === tick || isOfItsSide(sim, observer, light))) {
+    const note = noted[place];
+    const seen =
+      stands &&
+      (note?.seenAt === tick ||
+        isOfItsSide(sim, observer, light) ||
+        (isUnwatched(note) && seesFlame(sim, observer, light.position)));
+    if (seen) {
       const { x, y, z } = light.position;
       if (known.seenAt === 0 || !isSameFire(light.position, known, fire)) known.since = tick;
       known.x = x;

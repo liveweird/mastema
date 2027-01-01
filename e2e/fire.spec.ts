@@ -137,3 +137,20 @@ test('the Warrior burns with a light of his own, says so, and rolls it out', asy
   await expect(page.locator('.effects li[data-effect="burning"]')).toBeHidden();
   expect(await game.evaluate((hook) => hook.sounds())).toContain('smother');
 });
+
+test('the Hunter lights an arrow at the torch, and it sets a crate alight across the hall', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  /** The crate that stands alone, in the room's list. */
+  const CRATE = 13;
+  const game = await openGame(page, `shot=fire-arrow-struck&${QUERY}`);
+
+  await game.evaluate((hook, tick) => hook.frame(tick), tickOf('fire-arrow-struck'));
+
+  const stages = (await things(game)).map(({ stage }) => stage);
+  expect(stages).toEqual(stages.map((_, thing) => (thing === CRATE ? 'burning' : 'whole')));
+  // The arrow is lost, and is drawn for as long as it burns.
+  const arrows = await game.evaluate((hook) => hook.arrows() ?? []);
+  expect(arrows.filter(({ drawn }) => drawn)).toMatchObject([{ state: 'broken' }]);
+});

@@ -248,10 +248,10 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
   // far from its flame and how far up and down that fire reaches a body.
   'src/brain/felt.ts': {
     'src/fires': ['reachesHeight', 'reachOf', 'roundOf'],
+    // Whether the foot of a thing is within a step of its own.
+    'src/footing': ['withinStep'],
     'src/paths/grid': ['burnsOn', 'MARGIN', 'untilFire'],
   },
-  // Whether its body has room to pass a fire: how far from the flame it keeps.
-  'src/brain/steer.ts': { 'src/fires': ['roundOf'], 'src/paths/grid': ['MARGIN'] },
   // The movement's own move of one body, through the world of walls that it is given and among the
   // bodies that the brain knows of.
   'src/brain/throw.ts': {

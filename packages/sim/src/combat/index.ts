@@ -22,7 +22,7 @@ export { stepEnergy } from './energy';
 export { type Guard, guardOf } from './guard';
 export { drinkOf, handOf, pickingUp, wieldOf, type Work, workOf } from './hand';
 export { countDead, resolveHits, stepOutcome } from './hits';
-export { canQuench, stepQuenching } from './quench';
+export { canQuench, canQuenchThing, stepQuenching } from './quench';
 export { cooldownOf, type Vitals, vitalsOf } from './vitals';
 
 export function createCombat(characters: readonly SimCharacter[]): Fighter[] {

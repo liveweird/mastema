@@ -104,6 +104,63 @@ describe('a barrel that burns in the room of fire', () => {
   });
 });
 
+describe('a barrel that a burning arrow sets alight', () => {
+  const HUNTER = 0;
+  /** The lone barrel, across the hall from the torch on the wall. */
+  const BARREL = { x: -4, y: 0, z: -2.5 };
+  /** One who looks at the barrel, with the Hunter behind him and out of the way of his arrow. */
+  const ITS_PLACE = { x: -1, y: 0, z: 0 };
+
+  it('is news to a goblin, whose suspicion goes to the fire and not to the Hunter', () => {
+    const [warrior] = room.spawns;
+    if (!warrior) throw new Error('The room has no spawn');
+    const changed: Room = {
+      ...room,
+      lights: room.lights.filter(({ mount }) => mount === 'wall'),
+      spawns: [
+        {
+          ...warrior,
+          character: 'hunter',
+          personality: 'average-hunter',
+          position: { x: 3, y: 0, z: -4.3 },
+        },
+        {
+          character: 'goblin-skirmisher',
+          control: 'brain',
+          personality: 'goblin-skirmisher',
+          position: ITS_PLACE,
+          facing: (Math.atan2(BARREL.z - ITS_PLACE.z, BARREL.x - ITS_PLACE.x) * 180) / Math.PI,
+        },
+      ],
+    };
+    const world = new FakeWorld(boxesOf(changed, PIECES, BURNABLES));
+    const sim = createSim({ ...setupOf(changed, 1), world });
+
+    run(
+      sim,
+      60,
+      { kind: 'aim', character: HUNTER, x: 3, z: -5.5 },
+      { kind: 'interact', character: HUNTER },
+    );
+    run(
+      sim,
+      120,
+      { kind: 'aim', character: HUNTER, x: BARREL.x, z: BARREL.z },
+      { kind: 'use', character: HUNTER, skill: 'quick-shot' },
+    );
+
+    expect(burnableOf(sim, 0)?.stage).toBe('burning');
+    const noted = describeSenses(sim, GOBLIN).lights[changed.lights.length];
+    expect(noted?.tick).toBeGreaterThan(0);
+    expect(noted).toMatchObject({ x: BARREL.x, z: BARREL.z });
+    const known = describeSenses(sim, GOBLIN).others[HUNTER];
+    expect(known?.stage).toBe('suspicious');
+    const { x = NaN, z = NaN } = known?.place ?? {};
+    expect(Math.hypot(x - BARREL.x, z - BARREL.z)).toBeLessThan(1);
+    expect(describeSenses(sim, GOBLIN).noticed).toEqual([]);
+  });
+});
+
 describe('the fire of the real numbers', () => {
   /** The room with these things that burn and these lights more, and only its Warrior. */
   function burns(burnables: Room['burnables'], lights: Room['lights'] = []): Sim {

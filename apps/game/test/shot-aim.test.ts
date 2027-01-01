@@ -120,6 +120,7 @@ function scene({ room, at, foes, skill = SHOT, shown, health }: Scene) {
       view,
       aspect: ASPECT,
       drawn: () => true,
+      drawnThing: () => true,
       rise: NO_RISE,
       shown: shown ?? ((id) => limited.live(id)),
     }),

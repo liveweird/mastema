@@ -88,6 +88,7 @@ const play = (game: JSHandle<DebugHook>, plan: Play): Promise<Played> =>
         'burned',
         'bared',
         'ignited',
+        'putOut',
         'loosed',
       ],
     },
@@ -261,6 +262,66 @@ for (const [quality, query] of [
     const stages = await game.evaluate((hook) => hook.burnables()?.map(({ stage }) => stage));
     expect(stages?.filter((stage) => stage === 'burnt')).toHaveLength(7);
     expect(stages).not.toContain('burning');
+    expect(late).toEqual([]);
+  });
+}
+
+// The Hunter lights an arrow at the torch and shoots a crate with it: its flame at his hand, in the
+// air and in the crate, which catches, until the arrow is burnt out.
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  test(`builds nothing as an arrow is lit, flies and burns, ${quality} quality`, async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    const shot = SHOTS['fire-arrow-struck'];
+    if (!shot) throw new Error('There is no shot fire-arrow-struck');
+    const game = await open(page, `room=fire&class=hunter&hud=1&${query}`);
+
+    const { late, happened } = await play(game, {
+      script: shot.script,
+      until: shot.tick + 300,
+      every: 20,
+    });
+
+    report(late);
+    expect(happened).toEqual(expect.arrayContaining(['afflicted', 'loosed', 'struck']));
+    // The crate that the arrow flew at.
+    expect(await game.evaluate((hook) => hook.burnables()?.[13]?.stage)).toBe('burning');
+    expect(late).toEqual([]);
+  });
+}
+
+// The Rogue's shot of the pile: he puts its barrel out, which stands charred, and the crate beside it
+// warms it until it catches again.
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  test(`builds nothing as a thing is put out and catches again, ${quality} quality`, async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    const shot = SHOTS['fire-snuffed'];
+    if (!shot) throw new Error('There is no shot fire-snuffed');
+    const game = await open(page, `room=fire&class=rogue&${query}`);
+    const barrel = () => game.evaluate((hook) => hook.burnables()?.[10]?.stage);
+
+    const out = await play(game, { script: shot.script, until: shot.tick, every: 20 });
+    expect(await barrel()).toBe('whole');
+    const again = await play(game, {
+      script: [],
+      from: shot.tick + 1,
+      until: shot.tick + 240,
+      every: 10,
+    });
+
+    const late = [...out.late, ...again.late];
+    report(late);
+    expect(again.happened).toContain('putOut');
+    expect(await barrel()).toBe('burning');
     expect(late).toEqual([]);
   });
 }

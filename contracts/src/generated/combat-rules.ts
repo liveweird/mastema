@@ -176,6 +176,36 @@ export interface CombatRules {
      * How fast a shared light goes to another of its things when the one by which it stands is burnt, in metres a second. The picture draws nothing faster on its way.
      */
     glides: number;
+    /**
+     * How an arrow or a bolt is lit at a fire, and what one that burns does.
+     */
+    arrow: {
+      /**
+       * Lighting the next arrow at a fire with a free hand.
+       */
+      kindle: {
+        /**
+         * How long it takes, in seconds.
+         */
+        seconds: number;
+        /**
+         * How far it is heard while it lasts, in metres.
+         */
+        noise: number;
+      };
+      /**
+       * The id of the effect in effects/ that one has whose next arrow burns. It is gone with the arrow that is loosed, or when its time is over.
+       */
+      effect: string;
+      /**
+       * How long a burning arrow burns where it comes to rest, in seconds.
+       */
+      burns: number;
+      /**
+       * How far beside a whole thing, and how far over its top, an arrow that comes to rest sets it alight, in metres.
+       */
+      near: number;
+    };
   };
   /**
    * What the rules of a web are beyond those of a door. A web across a way is cut as a door is opened, and one over a thing likewise. Only a run with a web has these.

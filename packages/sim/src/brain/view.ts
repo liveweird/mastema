@@ -163,8 +163,8 @@ export interface Lore {
   readonly blowHeight: number;
   /** For how long the longest thing of the run burns, in ticks; 0 with none. */
   readonly burnsFor: number;
-  /** Whether the ways know of a fire, such as a pyre. */
-  readonly pyres: boolean;
+  /** The fires that the ways know of, such as pyres. */
+  readonly pyres: readonly Fire[];
   /** How near a thing stands to a fire that is seen to be taken to burn with it, and how far above
    * or below, in metres. */
   readonly share: number;
@@ -177,9 +177,14 @@ export interface Lore {
 export interface FireLore {
   /** As in `Lore`. */
   readonly burnsFor: number;
-  readonly pyres: boolean;
-  /** Each thing that can burn as the fire that it would be, in the order of where they stand. */
-  readonly things: readonly Fire[];
+  readonly pyres: readonly Fire[];
+  /** Each thing that can burn, in the order of where they stand. */
+  readonly things: readonly Kindling[];
+}
+
+/** A thing that can burn, as the fire that it would be and the height of the floor that it is on. */
+export interface Kindling extends Fire {
+  readonly foot: number;
 }
 
 /**
@@ -250,6 +255,8 @@ export interface Own extends Kind {
   readonly bears: string[];
   /** Whether one of them is taken away by a dodge, as burning is. */
   alight: boolean;
+  /** Of one that burns: the tick on which his burning last began anew, in flames or by an arrow. */
+  alightAt: number;
   /**
    * Where it last stood in flames, and the last tick on which it did; -1 for never, and once it has
    * rolled them out. `since` is the first of the last row of ticks in them and `felt` the last of
@@ -303,7 +310,7 @@ export interface View {
    */
   outOfReach: boolean;
   /** The things that can burn, which it knows as it knows the walls, each with what it keeps off. */
-  readonly kindling: readonly Fire[];
+  readonly kindling: readonly Kindling[];
   /** Where the fires are that it has seen, as it knew one reaction ago. */
   readonly seen: SeenFires;
   readonly fires: KeptFires;
@@ -463,7 +470,7 @@ export function createView(
   bottom = 0,
   /** Whether another began in the same area. Left out, all did, as in a room without areas. */
   together: (other: SimCharacter) => boolean = () => true,
-  fire: FireLore = { burnsFor: 0, pyres: false, things: [] },
+  fire: FireLore = { burnsFor: 0, pyres: [], things: [] },
 ): View {
   const { stats, position, facing } = self;
   const lore = loreOf(rules, stats, fire);
@@ -516,6 +523,7 @@ export function createView(
       wounds: 0,
       bears: [],
       alight: false,
+      alightAt: -1,
       flames: {
         x: 0,
         y: 0,
@@ -590,11 +598,13 @@ function lookAtEffects(
   own.wounds = 0;
   own.bears.length = 0;
   own.alight = false;
-  for (const { effect, count } of active) {
-    const { bandage, rolledOut } = effectOf(effects, effect);
+  for (const { effect, count, until } of active) {
+    const { bandage, rolledOut, lasts } = effectOf(effects, effect);
     own.bears.push(effect);
     if (bandage) own.wounds += count;
-    if (rolledOut) own.alight = true;
+    if (!rolledOut) continue;
+    own.alight = true;
+    own.alightAt = lasts === null || until === null ? -1 : until - secondsToTicks(lasts);
   }
 }
 

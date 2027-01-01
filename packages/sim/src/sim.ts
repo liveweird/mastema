@@ -31,6 +31,7 @@ import {
   type Surroundings,
   type View,
 } from './brain';
+import type { Kindling } from './brain/view';
 import { carryLights, type Throw } from './carried';
 import {
   type CharacterSpawn,
@@ -57,7 +58,7 @@ import type { SimEvent } from './events';
 import { createExits, type Exits, hasLeft } from './exits';
 import { createFinds, type Finds } from './finds';
 import { stepFireLights } from './fire-lights';
-import { type Fire, firesOf, stepFires } from './fires';
+import { firesOf, stepFires } from './fires';
 import { createFlames, type Flames, spareLights } from './flames';
 import {
   advanceFlicker,
@@ -256,11 +257,13 @@ export interface RunningSim extends Sim {
 }
 
 /** Each thing that can burn as the fire that it would be, in the order of where they stand. */
-const asFires = (burnables: Burnables | null): Fire[] =>
+const kindlingOf = (burnables: Burnables | null): Kindling[] =>
   (burnables?.order ?? []).flatMap((thing) => {
     const flame = burnables?.flames[thing];
-    const burns = burnables?.places[thing]?.source.burns;
-    return flame && burns ? [{ ...flame, radius: burns.radius, edge: burns.edge }] : [];
+    const place = burnables?.places[thing];
+    const burns = place?.source.burns;
+    if (!flame || !place || !burns) return [];
+    return [{ ...flame, radius: burns.radius, edge: burns.edge, foot: place.position.y }];
   });
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
@@ -313,7 +316,8 @@ export function createSim(options: SimOptions): Sim {
   // Heat goes through no stone, and a shut door does not stop it.
   const burnables = createBurnables(options.burnables, rules, options.lights, given);
   const things = options.burnables ?? [];
-  const flames = createFlames(rules, options.lights, things, characters.length);
+  const arrows = createArrows(characters, rules);
+  const flames = createFlames(rules, options.lights, things, characters.length, arrows.length);
   const waiting = spareLights(flames, options.lights, things);
   const lights = [...options.lights, ...waiting].map((placement): RunningLight => {
     const { source, position, lit = true, towards = null, carriedBy = null } = placement;
@@ -362,14 +366,14 @@ export function createSim(options: SimOptions): Sim {
     stirred: createStirred(lights),
     brains: createBrains(characters, seed ^ CHARACTER_ROOT),
     effects: createEffects(characters),
-    arrows: createArrows(characters, rules),
+    arrows,
     arrowHits: [],
     shots: createShots(characters, rules),
     chance: createRng(seed + CHANCE_ROOT),
     views: createViews(characters, surroundings, rules, paths, bottom, areas, {
       burnsFor: flames?.burnsFor ?? 0,
-      things: asFires(burnables),
-      pyres: pyres.length > 0,
+      things: kindlingOf(burnables),
+      pyres,
     }),
     paths,
     doors,
@@ -397,7 +401,10 @@ export function createSim(options: SimOptions): Sim {
   for (const { source } of lights) {
     if (rules && source.burns) effectOf(rules.effects, source.burns.effect);
   }
-  if (flames && rules?.combat.fire) effectOf(rules.effects, rules.combat.fire.catches.effect);
+  if (flames && rules?.combat.fire) {
+    effectOf(rules.effects, rules.combat.fire.catches.effect);
+    effectOf(rules.effects, rules.combat.fire.arrow.effect);
+  }
   carryLights(sim);
   return sim;
 }
