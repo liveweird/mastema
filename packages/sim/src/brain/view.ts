@@ -16,8 +16,10 @@ import type { Fighter } from '../combat/actions';
 import { isBlow, withinBlowHeight } from '../combat/areas';
 import type { Active } from '../effects';
 import { effectOf } from '../effects/stats';
+import type { Fire } from '../fires';
 import { ammunitionOf, shotHarm } from '../projectiles/ammunition';
 import type { RunningAwareness } from '../senses/awareness';
+import type { SeenFires } from '../senses/fires';
 import type { SimRules } from '../sim';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
 import type { DoorQuery, IWorldQuery, PathQuery, Point } from '../world-query';
@@ -162,6 +164,37 @@ export interface Lore {
   readonly blowHeight: number;
   /** For how long the longest thing of the run burns, in ticks; 0 with none. */
   readonly burnsFor: number;
+  /** The fires that the ways know of, such as pyres. */
+  readonly pyres: readonly Fire[];
+  /** How near a thing stands to a fire that is seen to be taken to burn with it, and how far above
+   * or below, in metres. */
+  readonly share: number;
+  readonly rise: number;
+}
+
+/** What a run holds of fire as it begins, for its brains. */
+export interface FireLore {
+  /** As in `Lore`. */
+  readonly burnsFor: number;
+  readonly pyres: readonly Fire[];
+  /** Each thing that can burn, in the order of where they stand. */
+  readonly things: readonly Kindling[];
+}
+
+/** A thing that can burn, as the fire that it would be and the height of the floor that it is on. */
+export interface Kindling extends Fire {
+  readonly foot: number;
+}
+
+/**
+ * The fires that it keeps out of beyond the pyres, gathered at most once a tick by `felt.ts`: the one
+ * that it felt, written into `felt`, and the things about those that it has seen.
+ */
+export interface KeptFires {
+  /** The tick for which `list` is gathered. */
+  tick: number;
+  readonly list: Fire[];
+  readonly felt: { x: number; y: number; z: number; radius: number; edge: number };
 }
 
 /** A brain's own body. It knows this as it is now. */
@@ -275,6 +308,13 @@ export interface View {
    * of it: it has to go to him.
    */
   outOfReach: boolean;
+  /** The things that can burn, which it knows as it knows the walls. */
+  readonly kindling: readonly Kindling[];
+  /** Where the fires are that it has seen, as it knew one reaction ago. */
+  readonly seen: SeenFires;
+  readonly fires: KeptFires;
+  /** Whether a fire that it keeps out of bars its way to that enemy. */
+  held: boolean;
   readonly blow: Blow;
   /**
    * The nearest arrow at rest that it sees and would take, looked for only while it has a bow and no
@@ -379,7 +419,7 @@ const needsHandOf = ({ stats, skills }: SimCharacter): boolean =>
 function loreOf(
   { combat, groups, senses }: SimRules,
   { guard }: Character,
-  burnsFor: number,
+  { burnsFor, pyres }: FireLore,
 ): Lore {
   const breakStagger = secondsToTicks(combat.guard.breakStagger);
   return {
@@ -405,6 +445,9 @@ function loreOf(
     cornered: groups.flight.cornered,
     blowHeight: combat.blowHeight,
     burnsFor,
+    pyres,
+    share: combat.fire?.share ?? 0,
+    rise: combat.fire?.rise ?? 0,
   };
 }
 
@@ -422,15 +465,14 @@ export function createView(
   bottom = 0,
   /** Whether another began in the same area. Left out, all did, as in a room without areas. */
   together: (other: SimCharacter) => boolean = () => true,
-  /** For how long the longest thing of the run burns, in ticks. */
-  burnsFor = 0,
+  fire: FireLore = { burnsFor: 0, pyres: [], things: [] },
 ): View {
   const { stats, position, facing } = self;
   return {
     tick: 0,
     seenAt: 0,
     personality,
-    lore: loreOf(rules, self.stats, burnsFor),
+    lore: loreOf(rules, self.stats, fire),
     bottom,
     world,
     doors,
@@ -502,6 +544,13 @@ export function createView(
     distance: 0,
     towards: { x: 0, z: 0 },
     outOfReach: false,
+    kindling: fire.things,
+    seen: {
+      count: 0,
+      places: Array.from({ length: rules.combat.fire?.lights ?? 0 }, () => ({ x: 0, y: 0, z: 0 })),
+    },
+    fires: { tick: -1, list: [], felt: { x: 0, y: 0, z: 0, radius: 0, edge: 0 } },
+    held: false,
     blow: {
       foe: null,
       move: null,

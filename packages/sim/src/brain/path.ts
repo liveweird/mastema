@@ -11,9 +11,9 @@ import {
   type Waypoint,
   WAYPOINTS,
 } from '../world-query';
-import { untilWay } from './felt';
+import { isOpenTo, untilWay } from './felt';
 import { isTaken } from './others';
-import { AHEAD } from './steer';
+import { AHEAD, isShutBy } from './steer';
 import type { View } from './view';
 
 /** The least time between two questions of one brain, in ticks. */
@@ -246,6 +246,13 @@ function look(view: View, route: Route, goal: Point, seen: boolean): void {
   route.askedAt = tick;
 }
 
+/** Whether what it holds is a way to this goal, with some of it ahead. */
+export const hasWayTo = (route: Route, goal: Point): boolean =>
+  route.asked &&
+  route.next < route.count &&
+  apart(goal, route.goal) <= MOVED &&
+  withinStep(goal.y, route.goal.y);
+
 /**
  * The waypoint to make for on the way to `goal`, the place where it believes something is, or `null`
  * to go straight there. `seen` says whether it sees that place now.
@@ -258,6 +265,9 @@ export function waypointTo(view: View, route: Route, goal: Point, seen: boolean)
   for (; route.next < route.count; route.next += 1) {
     const point = route.points[route.next];
     const after = route.next + 1 < route.count ? (route.points[route.next + 1] ?? null) : null;
+    // No way knows of a fire that it has only seen. A waypoint that it cannot pass by for one it
+    // leaves out, where no wall stands between it and the next: `steer` takes it round.
+    if (point && after && isShutBy(view, point, after) && isOpenTo(view, after)) continue;
     // One that a body stands on it leaves out as soon as it has to walk round that body.
     if (point && !isAt(view, point, after) && !isTaken(view, point, AHEAD)) {
       return isStraight(route, point) ? null : point;

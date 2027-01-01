@@ -206,12 +206,18 @@ const BRAIN_MAY = ['@mastema/contracts', 'src/angles', 'src/rng', 'src/time', 's
 /** Modules of which one file may use the types, and nothing that runs. */
 const BRAIN_TYPES: Readonly<Record<string, readonly string[]>> = {
   'src/brain/dummy.ts': ['src/commands'],
+  // The shape of a fire: a round place at the height of its flame.
+  'src/brain/felt.ts': ['src/fires'],
+  'src/brain/steer.ts': ['src/fires'],
   // It copies its own body out of these, and names the record that `recall` fills in.
   'src/brain/view.ts': [
     'src/characters',
     'src/combat/actions',
     'src/effects',
+    // The shape of a fire, and of the places of those that it has seen.
+    'src/fires',
     'src/senses/awareness',
+    'src/senses/fires',
     'src/sim',
   ],
 };
@@ -239,7 +245,12 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
   // Whether two heights are no more than a step apart, and whether one hangs beyond its own rim.
   'src/brain/path.ts': { 'src/footing': ['footingAt', 'withinStep'] },
   // Whether a way or a place comes into a fire that it is given, by the rule of the paths.
-  'src/brain/felt.ts': { 'src/paths/grid': ['burnsOn', 'MARGIN', 'untilFire'] },
+  'src/brain/felt.ts': {
+    'src/fires': ['reachesHeight', 'reachOf'],
+    // Whether the foot of a thing is within a step of its own.
+    'src/footing': ['withinStep'],
+    'src/paths/grid': ['burnsOn', 'MARGIN', 'untilFire'],
+  },
   // The movement's own move of one body, through the world of walls that it is given and among the
   // bodies that the brain knows of.
   'src/brain/throw.ts': {
@@ -267,6 +278,7 @@ const SENSES_MAY = [
   'createAwareness',
   'copyAwareness',
   'seesArrow',
+  'knowsFires',
 ];
 /**
  * Every use that the door makes of the simulation, as it is written there. Each stands for one place
@@ -302,6 +314,8 @@ const DOOR_READS = [
   'torchOf(sim, id)',
   // Where and when it last stood in flames itself.
   'feelFlames(sim.flames, id, view.own.flames)',
+  // Where the fires are that it has seen, as it knew one reaction ago.
+  'knowsFires(sim, id, view.seen)',
   // To let everyone know that it took flight, or that its flight is over.
   "tell(sim, self, ran ? 'rallied' : 'fled', rules.groups.call.reach)",
   'sim.events.push({ kind, character: id, at: { x, y, z } })',

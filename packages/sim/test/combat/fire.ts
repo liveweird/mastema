@@ -14,7 +14,8 @@ import {
   type Sim,
   type SimEvent,
 } from '../../src';
-import type { SimRules } from '../../src/sim';
+import { ignite } from '../../src/burnables';
+import type { RunningSim, SimRules } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import type { Box } from '../../src/world-query';
 import { effect } from '../effects/fixtures';
@@ -204,6 +205,16 @@ export function setup(
 export function scene(characters: readonly Placed[], options?: Options): Sim {
   const made = setup(characters, options);
   return createSim({ ...made, world: new FakeWorld(made.boxes) });
+}
+
+/**
+ * Sets a thing alight as though it had caught on the next tick, on which it is then lent its light: for
+ * `by`, or for nobody.
+ */
+export function kindle(sim: Sim, thing = 0, by = -1): void {
+  const running = sim as RunningSim;
+  ignite(running, thing, by);
+  Object.assign(running.burnables?.since ?? [], { [thing]: sim.tick + 1 });
 }
 
 export const interact = (character: number): Command => ({ kind: 'interact', character });
