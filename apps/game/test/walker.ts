@@ -1,8 +1,9 @@
 // Walks the player of a run somewhere with commands alone, by the ways that the simulation's paths
 // give: as keys would, never by moving him. A shut door that he comes to he opens with his hand, and
-// quietly if he sneaks.
+// quietly if he sneaks. Before one that burns he stands back and waits until it is gone.
 import {
   type Box,
+  burnableOf,
   type Command,
   doorOf,
   handleOf,
@@ -25,6 +26,8 @@ const THERE_ON_ANOTHER_HEIGHT = 0.05;
 const MOST_FOR_A_LEG = 3600;
 /** So near to the handle of a door, in metres, he stands before it. His hand reaches further. */
 const BEFORE_A_DOOR = 1;
+/** So far from the middle of a door that burns he stands: out of its flames, in metres. */
+const STANDS_BACK = 1.2;
 /** The most ticks that he waits for a door to open: twice what the hand takes. */
 const MOST_FOR_A_DOOR = 60;
 /** As `MOST_FOR_A_DOOR`, for one who sneaks, whose hand takes longer over it. */
@@ -98,6 +101,21 @@ export function* walking(sim: Sim, to: Point, pace?: () => Pace): Walking {
     for (let i = 0; i < most && doorOf(sim, door)?.shut; i++) yield tick(0, 0);
   }
 
+  const burns = (door: number): boolean => {
+    const thing = doorOf(sim, door)?.thing ?? -1;
+    return thing >= 0 && burnableOf(sim, thing)?.stage === 'burning';
+  };
+
+  /** Stands back from a door that burns, and waits until it is gone. */
+  function* waitBefore(door: number): Generator<readonly Command[], void, void> {
+    const centre = doorways[door]?.centre ?? position;
+    while (burns(door)) {
+      const far = away(centre);
+      const back = far < STANDS_BACK && far > 0 ? 1 / far : 0;
+      yield tick((position.x - centre.x) * back, (position.z - centre.z) * back);
+    }
+  }
+
   const way: Waypoint[] = [];
   const arrived = (): boolean => away(to) <= THERE && Math.abs(to.y - position.y) < 0.3;
   // A long way comes in parts: ask again from where the last one ended.
@@ -109,7 +127,7 @@ export function* walking(sim: Sim, to: Point, pace?: () => Pace): Walking {
       if (!next) break;
       for (let spent = 0; !passed(next) && spent < MOST_FOR_A_LEG; spent++) {
         const door = shutDoor();
-        if (door >= 0) yield* open(door);
+        if (door >= 0) yield* burns(door) ? waitBefore(door) : open(door);
         const length = away(next);
         yield tick((next.x - position.x) / length, (next.z - position.z) / length);
       }

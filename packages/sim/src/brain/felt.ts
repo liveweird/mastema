@@ -8,8 +8,8 @@ import { type Fire, reachesHeight, reachOf, roundOf } from '../fires';
 import { burnsOn, MARGIN, untilFire } from '../paths/grid';
 import { secondsToTicks } from '../time';
 import { withinStep } from '../footing';
-import { CLEARANCE, type Point, type SweepHit } from '../world-query';
-import type { View } from './view';
+import { AT_A_DOOR, CLEARANCE, type Point, type SweepHit } from '../world-query';
+import type { Kindling, View } from './view';
 
 // Scratch, made once so that a tick allocates nothing.
 const body = { radius: 0, height: 0 };
@@ -54,9 +54,13 @@ function gatherFelt({ own, lore, personality, tick, fires }: View): void {
   fires.list.push(fires.felt);
 }
 
-/** Whether a thing stands by one of the fires that it has seen. */
-function isBySeen({ seen, lore }: View, thing: Fire): boolean {
-  const { share, rise } = lore;
+/**
+ * Whether a thing stands by one of the fires that it has seen. A door has a light of its own: only one
+ * seen at the door itself says that it burns, never that of a pile near it.
+ */
+function isBySeen({ seen, lore }: View, thing: Kindling): boolean {
+  const { rise } = lore;
+  const share = thing.door ? AT_A_DOOR : lore.share;
   for (let at = 0; at < seen.count; at += 1) {
     const place = seen.places[at];
     if (!place || Math.abs(thing.y - place.y) > rise) continue;
@@ -80,6 +84,24 @@ function recalls(view: View): readonly Fire[] {
   if (seen.count === 0) return fires.list;
   for (const thing of kindling) if (isBySeen(view, thing)) fires.list.push(thing);
   return fires.list;
+}
+
+/**
+ * The fire that the door with its handle there is, as far as it knows, seen or felt, or `null`: a fire
+ * near it is none of the door's.
+ */
+export function doorFire(view: View, handle: Point): Fire | null {
+  for (const fire of recalls(view)) {
+    if (apartSquared(fire, handle) > AT_A_DOOR * AT_A_DOOR) continue;
+    if (Math.abs(fire.y - handle.y) <= view.lore.rise) return fire;
+  }
+  return null;
+}
+
+/** Whether it has come as near to the fire of a door as it keeps from it. */
+export function isUpToDoor(view: View, fire: Fire): boolean {
+  const room = roomOf(view, fire) + CLEARANCE;
+  return apartSquared(view.own.position, fire) <= room * room;
 }
 
 /** Whether it keeps out of any fire beyond the pyres. */

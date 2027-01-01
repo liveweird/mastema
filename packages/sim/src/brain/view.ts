@@ -185,6 +185,8 @@ export interface FireLore {
 /** A thing that can burn, as the fire that it would be and the height of the floor that it is on. */
 export interface Kindling extends Fire {
   readonly foot: number;
+  /** Whether it is a wooden door, which has a light of its own. */
+  readonly door?: boolean;
 }
 
 /**
@@ -316,6 +318,11 @@ export interface View {
   readonly fires: KeptFires;
   /** Whether a fire that it keeps out of bars its way to that enemy. */
   held: boolean;
+  /**
+   * Whether it waits before a door on its way that burns, as far as it knows, and where the handle of
+   * that door is. Set once a tick with `held`, which then is true.
+   */
+  readonly atDoor: { waits: boolean; x: number; z: number };
   readonly blow: Blow;
   /**
    * The nearest arrow at rest that it sees and would take, looked for only while it has a bow and no
@@ -559,6 +566,7 @@ export function createView(
     },
     fires: { tick: -1, list: [], felt: { x: 0, y: 0, z: 0, radius: 0, edge: 0 } },
     held: false,
+    atDoor: { waits: false, x: 0, z: 0 },
     blow: {
       foe: null,
       move: null,

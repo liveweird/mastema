@@ -6,7 +6,7 @@ import { inHand } from '../combat/reach';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { SweepHit, Waypoint } from '../world-query';
-import { openDoor } from './doors';
+import { meetsBurningDoor, openDoor } from './doors';
 import { burnsAt, isFlameOnItsFloor, isOpenTo, recallsAny, untilWay } from './felt';
 import {
   answeredMove,
@@ -392,22 +392,25 @@ function backAway(view: View, mind: Mind, out: Orders): void {
 /**
  * Whether a fire that it remembers holds it from its enemy, on the way that it keeps to him, which it
  * keeps up to date, or else on the straight way where no wall stands in that: `firesHold`, and a way
- * that leads into a fire and that it has walked up.
+ * that leads into a fire and that it has walked up. A door on that way that burns it walks up to and
+ * waits at (`doors.ts`): there it is held, and `atDoor` says so.
  */
 function isHeld(view: View, mind: Mind): boolean {
+  view.atDoor.waits = false;
   if (!recallsAny(view)) return false;
   const { known, towards, distance } = view;
   const { route, veer } = mind;
   const by = hasWayTo(route, known.place) ? waypointTo(view, route, known.place, known.seen) : null;
-  if (!by) {
-    return isOpenTo(view, known.place) && firesHold(view, veer, towards.x, towards.z, distance);
-  }
-  if (!leadsPast(view, mind, by) && isUpToFire(view, by)) return true;
   const { position } = view.own;
-  const dx = by.x - position.x;
-  const dz = by.z - position.z;
-  const far = Math.sqrt(dx * dx + dz * dz);
-  return far > 0 && firesHold(view, veer, dx / far, dz / far, far);
+  const dx = by ? by.x - position.x : 0;
+  const dz = by ? by.z - position.z : 0;
+  const far = by ? Math.sqrt(dx * dx + dz * dz) : distance;
+  const x = by ? dx / far : towards.x;
+  const z = by ? dz / far : towards.z;
+  if (far > 0 && meetsBurningDoor(view, x, z, far, by !== null)) return view.atDoor.waits;
+  if (!by) return isOpenTo(view, known.place) && firesHold(view, veer, x, z, far);
+  if (!leadsPast(view, mind, by) && isUpToFire(view, by)) return true;
+  return far > 0 && firesHold(view, veer, x, z, far);
 }
 
 /**
@@ -678,6 +681,11 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
   // A guard covers only its arc, so it turns to the blow that it answers.
   const faced = facedBy(view, mind);
   aimAt(out, faced.place.x, faced.place.z);
+  // Before a door that burns it has nowhere to go, and looks at the door.
+  if (view.atDoor.waits && (option === 'approach' || option === 'circle')) {
+    aimAt(out, view.atDoor.x, view.atDoor.z);
+    return;
+  }
   switch (option) {
     case 'none':
       break;

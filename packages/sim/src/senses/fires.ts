@@ -5,9 +5,10 @@
 import type { CombatRules } from '@mastema/contracts';
 
 import { ofCharacter, type SimCharacter } from '../characters';
+import { faceTowards } from '../doors';
 import type { KnownFire } from '../flames';
 import type { RunningLight, RunningSim } from '../sim';
-import type { Point } from '../world-query';
+import { AT_A_DOOR, type Point } from '../world-query';
 import { type NotedLight, seesFlame, whoseLight } from './lights';
 
 /** Whether a light there still stands by the fire that was seen here: within `share` and `rise`. */
@@ -33,6 +34,35 @@ function isOfItsSide(sim: RunningSim, { stats }: SimCharacter, light: RunningLig
  */
 const isUnwatched = (note: NotedLight | undefined): boolean =>
   note !== undefined && note.expected && note.tick === 0;
+
+// Scratch, made once so that a tick allocates nothing.
+const from = { x: 0, y: 0, z: 0 };
+const face = { x: 0, y: 0, z: 0 };
+
+/**
+ * Where it looks to see whether a fire that it knows is gone. A door that is shut again hides its own
+ * middle, where its flame was, so of the fire of a door it looks at the near face.
+ */
+function placeToLook(
+  { burnables, doors }: RunningSim,
+  { position }: SimCharacter,
+  known: Point,
+): Point {
+  for (let door = 0; burnables && doors && door < doors.things.length; door += 1) {
+    const flame = burnables.flames[doors.things[door] ?? -1];
+    const box = doors.doorways[door];
+    if (!flame || !box) continue;
+    const x = flame.x - known.x;
+    const z = flame.z - known.z;
+    if (x * x + z * z > AT_A_DOOR * AT_A_DOOR || Math.abs(flame.y - known.y) > AT_A_DOOR) continue;
+    from.x = position.x;
+    from.y = known.y;
+    from.z = position.z;
+    faceTowards(box, from, face);
+    return face;
+  }
+  return known;
+}
 
 function forget(known: KnownFire): void {
   known.since = 0;
@@ -77,7 +107,10 @@ export function noteFires(
       known.seenAt = tick;
     } else if (known.seenAt > 0) {
       const gone = !(stands && isSameFire(light.position, known, fire));
-      if (tick - known.seenAt > flames.burnsFor || (gone && seesFlame(sim, observer, known))) {
+      if (
+        tick - known.seenAt > flames.burnsFor ||
+        (gone && seesFlame(sim, observer, placeToLook(sim, observer, known)))
+      ) {
         forget(known);
       }
     }

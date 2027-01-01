@@ -131,8 +131,8 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
       ? []
       : [`find ${String(place)} is not taken`],
   );
-  // No enemy sets anything alight, and nothing of a dungeon catches by itself.
-  const set = dungeon.room.burnables.flatMap((_, thing) => {
+  // No enemy sets anything alight, no door either, and nothing of a dungeon catches by itself.
+  const set = ((sim as RunningSim).burnables?.stage ?? []).flatMap((_, thing) => {
     const state = burnableOf(sim, thing);
     const by = (sim as RunningSim).burnables?.by[thing];
     return state?.stage === 'whole' || by === 0

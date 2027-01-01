@@ -113,6 +113,7 @@ function hasRoomBack(view: View, mind: Mind): boolean {
 const IN_THE_WAY = 'something stands in the way of its blow';
 const STANDS = 'it stands its ground behind its friend';
 const BARRED = 'a fire keeps it from him';
+const AT_DOOR = 'it waits for the door to burn through';
 
 /** Whether it has a blade to go for one with: a blow that does not fly and is not only to stop his. */
 function hasBlade({ own }: View): boolean {
@@ -444,7 +445,8 @@ function approach(view: View, mind: Mind): void {
   const keeps = keepsOff(view);
   const beyond = distance - keeps;
   // Coming nearer would outweigh both, and lead it away from what it has begun.
-  if (view.held) say(0, BARRED);
+  if (view.atDoor.waits) say(0, AT_DOOR);
+  else if (view.held) say(0, BARRED);
   else if (holdsCall(view, mind) === '') say(FIRST_OTHERS, 'it calls its friends first');
   else if (seesToLight(view, mind)) say(FIRST_OTHERS, 'it sees to the light first');
   else if (view.outOfReach) {
