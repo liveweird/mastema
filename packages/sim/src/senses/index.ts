@@ -23,10 +23,12 @@ import { isBeyond } from './far';
 import { hears, soundDistance } from './hearing';
 import { createNoted, type NotedLight, noteLights, stirLights } from './lights';
 import { farthestSight, levelOn, sees, UNASKED, writeDoing } from './sight';
+import { noteDark } from './tending';
 
 export { knowsFires, type SeenFires } from './fires';
 export { seesArrow, seesPlace } from './places';
 export { createStirred, flareUp, seesSnuffable, type Stirred } from './lights';
+export { createTending, type DarkSeen, knowsDark, type Tending } from './tending';
 
 export {
   type Awareness,
@@ -209,6 +211,7 @@ export function stepSenses(sim: RunningSim): void {
       // After the lights, for a fire that it has seen on this tick is noted there.
       noteFires(sim, observer, lights);
       noteDoors(sim, observer);
+      noteDark(sim, observer, post);
     }
     const sightFar = farthestSight(observer.stats.sight);
     for (const other of characters) {

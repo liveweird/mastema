@@ -10,6 +10,7 @@ A brain is handed a view (`view.ts`) and never the simulation. The view holds:
 
 - its own body, as it is now: place, health, energy, the arrows for each of its shots, whether it holds a torch, what it is doing;
 - the nearest arrow at rest that it sees now and could [take](combat.md#arrows), if it has a bow and no arrow for any shot. It does not move, so this is no news of anybody;
+- the nearest light that it knows to be [dark](senses.md#dark-lights), if it bears a torch to [light it again](#lighting-again);
 - what its senses showed **one reaction ago** (`recall`, see [senses](senses.md)) of every other character, friend and foe, and nothing newer;
 - the skills and the size of each kind of enemy, which every fighter knows before the fight, and from the tick on which one changes his [weapon](combat.md#weapons) the skills that he then holds;
 - the world query, for walls, and the ways round them. Neither holds characters. Its world has the [doors](#doors) as it believes them;
@@ -23,13 +24,23 @@ Three tests hold this. *Blindfold*: what it neither sees nor hears changes nothi
 
 | Stage | What it does |
 |---|---|
-| Unaware | Stands at its post, and turns back to the way that it faced as the run began. One that `roams` walks about and looks for an enemy. |
+| Unaware | Stands at its post, and turns back to the way that it faced as the run began. One that `roams` walks about and looks for an enemy. One that bears a torch [lights](#lighting-again) first what it has seen dark. |
 | Suspicious | Turns to the place it noticed. After 1 s it walks there, up to a fire only as far as it [keeps out of it](#ways-round-walls). If only a sign told it, it then looks about. |
 | Alerted | Fights: it scores its options. |
 | Searching | Goes to the last place it noticed, and there turns to look about. |
-| Gave up | Walks back to its post, or roams on. |
+| Gave up | Walks back to its post, or roams on. One that bears a torch [lights](#lighting-again) first what it has seen dark. |
 
 The stage too is one reaction old.
+
+## Lighting again
+
+A **bearer** is one that a brain commands, whose weight for `snuff` is above 0, and that began the run with a lit torch in its hand. Nobody becomes one later. Of the goblins' personalities both have that weight. No orc has it, and the bot has not.
+
+- **What it goes by.** The nearest light that it [knows to be dark](senses.md#dark-lights), from one reaction after it saw it so.
+- **When.** While it holds its lit torch, is unaware or has given up, and is free. Suspicious, searching or alerted it tends nothing, and a light that goes dark is no sign of anybody. In a fight it lets its torch fall, and as it never takes it up again, a bearer that has fought tends nothing more.
+- **How.** It walks there, as it walks anywhere: it opens the [doors](#doors) on its way and keeps out of [fires](#ways-round-walls). It stands where its hand gets at the light with nothing solid between, and asks its hand to light it, which takes the time and makes the noise of the light's `kindle`. Broken off, it asks again once that time has passed. It is no option and has no score, and no number is drawn.
+- **Then** it walks back to its post and turns as it stood at the start. An unaware bearer that stands off its post for any reason does so.
+- **Two bearers** may go for one light. The one comes to know that it burns again as the other has lit it, leaves off and goes home. Where both would be done on the same tick, the hand gives it to one of them, by [where they stand](combat.md#the-free-hand).
 
 ## More than two
 
@@ -58,7 +69,7 @@ Nobody commands a group. Each brain works out its own part, once a second (`keep
 
 **Calls.** A brain calls when it has a skill for it, one of its company that it has not called in this fight or neither sees nor hears, and no enemy within 3 m. It knows with whom it came, but not how they fare: it calls for one who has fallen out of its sight, too. What a call does is a matter of the [senses](senses.md#signs).
 
-**Lights.** One that puts out lights goes to the nearest that it did not expect and that its side did not bring, if no enemy is within 3 m of itself, of the light or of the straight way there. In a fight only one that holds back does so, or one that has lost sight of its foe. While it looks for somebody it does so first.
+**Lights.** One that puts out lights goes to the nearest that it did not expect and that its side did not bring or light, if no enemy is within 3 m of itself, of the light or of the straight way there. In a fight only one that holds back does so, or one that has lost sight of its foe. While it looks for somebody it does so first.
 
 **Fear.** One that came with others can lose its nerve. Its fear lies between 0 and 1 and is made of the health it has lost, its wounds, each ally that it saw fall within the last 10 s, and being alone; any ally that it sees or hears within 8 m, of its company or not, takes that last away and can make it smaller besides, by `fear.ally`, which is 0 now. A fire that it has seen near it adds to the fear of one that [fears fire](#fear-of-fire). The numbers are `fear` and `flight` in `content/groups/rules.json`. When its fear passes its `courage` it takes flight: it shrieks and runs for 4 s, away from the foes that it knows of and most from the nearest. Between two that cancel out it goes across, as the place of the nearer says, and never as the order of the list does. It does not turn back on its way, or it would tremble in a pocket instead of finding that it gets no further. One that has no way out with a foe within 3 m does not flee but fights, and one that is cornered on its way, or gets no further, ends its flight. Then it holds back, whatever part it had, until its fear is no more than its courage. But once it has seen no ally strike for 6 s it goes back, for wounds do not heal and the fight would never end. It runs again only when its fear has grown by 0.1. One that came alone knows no fear, so a duel is as it was.
 
@@ -180,7 +191,7 @@ A brain asks for a way when it walks to a place where it believes something is: 
 
 **Flames.** One that stands in flames, a pyre's or a thing's, and has felt them for its reaction runs out of them, before all else that it could do: away from the flame as straight as it can, by a way that is clear as far as [the rim of that fire](light.md#fire-that-burns), along a wall where that is all there is. The fire that it stands in does not bar that way, nor does one that it remembers, but where some way ends in the flames of none of those it takes such a way: out of one and into the next it would go to and fro between two. It runs only while it is free: what it has begun it ends, and a blow that steps in may carry it into flames, as into a pyre. With no way out it does as before.
 
-From one reaction after it first felt them it keeps out of that fire as out of a pyre: a circle about the flame, as far out as that fire reaches it, for as long as the longest thing of the run burns, whether or not that one still does, but for [a door](senses.md#fires) that it knows to burn no more. Coming into the same fire again, it has that memory at once; another fire takes a reaction of its own. It keeps one that it felt, the nearest flame of its last tick in flames, beside those that it has seen. Where no way is free it stands before a fire that it remembers. So in a doorway such a circle can bar the way for a while after the fire is out. Walking close against a body, it may still slide along that into the circle. A post in it counts as reached at the edge, and one that is unaware stays where it has stepped to. It never steers the player's character.
+From one reaction after it first felt them it keeps out of that fire as out of a pyre: a circle about the flame, as far out as that fire reaches it, for as long as the longest thing of the run burns, whether or not that one still does, but for [a door](senses.md#fires) that it knows to burn no more. Coming into the same fire again, it has that memory at once; another fire takes a reaction of its own. It keeps one that it felt, the nearest flame of its last tick in flames, beside those that it has seen. Where no way is free it stands before a fire that it remembers. So in a doorway such a circle can bar the way for a while after the fire is out. Walking close against a body, it may still slide along that into the circle. A post in it counts as reached at the edge, and one that is unaware stays where it has stepped to, unless it [bears a torch](#lighting-again). It never steers the player's character.
 
 **No leap into a fire.** It does not begin a blow whose leap would end in a fire or cross one, a pyre's too, nor go on with one before it is committed: `its leap would carry it into a fire`.
 

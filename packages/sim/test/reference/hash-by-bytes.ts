@@ -124,5 +124,7 @@ export function hashByBytes(sim: Sim): number {
     hash = addValue(hash, running.finds.carried);
     hash = addValue(hash, running.finds.takenBy);
   }
+  // And only one with a bearer, what each knows of the dark lights.
+  if (running.tending) hash = addValue(hash, running.tending.known);
   return hash >>> 0;
 }
