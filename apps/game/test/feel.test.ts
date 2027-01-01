@@ -447,7 +447,7 @@ describe('the table', () => {
   });
 
   // Its flame is in the middle of its box, where no line of a body's sight goes while it is shut.
-  it('lets a door that burns crackle while the player has a line to its flame', () => {
+  it('lets a door that burns crackle while the player sees its flame', () => {
     const { duel, run, names } = rig('doors');
     const heard = (name: string): number => names().filter((one) => one === name).length;
 
@@ -461,6 +461,17 @@ describe('the table', () => {
     run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
 
     expect(heard('crackle') - before).toBe(4);
+
+    // Three metres off and with his back to it he sees it no more.
+    run(secondsToTicks(1), [
+      { kind: 'guard', character: WARRIOR, up: false },
+      { kind: 'aim', character: WARRIOR, x: 20, z: -3 },
+      { kind: 'move', character: WARRIOR, x: 1, z: 0, pace: 'run' },
+    ]);
+    run(10, [{ kind: 'move', character: WARRIOR, x: 0, z: 0, pace: 'walk' }]);
+    const behind = heard('crackle');
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+    expect(heard('crackle')).toBe(behind);
   });
 
   it.each([

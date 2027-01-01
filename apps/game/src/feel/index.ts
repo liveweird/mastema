@@ -7,7 +7,6 @@ import {
   burnableOf,
   type BurnableState,
   isAlight,
-  type Point,
   secondsToTicks,
   seesPlace,
   type Sim,
@@ -19,7 +18,7 @@ import type { SoundPlayer } from '../audio/engine';
 import type { SoundName } from '../audio/sounds';
 import { COMBAT_RULES, EFFECTS, entry, GROUP_RULES, SKILLS } from '../content';
 import { isKeyToADoor } from '../door-key';
-import { type Duel, WOODEN_DOOR } from '../duel';
+import type { Duel } from '../duel';
 import { landedOn, thrownOf } from '../flight';
 import type { HitPause } from './hit-pause';
 import { placeSound, type Source } from './heard';
@@ -332,23 +331,8 @@ export function createFeel(options: FeelOptions): FightFeel {
     sim.events.some((event) => event.kind === 'ignited' && event.thing === thing);
 
   /** Scratch: where the eyes of one who listens are. */
-  const eyes = { x: 0, y: 0, z: 0 };
-
   /**
-   * Whether he sees the fire of a door. Its flame is in the middle of its box, which no line of a
-   * body's sight enters: only the world of the light lets one through a door that burns.
-   */
-  const seesDoorFire = (sim: Sim, observer: number, flame: Point): boolean => {
-    const who = sim.characters[observer];
-    if (!who || who.dead) return false;
-    eyes.x = who.position.x;
-    eyes.y = who.position.y + who.stats.eyeHeight;
-    eyes.z = who.position.z;
-    return sim.lightWorld.lineOfSight(eyes, flame);
-  };
-
-  /**
-   * What burns crackles while the player sees it, each from when it caught, so that two do not sound
+   * What burns crackles while the player sees its flame, each from when it caught, so that two do not sound
    * as one. One that catches by heat or by a torch is heard to catch, too, by one who sees it. Once
    * he has escaped the fires stand still, and are silent.
    */
@@ -359,8 +343,8 @@ export function createFeel(options: FeelOptions): FightFeel {
       const { stage, since, flame } = burnt;
       if (stage !== 'burning' || (sim.tick - since) % every !== 0) continue;
       const caught = sim.tick === since;
-      const seen = burnt.kind === WOODEN_DOOR ? seesDoorFire : seesPlace;
-      if ((caught && byHand(sim, thing)) || !seen(sim, listener, flame)) continue;
+      // By the line of light: the flame of a door is inside its box.
+      if ((caught && byHand(sim, thing)) || !seesPlace(sim, listener, flame, true)) continue;
       sound(sim, caught ? 'catchFire' : 'crackle', { from: flame, reach: 0, own: true });
     }
     // Whoever burns does too, if the player sees him or it is he: by his id, so that two are apart.
