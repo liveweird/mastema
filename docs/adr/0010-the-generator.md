@@ -57,6 +57,10 @@ Version 11, [step 9](../milestones/m7.md#4f-step-9-the-warriors-axe-l): a third 
 
 [Step 10 of M8](../milestones/m8.md): a fourth row of 1 or 2 [flasks of oil](../design/combat.md#oil), and a fourth mark `find` in each side template. No layout, group, potion, elixir, axe, drop or treasure moved. Only the kind and the templates changed, which the generator takes as input, so its version stays.
 
+## Bearers
+
+Version 18, [step 11 of M8](../milestones/m8.md). The kind states `bearers`: which characters may begin with a lit torch in the hand, and how many of a dungeon do (1 or 2 goblin skirmishers in the catacombs). `bear.ts` draws them after the filling from a stream of chance of its own, `streamSeed(streamSeed(seed, attempt), BEAR)`: those who may, in the order of the spawns, are shuffled, and as many of the first as are drawn bear one. None stands in the first hall. Their torches are lights of the room, in the hand of their spawn and after all other lights, so no layout, group, find, drop or light moved. The draw asks nothing of the piles or the doors: a torch may fall where it sets one alight.
+
 ## Dressing
 
 Version 12. A template states candidates, `dressing`: glows, which are lights without a shadow such as fungus and runes, shafts of daylight and cobwebs. The kind states how many rooms get a glow and a shaft, and what share of the cobwebs hangs. `dress.ts` draws them after the layout, each of the three from a stream of chance of its own, so no layout, group, find or drop moved.

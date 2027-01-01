@@ -22,6 +22,11 @@
     { "character": "", "chance": 2, "items": [""] },
     { "chance": -1, "items": [] }
   ],
+  "bearers": {
+    "characters": ["", "cellar-rat", ""],
+    "count": { "least": -1, "most": 33 },
+    "light": "lamp"
+  },
   "dressing": {
     "glows": { "least": -1, "most": 1 },
     "shafts": { "least": 0 },

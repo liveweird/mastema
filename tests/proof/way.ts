@@ -131,8 +131,11 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
       ? []
       : [`find ${String(place)} is not taken`],
   );
-  // No enemy sets anything alight, no door either, and nothing of a dungeon catches by itself.
-  // Nobody throws a flask: one that lies or is carried sets nothing alight, and its pool is nowhere.
+  // Nothing of a dungeon catches by itself, and no enemy's hand sets anything alight: what is not
+  // whole was set alight by the player or by one who began with a torch, and `ignited` names the
+  // player alone, which `faultsOfTheWay` asks of every tick. Nobody throws a flask: one that lies or
+  // is carried sets nothing alight, and its pool is nowhere.
+  const began = new Set(dungeon.room.lights.map(({ carriedBy }) => carriedBy));
   const { burnables } = sim as RunningSim;
   const set = (burnables?.stage ?? []).flatMap((_, thing) => {
     const stage = burnableOf(sim, thing)?.stage;
@@ -140,7 +143,7 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
     if (burnables?.loose.includes(thing)) {
       return stage === 'away' ? [] : [`the pool ${String(thing)} is ${String(stage)}`];
     }
-    return stage === 'whole' || by === 0
+    return stage === 'whole' || (by !== undefined && began.has(by))
       ? []
       : [`thing ${String(thing)} was set alight by ${String(by)}`];
   });
@@ -176,7 +179,14 @@ export async function faultsOfTheWay(seed: number): Promise<string[]> {
         return (sim, hunters, brain) => {
           tick = sim.tick;
           guards(sim, hunters, brain);
-          for (const { kind } of sim.events) told.add(kind);
+          for (const event of sim.events) {
+            told.add(event.kind);
+            if (event.kind === 'ignited' && event.character !== 0) {
+              faults.push(
+                `the hand of ${String(event.character)} set thing ${String(event.thing)} alight`,
+              );
+            }
+          }
           const at = sim.characters[0]?.position;
           if (at) entered.add(areaAt(at));
         };

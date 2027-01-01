@@ -396,6 +396,10 @@ The line low on the left then says the median and the 99th percentile. The same 
 
 **What follows.** Three spare lights hold as they are. The rule of 4 is not worth its price: the light that loses its shadow is far, and the loss hardly shows. A fourth spare light would take a fourth shadow from the standing lights and is not wanted. Look again if light through a far wall is seen in play. For that, open `?dungeon=1&fires=3&readout=1` and light them by the panel (Backquote, "Trial fires"), away from guards: they take a lit one for a brazier and put it out.
 
+## Goblins with torches
+
+[Step 11 of M8](../milestones/m8.md). A torch in a goblin's hand is a lit light that casts, and asks for one of the 8 shadows by how near it is, as any. In 351 of the dungeons of 1,000 seeds there is a place from which more than 7 lit lights are within sight with the [bearers](0010-the-generator.md#bearers) where they begin, so there, with yours, the farthest goes without its shadow. The 7 of the [rules of a dungeon's lights](../design/look.md#shadows) count those that stand. No shader is new, and the frame time of a bearer was not measured. What a tick costs with bearers and dark lights `check:cost` holds.
+
 ## The tone curve
 
 `catacomb` draws with ACES. AgX was put beside it with the same exposure. AgX is flatter: fire turns pink and pale, stone grey, and the fog lifts what should be dark. ACES keeps the dark black and the fire yellow, so it stays until the user says otherwise. To try the other, set `toneMapping` in `content/atmospheres/catacomb.json` to `agx`.

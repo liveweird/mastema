@@ -57,6 +57,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Near grid** | The floor as cells of 2 m, each with the boxes that touch it, by which a sweep, a ray or a question of the ground finds the boxes near it. It changes no answer. See [ADR 0004](adr/0004-physics-engine.md#only-the-boxes-that-are-near). |
 | **Waypoint** | A place that a route leads through, with the height of the feet there. |
 | **Light source** | Anything that gives light: a torch, a brazier, a pyre, a shaft, glowing fungus, a rune. |
+| **Bearer** | A goblin that began the run with a lit [torch](design/ai.md#torches) in its hand. Nobody becomes one later. |
 | **Pyre** | A thing that burns where it lies, as a light source. |
 | **Shaft** | Daylight through a hole in the vault, as a light cone. |
 | **Light cone** | The narrow shape of a light that does not shine on every side: an axis and two angles. See [light](design/light.md). |

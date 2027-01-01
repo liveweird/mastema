@@ -1,3 +1,4 @@
+export { torchInHand } from './bear';
 export { burning } from './dress';
 export { generate, GENERATOR_VERSION } from './generate';
 export type {

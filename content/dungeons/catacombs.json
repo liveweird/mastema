@@ -69,6 +69,7 @@
     },
     { "character": "orc-brute", "chance": 0.5, "items": ["healing-potion"] }
   ],
+  "bearers": { "characters": ["goblin-skirmisher"], "count": { "least": 1, "most": 2 } },
   "dressing": {
     "glows": { "least": 2, "most": 4 },
     "shafts": { "least": 0, "most": 1 },

@@ -23,7 +23,7 @@ import { setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
-import { setAllAlight, setDoorsAlight, throwFlasks } from './alight';
+import { putOutStanding, setAllAlight, setDoorsAlight, throwFlasks } from './alight';
 import { timeDearest } from './dearest';
 import { withBot } from './difficulty/batch';
 import { withoutBrains } from './rooms';
@@ -287,6 +287,57 @@ it('guards who step out of a pile’s flames cost less than 1,000 µs a tick, no
   const ms = await watchDearest('dungeon 12, guards in the flames', room, setAllAlight);
   expect(ms).toBeLessThan(MOST_FOR_A_TICK);
 });
+
+/** In this dungeon a skirmisher of the third hall bears a torch, and one of another room. */
+const BEARING = 150;
+
+/** Those who began with a torch in the hand, but for the player. */
+const bearersOf = ({ lights }: Room): number[] =>
+  lights.flatMap(({ carriedBy }) => (carriedBy === null || carriedBy === 0 ? [] : [carriedBy]));
+
+/** Who lights a light again within what is timed, in a run of the room that began so. */
+async function kindlersIn(room: Room, begin: (sim: Sim) => void): Promise<number[]> {
+  const setup = setupOf(withBot(room), 1);
+  const world = await createWorld(setup.boxes);
+  try {
+    const sim = simOf(setup, world);
+    begin(sim);
+    const kindlers = new Set<number>();
+    while (sim.tick < TIMED) {
+      step(sim);
+      for (const event of sim.events) if (event.kind === 'kindled') kindlers.add(event.character);
+    }
+    return [...kindlers];
+  } finally {
+    world.destroy();
+  }
+}
+
+function putOutAndSetAlight(sim: Sim): void {
+  putOutStanding(sim);
+  setAllAlight(sim);
+}
+
+// One bearer is in the fight, and the other tends the lights of his room while it goes on.
+it.each([
+  ['their lights put out', putOutStanding],
+  ['their lights put out and every pile alight', putOutAndSetAlight],
+])(
+  'a dungeon with two bearers, %s, costs less than 1,000 µs a tick and no tick 8 ms',
+  async (what, begin) => {
+    const room = inTheThirdHall(BEARING);
+    const inHisHall = guardsOfHisHall(room).map((guard) => room.spawns.indexOf(guard));
+    const [fighter, tender] = bearersOf(room);
+    expect(inHisHall).toContain(fighter);
+    expect(inHisHall).not.toContain(tender);
+    expect(await kindlersIn(room, begin)).toContain(tender);
+    const name = `dungeon ${String(BEARING)}, two bearers, ${what}`;
+
+    await timeFight(name, room, begin);
+    const ms = await watchDearest(name, room, begin);
+    expect(ms).toBeLessThan(MOST_FOR_A_TICK);
+  },
+);
 
 // Watched, not held: the same fight in two other dungeons.
 it.each([12, 47])('prints the dearest tick of a fight in dungeon %i', async (seed) => {

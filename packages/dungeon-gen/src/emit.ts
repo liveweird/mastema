@@ -13,6 +13,7 @@ import type {
   Template,
 } from '@mastema/contracts';
 
+import { bearTorches } from './bear';
 import type { Board } from './board';
 import { burning, dress } from './dress';
 import { fill } from './fill';
@@ -167,7 +168,11 @@ export function emit(
   const { spawns, fights, worths } = fill({ board, cornerOf, joins }, kind, seed, attempt);
   // What is drawn goes after all that the templates have, so that no index moves. Only a pyre has
   // the places of the fire that it burns instead of (`burning`).
-  lights.push(...dressing.lights.map(({ of, spot }) => lightIn(of, cornerOf(spot))));
+  lights.push(
+    ...dressing.lights.map(({ of, spot }) => lightIn(of, cornerOf(spot))),
+    // Last of all, so that who bears a torch moves no other light.
+    ...bearTorches({ board, spawns, fights }, kind, seed, attempt),
+  );
   pieces.push(
     ...dressing.pieces.map(({ of, spot }) => ({
       ...of,

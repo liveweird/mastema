@@ -1,6 +1,7 @@
 // Sets alight before its first tick every thing that burns of a run but its doors, or every shut door,
 // for the player: the fire of a hand, whose doer a guard who sees it takes for his foe. And has him
-// throw flasks of oil, though a bot is the player, whose own would be refused.
+// throw flasks of oil, though a bot is the player, whose own would be refused. And puts out the
+// lights that stand, so that a bearer of a torch has dark ones to know.
 import type { Point, Sim } from '@mastema/sim';
 
 import { canCatch, ignite } from '../../../packages/sim/src/burnables';
@@ -55,5 +56,18 @@ export function throwFlasks(sim: Sim, places: readonly Point[]): void {
     him.intent.aim.x = x;
     him.intent.aim.z = z;
     throwFlask(running, him, rules, item);
+  }
+}
+
+/**
+ * Puts out, before the first tick, every light that stands and that a flame can light again. A bearer
+ * counts those that stood lit as the run was built, so he comes to know each that he sees.
+ */
+export function putOutStanding(sim: Sim): void {
+  if (sim.tick !== 0) throw new Error('Put out at the start');
+  for (const light of (sim as RunningSim).lights) {
+    if (!light.lit || light.carriedBy !== null || !light.source.kindle) continue;
+    light.lit = false;
+    light.brightness = 0;
   }
 }

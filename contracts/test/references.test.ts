@@ -263,8 +263,13 @@ function referenceProblems(files: Content): string[] {
     }
   }
   for (const [name, value] of Object.entries(files['dungeons'] ?? {})) {
-    const { atmosphere, drops } = value as DungeonKind;
+    const { atmosphere, drops, bearers } = value as Partial<DungeonKind> &
+      Pick<DungeonKind, 'atmosphere' | 'drops'>;
     known('atmospheres', atmosphere, `dungeons/${name}.json`);
+    // The kinds that a test breaks state no more than it is about.
+    for (const character of bearers?.characters ?? []) {
+      known('characters', character, `dungeons/${name}.json`);
+    }
     for (const [index, { character, items }] of drops.entries()) {
       known('characters', character, `dungeons/${name}.json`);
       for (const item of items) known('items', item, `dungeons/${name}.json`);
@@ -492,7 +497,12 @@ describe('the names in content', () => {
       personalities: { shy: { id: 'shy' } },
       atmospheres: { fair: { id: 'fair' } },
       dungeons: {
-        mine: { id: 'mine', atmosphere: 'fair', drops: [row('rat'), row('cat'), row('cat')] },
+        mine: {
+          id: 'mine',
+          atmosphere: 'fair',
+          drops: [row('rat'), row('cat'), row('cat')],
+          bearers: { characters: ['cat', 'bat'] },
+        },
       },
       rooms: {
         cellar: {
@@ -509,6 +519,7 @@ describe('the names in content', () => {
     };
 
     expect(referenceProblems(broken)).toEqual([
+      "dungeons/mine.json: names 'bat', which characters/ does not have",
       "dungeons/mine.json: names 'rat', which characters/ does not have",
       "dungeons/mine.json: names 'pebble', which items/ does not have",
       "dungeons/mine.json: names 'pebble', which items/ does not have",
