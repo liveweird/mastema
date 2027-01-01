@@ -185,6 +185,8 @@ const REJECTED: [string, string[]][] = [
       `/supplies/ammunition/0: must have required property 'most' {"missingProperty":"most"}`,
       '/supplies/ammunition/0/kind: must NOT have fewer than 1 characters {"limit":1}',
       '/supplies/ammunition/0/count: must be >= 0 {"comparison":">=","limit":0}',
+      '/fearsFire/keeps: must be >= 0 {"comparison":">=","limit":0}',
+      '/fearsFire/fear: must be <= 1 {"comparison":"<=","limit":1}',
     ],
   ],
   [

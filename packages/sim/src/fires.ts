@@ -23,6 +23,11 @@ export interface Fire {
   readonly radius: number;
   /** How near it the edge of a broad body burns, in metres (`reachOf`). */
   readonly edge: number;
+  /**
+   * How far from it a brain keeps, in metres, where that is farther than it burns: only of a fire as
+   * one brain takes it, and left out elsewhere (`roundOf`).
+   */
+  readonly keeps?: number;
 }
 
 /** Whether a flame can be taken from a light: from one that can be put out, or that burns. */
@@ -87,6 +92,13 @@ export const firesOf = (lights: readonly LightPlacement[]): Fire[] =>
  */
 export const reachOf = ({ radius, edge }: Pick<Fire, 'radius' | 'edge'>, body: number): number =>
   Math.max(radius, body + edge);
+
+/**
+ * How far from a flame a brain with a body of this radius keeps its middle: as far as the fire burns
+ * it, or `keeps` where that is farther. Ways go round it; whom it burns goes by `reachOf` alone.
+ */
+export const roundOf = (fire: Pick<Fire, 'radius' | 'edge' | 'keeps'>, body: number): number =>
+  Math.max(reachOf(fire, body), fire.keeps ?? 0);
 
 /**
  * Whether a fire reaches up or down to a body of this height with its feet at `feet`: some height

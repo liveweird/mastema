@@ -1,6 +1,7 @@
 // What a character drawn with shapes is made of, and where each part sits. No engine here, so that
 // tests run it in Node.
-import type { Character } from '@mastema/contracts';
+
+import type { Stats } from '@mastema/sim';
 
 import { bladeLength, bladeMiddle, createStance, stanceOf } from './stance';
 
@@ -24,7 +25,7 @@ export interface Part {
 }
 
 /** The colours of each side. Under torchlight a blue turns dull and only a strong green stays one. */
-const SIDES: Record<Character['side'], { readonly body: Colour; readonly face: Colour }> = {
+const SIDES: Record<Stats['side'], { readonly body: Colour; readonly face: Colour }> = {
   adventurers: { body: [0.46, 0.55, 0.8], face: [0.95, 0.72, 0.45] },
   greenskins: { body: [0.2, 0.75, 0.12], face: [0.85, 0.95, 0.2] },
 };
@@ -34,7 +35,7 @@ const STEEL: Colour = [0.8, 0.84, 0.9];
  * The blade of each side, its width in radii. A goblin's is broad and pale, for the player reads its
  * windup to parry.
  */
-const BLADES: Record<Character['side'], { readonly colour: Colour; readonly width: number }> = {
+const BLADES: Record<Stats['side'], { readonly colour: Colour; readonly width: number }> = {
   adventurers: { colour: STEEL, width: 0.26 },
   greenskins: { colour: [0.98, 0.95, 0.82], width: 0.58 },
 };
@@ -86,7 +87,7 @@ const STANDING = {
  * A body with a face, a crest that points ahead, a weapon on the right and a shield on the left.
  * `glow` is what every part gives off alike, or 'own' for the player's figure.
  */
-export function partsOf(character: Character, glow: number | 'own'): readonly Part[] {
+export function partsOf(character: Stats, glow: number | 'own'): readonly Part[] {
   const { side, radius, height, eyeHeight } = character;
   const part = (
     name: Part['name'],
@@ -143,7 +144,7 @@ export function partsOf(character: Character, glow: number | 'own'): readonly Pa
 }
 
 /** The two eyes of a goblin, to either side of the middle of its face; others have none that show. */
-export function eyesOf({ side, radius, eyeHeight }: Character) {
+export function eyesOf({ side, radius, eyeHeight }: Stats) {
   if (side !== 'greenskins') return null;
   return {
     at: { x: radius * 0.34, y: eyeHeight, z: radius * 1.16 },

@@ -5,9 +5,15 @@ import { cosDegrees, sinDegrees } from './angles';
 import type { Pace } from './commands';
 import type { Point } from './world-query';
 
+/**
+ * A character as a run takes it: a run without any fire leaves `fearsFire` out, and then it has no
+ * fear of one.
+ */
+export type Stats = Omit<Character, 'fearsFire'> & Partial<Pick<Character, 'fearsFire'>>;
+
 /** A character to put into a new simulation. */
 export interface CharacterSpawn {
-  readonly character: Character;
+  readonly character: Stats;
   /** The skills that the character names. */
   readonly skills: readonly Skill[];
   /** What a brain fights by, for this character. */
@@ -50,9 +56,9 @@ export interface SimCharacter {
   /** Its place in the list of spawns, and in `sim.characters`. */
   readonly id: number;
   /** What content states of it: its own copy, made at spawn and never changed. */
-  readonly base: Readonly<Character>;
+  readonly base: Readonly<Stats>;
   /** Its numbers now: `base` and what its effects make of it. Every rule reads these. */
-  readonly stats: Readonly<Character>;
+  readonly stats: Readonly<Stats>;
   /** Multiplies the windup of its skills, by its effects. */
   readonly windupFactor: number;
   /** Whether no effect on it forbids a dodge. */
@@ -73,7 +79,7 @@ export interface SimCharacter {
 
 /** A character as the simulation itself sees it: what `step` may change. */
 export interface RunningCharacter extends SimCharacter {
-  readonly stats: Character;
+  readonly stats: Stats;
   windupFactor: number;
   canDodge: boolean;
   /** Those of the weapon in its hand: `arms.ts` alone changes them, each at its place. */

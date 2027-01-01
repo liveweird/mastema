@@ -1,7 +1,6 @@
 // The characters drawn with plain shapes. The picture follows the simulation: nothing about a
 // character is decided here.
-import type { Character } from '@mastema/contracts';
-import type { SimCharacter } from '@mastema/sim';
+import type { SimCharacter, Stats } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import { figureTag } from '../../feel/view';
@@ -34,7 +33,7 @@ interface Held {
 
 const middle = { x: 0, y: 0, z: 0 };
 
-function hold({ body, weapon, shield }: Held, stats: Character, stance: Stance): void {
+function hold({ body, weapon, shield }: Held, stats: Stats, stance: Stance): void {
   body.setLocalPosition(0, -stance.sink, 0);
   // A turn about z above 0 tips the head towards −x, which is its right.
   body.setLocalEulerAngles(stance.lean, 0, -stance.roll);

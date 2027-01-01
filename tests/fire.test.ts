@@ -28,7 +28,7 @@ const interact: Command = { kind: 'interact', character: WARRIOR };
  * The room with the Warrior before the first of the two barrels, his torch lit, and one goblin with
  * its own brain facing him from this place.
  */
-function scene(seed: number, x: number, z: number): Sim {
+function scene(seed: number, x: number, z: number, who = 'goblin-skirmisher'): Sim {
   const [warrior] = room.spawns;
   if (!warrior) throw new Error('The room has no spawn');
   const changed: Room = {
@@ -37,9 +37,9 @@ function scene(seed: number, x: number, z: number): Sim {
     spawns: [
       { ...warrior, position: { x: -1, y: 0, z: 1 }, facing: 90 },
       {
-        character: 'goblin-skirmisher',
+        character: who,
         control: 'brain',
-        personality: 'goblin-skirmisher',
+        personality: who,
         position: { x, y: 0, z },
         facing: (Math.atan2(1 - z, -1 - x) * 180) / Math.PI,
       },
@@ -73,11 +73,12 @@ describe('a barrel that burns in the room of fire', () => {
     expect(describeSenses(sim, GOBLIN).lights[spare]?.tick).toBeGreaterThan(0);
   });
 
-  // Behind the barrel that he sets alight, and so through or round its flames.
+  // Behind the barrel that he sets alight, and so through or round its flames: one that does not fear
+  // fire. What goblins do about it is asked in fear-of-fire.test.ts.
   it.each([1, 2, 3, 4])(
-    'does not stop a goblin that comes for him from behind it (seed %i)',
+    'does not stop an orc that comes for him from behind it (seed %i)',
     (seed) => {
-      const sim = scene(seed, -1, 4.8);
+      const sim = scene(seed, -1, 4.8, 'orc-warrior');
       let nearest = apart(sim);
 
       run(sim, 90, interact);

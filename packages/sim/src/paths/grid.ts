@@ -3,7 +3,7 @@
 import { createNear, type Near } from '../near';
 import { withinStep } from '../footing';
 import { level, moreThanStep } from '../sweep';
-import { type Fire, reachesHeight, reachOf } from '../fires';
+import { type Fire, reachesHeight, reachOf, roundOf } from '../fires';
 import type { Body, Box, Point, SweepHit } from '../world-query';
 import { flatLayers, type Layers } from './layers';
 
@@ -205,7 +205,7 @@ export function burnsOn(
   for (const fire of fires) {
     const { x, y, z, radius } = fire;
     if (!reachesHeight(y, radius, feet, height)) continue;
-    const room = reachOf(fire, body) + MARGIN;
+    const room = roundOf(fire, body) + MARGIN;
     const along = length > 0 ? ((x - fromX) * wayX + (z - fromZ) * wayZ) / length : 0;
     const share = Math.max(0, Math.min(1, along));
     const dx = fromX + wayX * share - x;
@@ -235,7 +235,7 @@ export function untilFire(
   for (const fire of fires) {
     const { x, y, z, radius } = fire;
     if (!reachesHeight(y, radius, feet, height)) continue;
-    const room = reachOf(fire, body) + MARGIN;
+    const room = roundOf(fire, body) + MARGIN;
     const dx = x - from.x;
     const dz = z - from.z;
     const along = (dx * wayX + dz * wayZ) / length;

@@ -204,7 +204,8 @@ describe('a brain at its post beside a barrel that is set alight', () => {
     const reaction = secondsToTicks(thinks.reaction);
     const [body] = sim.characters;
     const reach = reachOf(burns, body?.stats.radius ?? 0);
-    const inside = (): boolean => Math.hypot(body?.position.x ?? 0, body?.position.z ?? 0) <= reach;
+    const off = (): number => Math.hypot(body?.position.x ?? 0, body?.position.z ?? 0);
+    const inside = (): boolean => off() <= reach;
     ignite(sim as RunningSim, 0, -1);
     const lit = sim.tick;
     let late = 0;
@@ -217,6 +218,8 @@ describe('a brain at its post beside a barrel that is set alight', () => {
     }
 
     expect({ late, caught, dead: body?.dead }).toEqual({ late: 0, caught: false, dead: false });
+    // One that fears fire goes on until it is about as far as it keeps off.
+    if ((body?.stats.fearsFire?.keeps ?? 0) > 0) expect(off()).toBeGreaterThanOrEqual(2.7);
   });
 });
 

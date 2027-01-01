@@ -32,6 +32,7 @@
 
 ## Things that burn
 
+- A character states `fearsFire` ([ai](../docs/design/ai.md#fear-of-fire)), all 0 for one that has none.
 - A kind of thing that burns is a file of `content/burnables/`. How far it burns and what that gives are the `burns` of its light source, which states `putOut` and `kindle` null. Kinds that may stand together share one source, for they share a light.
 - A thing within `fire.heat` of another, or of a pyre, catches from it: in a room, what must not catch stands farther off. A room states its `burnables`, `[]` where it has none, and what is solid in it then comes from `boxesOf(room, PIECES, BURNABLES)`.
 - An effect with `rolledOut` is one that a dodge takes off, and every brain that may dodge then dodges for it. One who burns shines by the light source that `fire.catches` names, which burns nobody itself.
