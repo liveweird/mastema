@@ -15,7 +15,11 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire steps 10 to 12:** oil, goblins with torches, and the close with its release candidate.
+- [new] **Fire steps 10 to 12:** what a player sees of the oil and where he finds it, goblins with torches, and the close with its release candidate.
+- [new] **A flask that breaks on a body.** Oil thrown at an enemy stops at him, and he is oiled.
+- [new] **A marking for where a flask lands,** shown while it is aimed.
+- [new] **Webs that catch from a fire,** as the fire of oil under one.
+- [new] **Guards that drop oil,** as they drop potions.
 - [new] **A key of its own for setting alight.** A door is set alight by `F` with the guard key held (M8, step 9).
 - [new] **An open door that burns.** Only a shut one catches.
 - [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).

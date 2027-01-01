@@ -78,6 +78,7 @@ function isAtADoor(view: View, place: Point): boolean {
  */
 function isBySeen(view: View, thing: Kindling): boolean {
   const { seen, lore } = view;
+  if (thing.there === false) return false;
   const share = thing.door ? AT_A_DOOR : lore.share;
   for (let at = 0; at < seen.count; at += 1) {
     const place = seen.places[at];

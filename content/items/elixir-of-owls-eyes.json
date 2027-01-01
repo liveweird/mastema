@@ -9,5 +9,6 @@
     "heals": null,
     "gives": "owls-eyes"
   },
-  "wield": null
+  "wield": null,
+  "throw": null
 }

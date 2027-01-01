@@ -105,6 +105,11 @@ export function hashByBytes(sim: Sim): number {
     const { stage, since, fuel, light, by, warmth } = burnables;
     hash = addValue(hash, [stage, since, fuel, light, by, warmth]);
   }
+  // And only one with a flask, where each pool lies and what was thrown.
+  if (burnables && burnables.loose.length > 0) {
+    for (const thing of burnables.loose) hash = addValue(hash, burnables.places[thing]?.position);
+    hash = addValue(hash, running.flasks?.thrown);
+  }
   // And only one in which a flame was used, whose the spare lights are and who stands in flames.
   if (flames?.used) {
     const { spares, host, swell, since, last, at, felt, from, reach, first, known } = flames;

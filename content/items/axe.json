@@ -12,5 +12,6 @@
       { "for": "overhead-smash", "skill": "sunder" },
       { "for": "whirlwind", "skill": "hamstring" }
     ]
-  }
+  },
+  "throw": null
 }

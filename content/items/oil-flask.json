@@ -1,0 +1,10 @@
+{
+  "id": "oil-flask",
+  "name": "Flask of oil",
+  "piece": "oil-flask",
+  "slot": "oil",
+  "most": 2,
+  "drink": null,
+  "wield": null,
+  "throw": { "spills": "oil", "range": 10, "seconds": 0.7, "noise": 8 }
+}

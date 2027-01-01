@@ -258,8 +258,10 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
     'src/footing': ['footingAt'],
     'src/stride': ['atOneHeight', 'Crowd', 'meetBody', 'Mover', 'shapeOf', 'stride'],
   },
-  // The door counts the arrows in a brain's own quivers.
+  // The door counts the arrows in a brain's own quivers, and writes where oil has been spilt into
+  // the things that it knows.
   'src/brain/index.ts': {
+    'src/flasks': ['placePools'],
     'src/projectiles': ['countArrows'],
     'src/carried': ['torchOf'],
     'src/flames': ['feelFlames'],
@@ -313,6 +315,8 @@ const DOOR_READS = [
   'recalledAt(sim, id, other.id)',
   // Whether its own hand holds a torch.
   'torchOf(sim, id)',
+  // Where the pools of oil lie, which it knows as it knows the things that burn.
+  'placePools(sim, view.kindling)',
   // Where and when it last stood in flames itself.
   'feelFlames(sim.flames, id, view.own.flames)',
   // Where the fires are that it has seen, as it knew one reaction ago.

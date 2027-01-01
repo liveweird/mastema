@@ -6,5 +6,6 @@
   "most": 0,
   "drink": { "seconds": 0 },
   "wield": { "seconds": 0, "skills": [{ "for": "" }] },
+  "throw": { "spills": "", "range": 0 },
   "tastes": "bitter"
 }

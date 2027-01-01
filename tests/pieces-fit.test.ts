@@ -44,6 +44,7 @@ const DRAWN_ONLY = [
   'ledger-a',
   'ledger-b',
   'ledger-c',
+  'oil-flask',
   'phial-owls-eyes',
   'phial-stoneskin',
   'phial-swiftness',

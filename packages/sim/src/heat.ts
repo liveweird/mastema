@@ -1,9 +1,11 @@
 // What sets a thing alight besides a hand (docs/design/light.md#things-that-burn): the heat of a fire
-// near it, a torch that comes down beside it and a burning arrow that comes to rest by it. No chance is drawn, and neither turns on the order
-// in which things, lights or characters are listed.
+// near it, a torch that comes down beside it, a burning arrow that comes to rest by it, and for oil
+// that lands, either of the two that is there already. No chance is drawn, and none turns on the order
+// in which things, lights, arrows or characters are listed.
 import { canCatch, heatAway, ignite, inLine, type Burnables, type Warmer } from './burnables';
 import { leftBy } from './carried';
 import { faceTowards, isInDoor } from './doors';
+import { arrowFlame } from './projectiles/alight';
 import { byPlace } from './flames';
 import type { RunningLight, RunningSim } from './sim';
 import { TOUCH } from './sweep';
@@ -87,6 +89,35 @@ function isClearTo(sim: RunningSim, burnables: Burnables, thing: number, positio
 }
 
 /**
+ * How far from a thing, seen from above, a flame at rest at `position` is that could set it alight,
+ * squared: within `near` of its middle, or of a door's leaf, or of its side where `beside`, lying no
+ * lower than its foot and no more than `above` over its top, and in a clear line. Else Infinity.
+ */
+function reachOfFlame(
+  sim: RunningSim,
+  burnables: Burnables,
+  thing: number,
+  position: Point,
+  near: number,
+  beside: boolean,
+  above: number,
+): number {
+  const { places, tops, doors } = burnables;
+  const place = places[thing];
+  const top = tops[thing];
+  if (!place || !top || !canCatch(sim, thing)) return Infinity;
+  // The flame of a door is in its middle, so its top is its height further up.
+  const crown = (doors[thing] ?? -1) < 0 ? top.y : top.y + place.height;
+  // A pool is as flat as the floor, and what rests on that floor may be a hair under it.
+  const under = place.loose ? TOUCH : 0;
+  if (position.y < place.position.y - under || position.y > crown + above + TOUCH) return Infinity;
+  const apart = heatAway(burnables, thing, position);
+  const reach = beside ? place.radius + near : near;
+  if (apart > reach * reach || !isClearTo(sim, burnables, thing, position)) return Infinity;
+  return apart;
+}
+
+/**
  * The thing that can catch and that a flame at rest at `position` sets alight: the nearest, within
  * `near` of its middle, or of a door's leaf, seen from above, or of its side where `beside`, lying no
  * lower than its foot and no more than `above` over its top. -1 for none.
@@ -99,21 +130,13 @@ function touched(
   beside: boolean,
   above: number,
 ): number {
-  const { places, tops, order, doors } = burnables;
+  const { order } = burnables;
   let found = -1;
   let nearest = Infinity;
   for (let at = 0; at < order.length; at += 1) {
     const thing = order[at] ?? 0;
-    const place = places[thing];
-    const top = tops[thing];
-    if (!place || !top || !canCatch(sim, thing)) continue;
-    // The flame of a door is in its middle, so its top is its height further up.
-    const crown = (doors[thing] ?? -1) < 0 ? top.y : top.y + place.height;
-    if (position.y < place.position.y || position.y > crown + above + TOUCH) continue;
-    const apart = heatAway(burnables, thing, position);
-    const reach = beside ? place.radius + near : near;
-    if (apart > reach * reach || apart >= nearest) continue;
-    if (!isClearTo(sim, burnables, thing, position)) continue;
+    const apart = reachOfFlame(sim, burnables, thing, position, near, beside, above);
+    if (apart >= nearest) continue;
     found = thing;
     nearest = apart;
   }
@@ -167,4 +190,44 @@ export function kindleByArrow(sim: RunningSim, at: Point, by: number): void {
   if (!burnables || near === undefined) return;
   const thing = touched(sim, burnables, at, near, true, near);
   if (thing >= 0) ignite(sim, thing, by);
+}
+
+/** The flame at rest that lights oil as it lands, as `kindleAsItLies` finds it. */
+const lying = { apart: Infinity, by: -1, at: { x: 0, y: 0, z: 0 } };
+
+/** Takes a flame at rest for `lying` if it is the nearest to the pool so far, or by where it is. */
+function offer(apart: number, position: Point, by: number): void {
+  if (apart === Infinity || apart > lying.apart) return;
+  if (apart === lying.apart && byPlace(position, lying.at) >= 0) return;
+  lying.apart = apart;
+  lying.by = by;
+  Object.assign(lying.at, position);
+}
+
+/**
+ * Sets alight the pool that has just been laid, if a flame lies by it already: a lit torch that nobody
+ * holds, as near as one that comes down, or else a burning arrow at rest. It is the doing of whoever
+ * had the nearest of the torches last, or loosed the nearest of the arrows.
+ */
+export function kindleAsItLies(sim: RunningSim, thing: number): void {
+  const { burnables, rules, lights, arrows, flames } = sim;
+  const fire = rules?.combat.fire;
+  if (!burnables || !fire) return;
+  lying.apart = Infinity;
+  const { lies } = rules.combat.torch;
+  for (const { lit, carriedBy, thrown, lastCarrier, position } of lights) {
+    if (!lit || lastCarrier === null || carriedBy !== null || thrown) continue;
+    const apart = reachOfFlame(sim, burnables, thing, position, fire.landed, false, lies);
+    offer(apart, position, lastCarrier);
+  }
+  const { near } = fire.arrow;
+  for (let place = 0; lying.apart === Infinity && place < arrows.length; place += 1) {
+    const arrow = arrows[place];
+    const left = arrowFlame(sim, place);
+    // One in the air burns until it comes to rest, and lights what it lands by then.
+    if (!arrow || left === 0 || left === Infinity) continue;
+    const apart = reachOfFlame(sim, burnables, thing, arrow.position, near, true, near);
+    offer(apart, arrow.position, flames?.arrows.by[place] ?? -1);
+  }
+  if (lying.apart < Infinity) ignite(sim, thing, lying.by);
 }

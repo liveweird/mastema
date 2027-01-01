@@ -142,6 +142,8 @@ export interface Placed {
   readonly facing?: number;
   readonly control?: Spawn['control'];
   readonly everySeconds?: number;
+  /** The ids of the items that it starts with. */
+  readonly carries?: readonly string[];
 }
 
 export function placed({
@@ -153,6 +155,7 @@ export function placed({
   facing = 0,
   control = 'player',
   everySeconds = 2,
+  carries,
 }: Placed): CharacterSpawn {
   return {
     character: stats,
@@ -161,6 +164,7 @@ export function placed({
     control,
     position: { x, y, z },
     facing,
+    ...(carries && { carries: [...carries] }),
   };
 }
 

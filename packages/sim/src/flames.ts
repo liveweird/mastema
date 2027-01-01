@@ -90,12 +90,17 @@ export interface Flames {
 /** Orders places of the world, so that what is equal in all else is settled by where it is. */
 export const byPlace = (a: Point, b: Point): number => a.x - b.x || a.z - b.z || a.y - b.y;
 
-/** Where the fires of a new run are: its lights that burn, and the feet of the things that can. */
+/**
+ * Where the fires of a new run are: its lights that burn, and the feet of the things that can. A pool
+ * of oil is nowhere yet.
+ */
 const firePlaces = (
   lights: readonly LightPlacement[],
   things: readonly BurnablePlacement[],
 ): Point[] =>
-  [...lights.filter(({ source }) => source.burns), ...things].map(({ position }) => position);
+  [...lights.filter(({ source }) => source.burns), ...things.filter(({ loose }) => !loose)].map(
+    ({ position }) => position,
+  );
 
 /**
  * The flames of a new run, or `null` for one without a fire or without the rules of it, which hashes
@@ -110,7 +115,8 @@ export function createFlames(
   arrows: number,
 ): Flames | null {
   const fire = rules?.combat.fire;
-  if (!fire || firePlaces(lights, things).length === 0) return null;
+  const none = firePlaces(lights, things).length === 0 && !things.some(({ loose }) => loose);
+  if (!fire || none) return null;
   const body = rules.bodyFire;
   if (body?.id !== fire.catches.light) {
     throw new Error(`There is no light '${fire.catches.light}' for one who burns`);
@@ -180,6 +186,9 @@ export function feelFlames(
   Object.assign(out.from, flames?.from[character]);
 }
 
+/** Where the spare lights wait in a run whose only fire may be that of a flask. */
+const NOWHERE: Point = { x: 0, y: 0, z: 0 };
+
 /**
  * The spare lights of a new run, dark, to follow its own. They wait where the fire is that comes first
  * by where it stands, so that the order of no list moves them.
@@ -189,7 +198,7 @@ export function spareLights(
   lights: readonly LightPlacement[],
   things: readonly BurnablePlacement[],
 ): LightPlacement[] {
-  const [position] = firePlaces(lights, things).sort(byPlace);
-  if (!flames || !position) return [];
+  const [position = NOWHERE] = firePlaces(lights, things).sort(byPlace);
+  if (!flames) return [];
   return flames.spares.map(() => ({ source: flames.body, position, lit: false }));
 }

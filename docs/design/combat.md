@@ -330,6 +330,18 @@ A weapon is an item of the slot `weapon`: he changes to it and back, and it is n
 | Overhead Smash | Sunder | straight ahead and breaks a guard; every hit bleeds, and none wounds the head |
 | Whirlwind | Hamstring | one low cut that wounds the leg; a cooldown of 8 s |
 
+## Oil
+
+The flask of oil, `oil-flask`, is an [item](#finds) of a third slot, `oil`: it is neither drunk nor wielded but thrown (`throw` of its file: the kind of pool that it spills, its range, its time and its noise). One carries 2 at most. **No room and no dungeon holds one yet,** and no key or button throws it. The code is `packages/sim/src/flasks.ts`.
+
+- **It is thrown** by `use` with its id, at the point aimed at, as a [torch](light.md#carried-lights) is: level with the thrower's feet, 10 m at most, in 0.7 s, past no wall. No windup, and no brain throws one. The refusals are `unknown` to a brain, `supplies` with none left and `committed` in the middle of an action. A torch in the other hand stays there. The event is `threw`.
+- **It breaks** where it comes down, on whatever is there, and leaves a **pool**: a [thing that burns](light.md#things-that-burn) of the kind `oil`, 1.5 m across and flat, which stops no body, blow, arrow or eye. The breaking is heard 8 m, as a torch that lands is, and the event is `spilt`. A body in the way does not stop it, and it harms nobody.
+- **Its oil burns as it lands** where its thrower held a lit torch as he threw, and it is then his doing. Else a lit torch that lies within `landed` (1 m) of it, or a burning arrow at rest within `fire.arrow.near` of its edge, sets it alight, by the nearest: a torch before an arrow.
+- **A dark pool lasts for good,** and is set alight as any thing is: by the hand with a lit torch (1 s, heard 4 m), a torch that comes down beside it, a burning arrow or the heat of a fire, which needs only 0.5 s.
+- **Burning, it lasts 6 s** and gives the light of a wood fire. It scorches who has his middle within 0.75 m of its middle, but nobody through stone or a shut door. It is scattered by no blow. Snuff puts it out, and it is dark oil again with the fuel that is left.
+- **A door.** Oil that can still burn, with its middle in the box of a door, holds the door open, and so does a flask that flies through it. A pool on the top of a door comes down as the door opens.
+- **Nothing is made in a run.** A run needs a pool of the kind for each flask on its floors or in a hand, which is nowhere until its flask has broken. Two thrown on one tick take their pools by where they go, so the order of the list of characters decides nothing.
+
 ## Quenching
 
 A skill that states `quenches` puts out a flame from afar (`combat/quench.ts`). In `content/` the Rogue's Snuff alone does: it costs 10 energy, waits 4 s, and lays a circle of 0.6 m up to 8 m off, which lies still from its first tick. **As it becomes active,** on the tick on which its windup ends, one flame goes out in its area, that of a light or of a [thing that burns](light.md#things-that-burn): the one nearest to the middle. Of a light and a thing as near it is the light, of two lights as near the one listed first, and of two things the first by where they stand. A light goes out only if all of these hold:

@@ -595,6 +595,7 @@ describe('a potion that is finished on the tick of a blow', () => {
         most: 2,
         drink: { seconds: 1, heals: 40, gives: null },
         wield: null,
+        throw: null,
       },
     },
   };

@@ -9,43 +9,50 @@ it('every effect that a skill gives is in content', () => {
   }
 });
 
-describe.each(Object.values(ITEMS))('the item $id', ({ slot, most, drink, wield }) => {
-  it('is drunk or wielded, never both, and wielded where it is a weapon', () => {
-    const weapon = slot === 'weapon';
-    expect([drink !== null, wield !== null]).toEqual([!weapon, weapon]);
-  });
+describe.each(Object.values(ITEMS))(
+  'the item $id',
+  ({ slot, most, drink, wield, throw: thrown }) => {
+    it('is drunk, wielded or thrown, exactly one, and wielded where it is a weapon', () => {
+      const weapon = slot === 'weapon';
+      expect([drink !== null, wield !== null, thrown !== null]).toEqual([
+        !weapon && slot !== 'oil',
+        weapon,
+        slot === 'oil',
+      ]);
+    });
 
-  it('does something as it is drunk: it heals, or it gives an effect that there is', () => {
-    if (!drink) return;
-    expect(drink.heals !== null || drink.gives !== null).toBe(true);
-    if (drink.gives !== null) expect(Object.keys(EFFECTS)).toContain(drink.gives);
-  });
+    it('does something as it is drunk: it heals, or it gives an effect that there is', () => {
+      if (!drink) return;
+      expect(drink.heals !== null || drink.gives !== null).toBe(true);
+      if (drink.gives !== null) expect(Object.keys(EFFECTS)).toContain(drink.gives);
+    });
 
-  // By the skills that he holds the rules tell which weapon it is.
-  it('replaces each skill once, by one that no character has', () => {
-    const swaps = wield?.skills ?? [];
-    const own = Object.values(CHARACTERS).flatMap(({ skills }) => skills);
+    // By the skills that he holds the rules tell which weapon it is.
+    it('replaces each skill once, by one that no character has', () => {
+      const swaps = wield?.skills ?? [];
+      const own = Object.values(CHARACTERS).flatMap(({ skills }) => skills);
 
-    expect(new Set(swaps.map((swap) => swap.for)).size).toBe(swaps.length);
-    expect(new Set(swaps.map((swap) => swap.skill)).size).toBe(swaps.length);
-    expect(swaps.filter((swap) => own.includes(swap.skill))).toEqual([]);
-  });
+      expect(new Set(swaps.map((swap) => swap.for)).size).toBe(swaps.length);
+      expect(new Set(swaps.map((swap) => swap.skill)).size).toBe(swaps.length);
+      expect(swaps.filter((swap) => own.includes(swap.skill))).toEqual([]);
+    });
 
-  // The picture makes its marking once, at the load, and the line of a shot goes by the skills that
-  // he has there (render/markings).
-  it('gives no skill that aims along a line', () => {
-    for (const swap of wield?.skills ?? []) {
-      expect(entry(SKILLS, swap.skill).aim.kind, swap.skill).not.toBe('line');
-    }
-  });
+    // The picture makes its marking once, at the load, and the line of a shot goes by the skills that
+    // he has there (render/markings).
+    it('gives no skill that aims along a line', () => {
+      for (const swap of wield?.skills ?? []) {
+        expect(entry(SKILLS, swap.skill).aim.kind, swap.skill).not.toBe('line');
+      }
+    });
 
-  // The room of a slot is one, whatever lies in it.
-  it('states the most of its slot as every other item of it does', () => {
-    const others = Object.values(ITEMS).filter((item) => item.slot === slot);
+    // The room of a slot is one, whatever lies in it.
+    it('states the most of its slot as every other item of it does', () => {
+      const others = Object.values(ITEMS).filter((item) => item.slot === slot);
 
-    expect(others.map((item) => item.most)).toEqual(others.map(() => most));
-  });
-});
+      expect(others.map((item) => item.most)).toEqual(others.map(() => most));
+    });
+  },
+);
 
 it('a cut or a thrust of the duel bleeds only when it is critical', () => {
   for (const id of ['cleave', 'goblin-stab', 'goblin-lunge']) {

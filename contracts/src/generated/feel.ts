@@ -464,6 +464,14 @@ export interface Feel {
      */
     scattered: Answer;
     /**
+     * When a flask of oil leaves a hand.
+     */
+    threw: Answer;
+    /**
+     * When a flask of oil breaks.
+     */
+    spilt: Answer;
+    /**
      * When a wooden door has burnt through.
      */
     burntThrough: Answer;

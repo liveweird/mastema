@@ -82,7 +82,7 @@ describe('the signs of the mouse', () => {
 
 describe('the pictures', () => {
   /** Those that are not drawn yet: a new one of content stands here until it is. */
-  const NOT_DRAWN: readonly string[] = [];
+  const NOT_DRAWN: readonly string[] = ['icon/item/oil-flask'];
 
   it('are there for every skill, item, ammunition and effect, but those not drawn yet', () => {
     const asked = [

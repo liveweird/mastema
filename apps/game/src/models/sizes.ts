@@ -85,6 +85,10 @@ export const DRAWN: Readonly<Record<string, Corners>> = {
     [-0.5, -0.09, -1.05],
     [0.5, 0.03, 1.05],
   ],
+  'oil-flask': [
+    [-0.17, 0, -0.17],
+    [0.21, 0.33, 0.17],
+  ],
   'phial-owls-eyes': PHIAL,
   'phial-stoneskin': PHIAL,
   'phial-swiftness': PHIAL,

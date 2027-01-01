@@ -7,7 +7,10 @@ import { TOUCH } from './sweep';
 import { secondsToTicks } from './time';
 import type { Point } from './world-query';
 
-/** A torch in the air: straight to where something stops it, and from there straight down. */
+/**
+ * What is in the air, a torch or a flask of oil (`flasks.ts`): straight to where something stops it,
+ * and from there straight down.
+ */
 export interface Throw {
   readonly from: Point;
   readonly stop: Point;
@@ -16,7 +19,7 @@ export interface Throw {
   readonly since: number;
 }
 
-/** How far in front of what stopped it a torch falls, in metres. */
+/** How far in front of what stopped it a thrown thing falls, in metres. */
 const CLEAR = 0.05;
 
 /** The light in the hand of a character, lit or not; `undefined` for one with a free hand. */
@@ -83,21 +86,22 @@ const between = (a: Point, b: Point, share: number): Point => ({
 });
 
 /**
- * Throws what it carries at the point it aims at, level with its feet, or straight ahead as far as it
- * can. The first solid thing on the way stops it. From there, or from the end of its way, it falls to
- * whatever is under it. Returns false when its hand is empty.
+ * The way of what a character throws from `from`, which it keeps, on this tick: at the point that he
+ * aims at, level with his feet, or straight ahead as far as `range`, to lie `lies` over what it comes
+ * down on. The first solid thing on the way stops it. From there, or from the end of its way, it
+ * falls to whatever is under it.
  */
-export function throwTorch(sim: RunningSim, character: RunningCharacter, rules: SimRules): boolean {
-  const light = torchOf(sim, character.id);
-  if (!light) return false;
-  const { lies, throw: thrown } = rules.combat.torch;
-  const { position, facing, intent } = character;
-  hold(light.position, character);
-  const from = { ...light.position };
-  const x = intent.aiming ? intent.aim.x - from.x : facing.x * thrown.range;
-  const z = intent.aiming ? intent.aim.z - from.z : facing.z * thrown.range;
+export function wayOf(
+  sim: RunningSim,
+  { position, facing, intent }: RunningCharacter,
+  from: Point,
+  range: number,
+  lies: number,
+): Throw {
+  const x = intent.aiming ? intent.aim.x - from.x : facing.x * range;
+  const z = intent.aiming ? intent.aim.z - from.z : facing.z * range;
   const far = Math.sqrt(x * x + z * z);
-  const share = far > thrown.range ? thrown.range / far : 1;
+  const share = far > range ? range / far : 1;
   const goal = { x: from.x + x * share, y: position.y + lies, z: from.z + z * share };
 
   const met = sim.world.ray(from, goal);
@@ -106,9 +110,49 @@ export function throwTorch(sim: RunningSim, character: RunningCharacter, rules: 
   const lying = { x: stop.x, y: restOf(sim, stop) + lies, z: stop.z };
   // On something high it may have come down lower than it lies. It gets up only where there is room.
   const to = lying.y > stop.y && sim.world.ray(stop, lying) !== Infinity ? stop : lying;
-  light.thrown = { from, stop, to, since: sim.tick };
+  return { from, stop, to, since: sim.tick };
+}
+
+/** Throws what it carries from its hand, as `wayOf` says. Returns false when its hand is empty. */
+export function throwTorch(sim: RunningSim, character: RunningCharacter, rules: SimRules): boolean {
+  const light = torchOf(sim, character.id);
+  if (!light) return false;
+  const { lies, throw: thrown } = rules.combat.torch;
+  hold(light.position, character);
+  light.thrown = wayOf(sim, character, { ...light.position }, thrown.range, lies);
   leaves(sim, character, light);
   return true;
+}
+
+/**
+ * Writes into `out` where a throw that lasts `ticks` is on the tick `tick`, and returns whether it
+ * has come to the end of its way. It allocates nothing.
+ */
+export function placeOnWay(
+  { from, stop, to, since }: Throw,
+  tick: number,
+  ticks: number,
+  out: { x: number; y: number; z: number },
+): boolean {
+  const share = Math.min(1, (tick - since) / ticks);
+  if (share >= 1) {
+    out.x = to.x;
+    out.y = to.y;
+    out.z = to.z;
+    return true;
+  }
+  const across = lengthOf(from, stop);
+  const down = lengthOf(stop, to);
+  const gone = (across + down) * share;
+  const falls = gone > across;
+  const a = falls ? stop : from;
+  const b = falls ? to : stop;
+  const length = falls ? down : across;
+  const part = length > 0 ? Math.min(1, (falls ? gone - across : gone) / length) : 1;
+  out.x = a.x + (b.x - a.x) * part;
+  out.y = a.y + (b.y - a.y) * part;
+  out.z = a.z + (b.z - a.z) * part;
+  return false;
 }
 
 /**
@@ -184,26 +228,8 @@ export function hold(
 
 /** One tick of a throw. On its last the torch lies, and is heard. */
 function fly(sim: RunningSim, light: RunningLight, thrown: Throw, rules: SimRules): void {
-  const { from, stop, to, since } = thrown;
-  const { position } = light;
   const ticks = secondsToTicks(rules.combat.torch.throw.seconds);
-  const share = Math.min(1, (sim.tick - since) / ticks);
-  const across = lengthOf(from, stop);
-  const down = lengthOf(stop, to);
-  const gone = (across + down) * share;
-  // Never a whole new point, for this runs every tick.
-  const falls = gone > across;
-  const a = falls ? stop : from;
-  const b = falls ? to : stop;
-  const length = falls ? down : across;
-  const part = length > 0 ? Math.min(1, (falls ? gone - across : gone) / length) : 1;
-  position.x = a.x + (b.x - a.x) * part;
-  position.y = a.y + (b.y - a.y) * part;
-  position.z = a.z + (b.z - a.z) * part;
-  if (share < 1) return;
-  position.x = to.x;
-  position.y = to.y;
-  position.z = to.z;
+  if (!placeOnWay(thrown, sim.tick, ticks, light.position)) return;
   light.thrown = null;
   light.landedAt = sim.tick;
   // It was to lie on the top of a door, and that may have opened meanwhile.

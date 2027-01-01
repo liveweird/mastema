@@ -11,6 +11,7 @@ import { ignite } from '../burnables';
 import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
+import { letDownPools } from '../flasks';
 import { give } from '../effects';
 import { exitHandle, isWayOut } from '../exits';
 import { canCarry, itemAt, itemOfFind, liesAt } from '../finds';
@@ -953,6 +954,7 @@ export function letDown(sim: RunningSim, rules: SimRules, places: readonly numbe
   }
   fallThrough(sim, rules);
   letDownTorches(sim, rules);
+  letDownPools(sim);
 }
 
 /**

@@ -63,7 +63,13 @@ describe('the catalogue of things', () => {
     });
 
     expect(items.sort()).toEqual(Object.keys(ITEMS).sort());
-    expect(burnables.sort()).toEqual(Object.keys(BURNABLES).sort());
+    // What a flask spills stands in no room, and nothing draws it yet.
+    const spilt = Object.values(ITEMS).flatMap((item) => item.throw?.spills ?? []);
+    expect(burnables.sort()).toEqual(
+      Object.keys(BURNABLES)
+        .filter((id) => !spilt.includes(id))
+        .sort(),
+    );
     for (const { piece, stand } of THINGS) {
       if (stand.as === 'find') expect(entry(ITEMS, stand.item).piece).toBe(piece);
       if (stand.as === 'burnable') expect(entry(BURNABLES, stand.burnable).piece).toBe(piece);

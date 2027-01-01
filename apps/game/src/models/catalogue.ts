@@ -125,6 +125,7 @@ const FIGURES: readonly Figure[] = Object.values(CHARACTERS)
 const THINGS: readonly Thing[] = [
   item('axe'),
   item('healing-potion'),
+  item('oil-flask'),
   item('elixir-of-swiftness'),
   item('elixir-of-stoneskin'),
   item('elixir-of-owls-eyes'),

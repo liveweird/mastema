@@ -7,6 +7,7 @@ import plain from '@mastema/content/atmospheres/plain.json';
 import barrel from '@mastema/content/burnables/barrel.json';
 import crate from '@mastema/content/burnables/crate.json';
 import door from '@mastema/content/burnables/door.json';
+import oil from '@mastema/content/burnables/oil.json';
 import modelsCamera from '@mastema/content/cameras/models.json';
 import standardCamera from '@mastema/content/cameras/standard.json';
 import goblinArcher from '@mastema/content/characters/goblin-archer.json';
@@ -59,11 +60,13 @@ import elixirOfStoneskin from '@mastema/content/items/elixir-of-stoneskin.json';
 import elixirOfSwiftness from '@mastema/content/items/elixir-of-swiftness.json';
 import axe from '@mastema/content/items/axe.json';
 import healingPotion from '@mastema/content/items/healing-potion.json';
+import oilFlask from '@mastema/content/items/oil-flask.json';
 import easy from '@mastema/content/levels/easy.json';
 import hard from '@mastema/content/levels/hard.json';
 import normal from '@mastema/content/levels/normal.json';
 import bodyFire from '@mastema/content/light-sources/body-fire.json';
 import woodFire from '@mastema/content/light-sources/wood-fire.json';
+import oilFire from '@mastema/content/light-sources/oil-fire.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
 import pyre from '@mastema/content/light-sources/pyre.json';
@@ -82,6 +85,7 @@ import dressed from '@mastema/content/materials/dressed.json';
 import flaskGlass from '@mastema/content/materials/flask-glass.json';
 import flags from '@mastema/content/materials/flags.json';
 import iron from '@mastema/content/materials/iron.json';
+import oilClay from '@mastema/content/materials/oil-clay.json';
 import phialAmber from '@mastema/content/materials/phial-amber.json';
 import phialGreen from '@mastema/content/materials/phial-green.json';
 import phialSlate from '@mastema/content/materials/phial-slate.json';
@@ -138,6 +142,7 @@ import ledgerA from '@mastema/content/pieces/ledger-a.json';
 import ledgerB from '@mastema/content/pieces/ledger-b.json';
 import ledgerC from '@mastema/content/pieces/ledger-c.json';
 import niche from '@mastema/content/pieces/niche.json';
+import oilFlaskPiece from '@mastema/content/pieces/oil-flask.json';
 import phialOwlsEyes from '@mastema/content/pieces/phial-owls-eyes.json';
 import phialStoneskin from '@mastema/content/pieces/phial-stoneskin.json';
 import phialSwiftness from '@mastema/content/pieces/phial-swiftness.json';
@@ -350,8 +355,9 @@ export const ITEMS = byId([
   elixirOfStoneskin as Item,
   elixirOfSwiftness as Item,
   healingPotion as Item,
-  // Last: a hand keeps an item by its place here.
+  // A hand keeps an item by its place here. What is thrown is never kept by one, so it may follow.
   axe as Item,
+  oilFlask as Item,
 ]);
 /** The item that the key of the potion asks for. */
 export const POTION = healingPotion.id;
@@ -366,6 +372,7 @@ export const LIGHT_SOURCES = byId([
   pyre as LightSource,
   bodyFire as LightSource,
   woodFire as LightSource,
+  oilFire as LightSource,
   shaft as LightSource,
   fungus as LightSource,
   rune as LightSource,
@@ -383,6 +390,7 @@ export const MATERIALS = byId([
   flags as Material,
   flaskGlass as Material,
   iron as Material,
+  oilClay as Material,
   phialAmber as Material,
   phialGreen as Material,
   phialSlate as Material,
@@ -424,6 +432,7 @@ export const BURNABLES = byId([
   barrel satisfies Burnable,
   crate satisfies Burnable,
   door satisfies Burnable,
+  oil satisfies Burnable,
 ]);
 export const PIECES = byId([
   bier,
@@ -451,6 +460,7 @@ export const PIECES = byId([
   ledgerB,
   ledgerC,
   niche,
+  oilFlaskPiece,
   phialOwlsEyes,
   phialStoneskin,
   phialSwiftness,

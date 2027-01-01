@@ -55,6 +55,7 @@ const POTION: Item = {
   most: 2,
   drink: { seconds: 1, heals: HEALS, gives: null },
   wield: null,
+  throw: null,
 };
 const WITH_ITEMS: SimRules = { ...RULES, items: { [POTION.id]: POTION } };
 /** A Stab that stops nobody. */

@@ -3,7 +3,8 @@
 // as long in all as its kind says and then stands there burnt. A skill that quenches
 // (`combat/quench.ts`) has it whole again with the fuel that is left, and a blow that scatters it
 // (`scatter.ts`) burns it out at once. It is as solid burnt as whole, by the boxes of its piece. A
-// wooden door is a thing too, whose box is its doorway's (`door-fire.ts`).
+// wooden door is a thing too, whose box is its doorway's (`door-fire.ts`). So is the pool of a flask of
+// oil (`flasks.ts`), which is nowhere until the flask has broken and is not solid.
 // Only this file changes a stage or a fuel; whose light is whose is `fire-lights.ts`.
 import type { Burnable, LightSource } from '@mastema/contracts';
 
@@ -31,9 +32,14 @@ export interface BurnablePlacement {
    * half a leaf.
    */
   readonly doorway?: number;
+  /**
+   * Of the pool of a flask that is to be thrown: it is `away`, and where it stands is not known until
+   * the flask has broken. Its position is then written by `layPool`.
+   */
+  readonly loose?: true;
 }
 
-export type Stage = 'whole' | 'burning' | 'burnt';
+export type Stage = 'away' | 'whole' | 'burning' | 'burnt';
 
 export interface Burnables {
   /** A thing is known by its place in this list. */
@@ -43,16 +49,20 @@ export interface Burnables {
   /** By thing: where its flame is. */
   readonly flames: readonly Point[];
   /**
-   * The places of the things in the order of where they stand. Whatever must not turn on the order in
-   * which the room lists them goes by it.
+   * The places of the things that stand somewhere, in the order of where they stand. Whatever must not
+   * turn on the order in which the room lists them goes by it. A pool comes into it as it is laid.
    */
-  readonly order: readonly number[];
+  readonly order: number[];
+  /** The places of the things that are the pools of flasks, in the order in which they are taken. */
+  readonly loose: readonly number[];
   /** By thing: the doorway of which it is the door, or -1. */
   readonly doors: readonly number[];
   /** By thing: where heat gets at it and comes from it: its flame, or the middles of a door's leaves. */
   readonly heats: readonly (readonly Point[])[];
-  /** By thing: what can warm it, the nearest first. */
-  readonly warmers: readonly (readonly Warmer[])[];
+  /** By thing: what can warm it, the nearest first. Worked out anew as a pool is laid. */
+  warmers: readonly (readonly Warmer[])[];
+  /** What they are worked out from: none of the state of a run. */
+  readonly warming: Warming;
   /** By thing. Plain data, for the hash, as are all that follow but `kindlers`. */
   readonly stage: Stage[];
   /** The tick of its last change; 0 while it has had none. */
@@ -108,6 +118,16 @@ export function heatAway({ heats }: Burnables, thing: number, from: Point): numb
 
 type HeatRules = { readonly heat: number; readonly rise: number };
 
+/** What the warmers of the things are worked out from. */
+export interface Warming {
+  /** The world without its doors. */
+  readonly world: IWorldQuery;
+  /** The lights of the run that burn and that nobody carries, as they stand at its start. */
+  readonly fixed: readonly { readonly place: number; readonly at: Point }[];
+  /** `null` without rules, and then nothing warms anything. */
+  readonly rules: HeatRules | null;
+}
+
 /** The least distance over which heat gets from one of `from` to one of `to`, squared; or Infinity. */
 function heatApart(
   from: readonly Point[],
@@ -127,39 +147,34 @@ function heatApart(
 }
 
 /**
- * What can warm each thing: each other thing, and each light that burns and that nobody carries, whose
- * place of heat is within `rise` of its own in height and in a clear line from it, no farther than
+ * What can warm each thing that stands somewhere: each other such thing, and each light that burns and
+ * that nobody carries, whose place of heat is within `rise` of its own in height and in a clear line from it, no farther than
  * `heat` seen from above. The nearest comes first. It is worked out once, from the world without its
  * doors, so a shut door stops no heat.
  */
 function warmersOf(
   flames: readonly Point[],
   heats: readonly (readonly Point[])[],
-  lights: readonly LightPlacement[],
-  rules: HeatRules,
-  world: IWorldQuery,
+  stage: readonly Stage[],
+  { world, fixed, rules }: Warming,
 ): Warmer[][] {
-  const fixed = lights.flatMap(({ source, position, carriedBy = null }, place) =>
-    source.burns && carriedBy === null
-      ? [{ of: 'light' as const, place, at: position, from: [position] }]
-      : [],
+  if (!rules) return flames.map(() => []);
+  const lights = fixed.map(({ place, at }) => ({ of: 'light' as const, place, at, from: [at] }));
+  const things = flames.flatMap((at, place) =>
+    stage[place] === 'away' ? [] : [{ of: 'thing' as const, place, at, from: heats[place] ?? [] }],
   );
-  const things = flames.map((at, place) => ({
-    of: 'thing' as const,
-    place,
-    at,
-    from: heats[place] ?? [],
-  }));
   return flames.map((_, thing) =>
-    [...things, ...fixed]
-      .filter(({ of, place }) => !(of === 'thing' && place === thing))
-      .map((warmer) => ({
-        ...warmer,
-        apart: heatApart(warmer.from, heats[thing] ?? [], rules, world),
-      }))
-      .filter(({ apart }) => apart < Infinity)
-      .sort((a, b) => a.apart - b.apart || byPlace(a.at, b.at))
-      .map(({ of, place }) => ({ of, place })),
+    stage[thing] === 'away'
+      ? []
+      : [...things, ...lights]
+          .filter(({ of, place }) => !(of === 'thing' && place === thing))
+          .map((warmer) => ({
+            ...warmer,
+            apart: heatApart(warmer.from, heats[thing] ?? [], rules, world),
+          }))
+          .filter(({ apart }) => apart < Infinity)
+          .sort((a, b) => a.apart - b.apart || byPlace(a.at, b.at))
+          .map(({ of, place }) => ({ of, place })),
   );
 }
 
@@ -226,17 +241,27 @@ export function createBurnables(
     const doorway = taken[thing] ?? -1;
     return doors && doorway >= 0 ? leavesOf(doors, doorway, flame) : [flame];
   });
+  const stage = places.map(({ loose }): Stage => (loose ? 'away' : 'whole'));
+  const warming: Warming = {
+    world,
+    fixed: lights.flatMap(({ source, position: { x, y, z }, carriedBy = null }, place) =>
+      source.burns && carriedBy === null ? [{ place, at: { x, y, z } }] : [],
+    ),
+    rules: fire ?? null,
+  };
   return {
     places,
     tops: raised(({ height }) => height),
     flames,
     order: places
-      .map((_, thing) => thing)
+      .flatMap(({ loose }, thing) => (loose ? [] : [thing]))
       .sort((a, b) => byPlace(flames[a] as Point, flames[b] as Point)),
+    loose: places.flatMap(({ loose }, thing) => (loose ? [thing] : [])),
     doors: taken,
     heats,
-    warmers: fire ? warmersOf(flames, heats, lights, fire, world) : places.map(() => []),
-    stage: places.map(() => 'whole'),
+    warmers: warmersOf(flames, heats, stage, warming),
+    warming,
+    stage,
     since: places.map(() => 0),
     fuel: places.map(({ kind }) => secondsToTicks(kind.lasts)),
     light: places.map(() => -1),
@@ -245,6 +270,49 @@ export function createBurnables(
     scattered: new Int32Array(places.length),
     kindlers: new Int32Array(places.length).fill(-1),
   };
+}
+
+/** Writes one place over another. */
+function write(to: Point | undefined, x: number, y: number, z: number): void {
+  Object.assign(to ?? {}, { x, y, z });
+}
+
+/**
+ * Puts the pool of a flask at a place, the middle of its foot, and works out again what goes by where
+ * it stands: its place in the order and what can warm what. The one way in which a thing's place
+ * changes.
+ */
+export function layPool(burnables: Burnables, thing: number, { x, y, z }: Point): void {
+  const { places, tops, flames, order, heats, stage, warming } = burnables;
+  const place = places[thing];
+  const flame = flames[thing];
+  if (!place?.loose || !flame) throw new Error(`There is no pool ${String(thing)} to lay`);
+  write(place.position, x, y, z);
+  write(tops[thing], x, y + place.height, z);
+  // Its heat is at its flame, which is this very place.
+  write(flame, x, y + place.height + place.kind.light.above, z);
+  let at = order.indexOf(thing);
+  if (at < 0) at = order.push(thing) - 1;
+  while (at > 0 && byPlace(flames[order[at - 1] ?? 0] as Point, flame) > 0) {
+    order[at] = order[at - 1] ?? 0;
+    order[(at -= 1)] = thing;
+  }
+  while (at < order.length - 1 && byPlace(flames[order[at + 1] ?? 0] as Point, flame) < 0) {
+    order[at] = order[at + 1] ?? 0;
+    order[(at += 1)] = thing;
+  }
+  burnables.warmers = warmersOf(flames, heats, stage, warming);
+}
+
+/** Lays the pool of a flask that has just broken: it is whole from this tick. */
+export function spill(sim: RunningSim, thing: number, at: Point): void {
+  const { burnables, tick } = sim;
+  if (burnables?.stage[thing] !== 'away') {
+    throw new Error(`There is no pool ${String(thing)} that is nowhere yet`);
+  }
+  burnables.stage[thing] = 'whole';
+  burnables.since[thing] = tick;
+  layPool(burnables, thing, at);
 }
 
 /** Whether a thing can catch now: a whole one, and of a door only while it is shut. */

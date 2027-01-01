@@ -1,5 +1,5 @@
 // What stands on the floor of a catacomb: sarcophagi, the brazier, the bier, a reliquary, a flask,
-// the phials and the axe.
+// the phials, the flask of oil and the axe.
 
 import { limb, skeleton } from './bones.mjs';
 import { Mesh, place, random } from './mesh.mjs';
@@ -394,6 +394,37 @@ function flask(mesh) {
 }
 
 /**
+ * A flask of oil on the floor: a squat jug of dark clay with a wide belly, a short neck, a handle
+ * and a plug, about 0.3 m high. It is broad and dull where the potion is round and red and an elixir
+ * slim.
+ */
+function oilFlask(mesh) {
+  const clay = [
+    [0, 0],
+    [0.12, 0],
+    [0.165, 0.035],
+    [0.17, 0.11],
+    [0.135, 0.17],
+    [0.06, 0.205],
+    [0.05, 0.25],
+    [0.072, 0.262],
+    [0.072, 0.282],
+    [0, 0.282],
+  ];
+  lathe(mesh, 'oil-clay', clay, 14);
+  // From under the lip down to the belly.
+  const handle = [
+    [0.04, 0.24, 0],
+    [0.135, 0.25, 0],
+    [0.19, 0.2, 0],
+    [0.15, 0.13, 0],
+  ];
+  tube(mesh, 'oil-clay', handle, [0.022, 0.022, 0.022, 0.022], 6);
+  // The plug.
+  lathe(mesh, 'wood', [[0.042, 0.28], [0.052, 0.315], [0.036, 0.325], [0, 0.325]], 9);
+}
+
+/**
  * How the axe lies to the camera: its haft falling to the floor at the lower right and its edge to
  * the left, so that the two make the outline of an axe. Flat, for a face that stands upright is
  * seen from above as a dark edge.
@@ -498,4 +529,5 @@ export const FURNITURE = [
   { id: 'phial-owls-eyes', build: phial('phial-amber') },
   { id: 'phial-stoneskin', build: phial('phial-slate') },
   { id: 'axe', build: axe },
+  { id: 'oil-flask', build: oilFlask },
 ];

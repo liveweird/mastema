@@ -9,5 +9,6 @@
     "heals": 40,
     "gives": null
   },
-  "wield": null
+  "wield": null,
+  "throw": null
 }

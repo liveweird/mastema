@@ -24,6 +24,10 @@ Option 2.
 - **What one carries at the start** (`carries` of a spawn) is given by the [level](../design/levels.md#what-the-player-gets), and by tests. Only Easy gives anything: on Normal and Hard the game leaves it out.
 - **No brain drinks,** and no file of a brain changes.
 
+## Oil
+
+The [flask of oil](../design/combat.md#oil) is a third kind of item, by the plan of [M8](../milestones/m8.md): it has a slot of its own, `oil`, and `throw` where another has its `drink` or `wield`. What it leaves is a thing that burns, not a new kind of state. Nothing is made in a run, so a run has its pools from the start, one for each flask: each is nowhere until its flask breaks. What was thrown is a part of the run of its own (`flasks.ts`), `null` in a run without flasks, which hashes nothing of it.
+
 ## Weapons
 
 A second weapon is carried as a potion is, but it is changed to and back, not used up. Its skills could all be in the setup from the start, or take the places of the character's own while he holds it. All in the setup would have the bot ask for blows that it cannot strike, every foe reckon with them, and every kept hash move. So **a weapon swaps the skill at a place.**

@@ -1,6 +1,7 @@
 // What each character notices of the others: the same rules for all, the Warrior too. Only contact,
 // by sight, by hearing or by a hit, puts anything about another into what an observer keeps.
 import { ofCharacter, type SimCharacter } from '../characters';
+import { brokenHeard, hasBroken } from '../flasks';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { moreThanStep } from '../sweep';
 import { secondsToTicks } from '../time';
@@ -104,18 +105,18 @@ function tell(sim: RunningSim, observer: number, other: number, known: Awareness
   sim.events.push({ kind: 'noticed', character: observer, other, stage: known.stage });
 }
 
-/** The light that one other threw and that the observer hears come down on this tick, or `null`. */
-function thudOf(
-  { lights, rules, tick, world }: RunningSim,
-  { position, stats }: SimCharacter,
-  other: number,
-): RunningLight | null {
+/**
+ * Where what one other threw comes down on this tick, a torch or a flask, if the observer hears it
+ * there, or `null`.
+ */
+function thudOf(sim: RunningSim, { position, stats }: SimCharacter, other: number): Point | null {
+  const { lights, rules, tick, world } = sim;
   const reach = (rules?.combat.torch.throw.noise ?? 0) * stats.hearing;
   for (const light of lights) {
     if (light.landedAt !== tick || light.lastCarrier !== other) continue;
-    if (soundDistance(world, light.position, position) <= reach) return light;
+    if (soundDistance(world, light.position, position) <= reach) return light.position;
   }
-  return null;
+  return brokenHeard(sim, other, position, stats.hearing);
 }
 
 /** Whether a character has landed on this tick. */
@@ -127,7 +128,7 @@ function cameDown(sim: RunningSim, id: number): boolean {
 
 /**
  * What the observer sees and hears of one other on this tick, and where that leaves its stage.
- * `landed` says whether a torch came down on this tick.
+ * `landed` says whether a torch or a flask came down on this tick.
  */
 function look(
   sim: RunningSim,
@@ -155,7 +156,7 @@ function look(
   const thud = silent ? thudOf(sim, observer, other.id) : null;
   if (thud) {
     known.heard = true;
-    remember(known, thud.position, sim.tick, 'hearing');
+    remember(known, thud, sim.tick, 'hearing');
   }
   if (known.seen) {
     known.facing.x = other.facing.x;
@@ -194,7 +195,9 @@ export function stepSenses(sim: RunningSim): void {
   if (!rules) return;
   const stageTimes = writeTimes(rules);
   sim.levels.fill(UNASKED);
-  const landed = stirLights(sim);
+  // The lights are stirred first, whatever a flask does.
+  const torchLanded = stirLights(sim);
+  const landed = hasBroken(sim) || torchLanded;
   let id = 0;
   for (const senses of sim.senses) {
     const { post, now, ring, lights, late, read } = senses;

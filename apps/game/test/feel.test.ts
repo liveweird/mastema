@@ -153,6 +153,8 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     feinted: { kind: 'feinted', ...who, skill: 'goblin-stab' },
     burntThrough: { kind: 'burntThrough', door: 0, thing: 0, by: WARRIOR, at: at(sim, GOBLIN) },
     scattered: { kind: 'scattered', ...who, thing: 0, noise: 20 },
+    threw: { kind: 'threw', ...who, item: 'oil-flask' },
+    spilt: { kind: 'spilt', ...who, thing: 0, noise: 8 },
     hit: { kind: 'hit', ...blow, damage: 20, rear: false, ambush: false },
     blocked: { kind: 'blocked', ...blow, energy: 20 },
     parried: { kind: 'parried', ...blow },
