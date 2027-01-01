@@ -554,6 +554,45 @@ function snuffLight(view: View, mind: Mind, out: Orders): void {
   }
 }
 
+// Scratch, made once so that a tick allocates nothing.
+const eyes = { x: 0, y: 0, z: 0 };
+
+/** Whether its hand can get at a light now: near enough, and with nothing solid between. */
+function getsAt({ own, lore, world }: View, light: View['dark']): boolean {
+  if (!inHand(own.position, own.facing, light, lore.hand)) return false;
+  eyes.x = own.position.x;
+  eyes.y = own.position.y + own.eyes;
+  eyes.z = own.position.z;
+  return world.lineOfSight(eyes, light);
+}
+
+/**
+ * Goes to the dark light that it knows of and lights it at its torch. Returns whether there is one.
+ * That it burns again it learns on the next tick, so it does not ask its hand a second time, which
+ * would put it out.
+ */
+function relights(view: View, mind: Mind, out: Orders): boolean {
+  const { own, tick, dark } = view;
+  if (!dark.seen) return false;
+  if (own.action !== 'free') return true;
+  aimAt(out, dark.x, dark.z);
+  if (!getsAt(view, dark)) goTo(view, mind, dark, true, out, true);
+  else if (own.ready && tick > mind.bentAt + secondsToTicks(dark.seconds)) {
+    out.interact = true;
+    mind.bentAt = tick;
+  }
+  return true;
+}
+
+/** Walks back to its post, and looks where it goes. Returns whether it is there. */
+function walksHome(view: View, mind: Mind, out: Orders): boolean {
+  const { own, post } = view;
+  if (goTo(view, mind, post, false, out)) return true;
+  // At a door it looks at the handle, and not yet the way that it goes.
+  if (!out.aims) aimAt(out, own.position.x + out.move.x, own.position.z + out.move.z);
+  return false;
+}
+
 /**
  * Whether it was in flames within its memory of them, which is as long as the longest thing of the run
  * burns, and no shorter than a flight.
@@ -904,7 +943,7 @@ function faceHome({ own, home }: View, out: Orders): void {
 /** One tick of the brain of a character. It writes what it wants into `out`. */
 export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   reset(out);
-  const { known, tick, lore, post, own, personality } = view;
+  const { known, tick, lore, personality } = view;
   if (!view.foe) return;
   takeIn(view, mind);
   view.outOfReach = isOutOfReach(view);
@@ -918,8 +957,10 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   if (tends(view, mind, out)) return;
   switch (mind.stage) {
     case 'unaware':
+      if (relights(view, mind, out)) break;
       if (personality.roams) lookFor(view, mind, rng, out);
-      else faceHome(view, out);
+      // One who bears may have walked from its post to light a light.
+      else if (!view.dark.bearer || walksHome(view, mind, out)) faceHome(view, out);
       break;
     case 'suspicious':
       aimAt(out, known.place.x, known.place.z);
@@ -939,11 +980,9 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
       if (goTo(view, mind, known.place, known.seen, out)) lookAbout(view, mind, out);
       break;
     case 'gaveUp':
+      if (relights(view, mind, out)) break;
       if (personality.roams) lookFor(view, mind, rng, out);
-      else if (!goTo(view, mind, post, false, out) && !out.aims) {
-        // At a door it looks at the handle, and not yet the way that it goes.
-        aimAt(out, own.position.x + out.move.x, own.position.z + out.move.z);
-      }
+      else walksHome(view, mind, out);
       break;
     case 'alerted':
       fight(view, mind, rng, out);

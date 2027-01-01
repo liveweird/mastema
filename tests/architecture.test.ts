@@ -218,6 +218,8 @@ const BRAIN_TYPES: Readonly<Record<string, readonly string[]>> = {
     'src/fires',
     'src/senses/awareness',
     'src/senses/fires',
+    // The shape of what it is handed of the dark lights.
+    'src/senses/tending',
     'src/sim',
   ],
 };
@@ -282,6 +284,7 @@ const SENSES_MAY = [
   'copyAwareness',
   'seesArrow',
   'knowsFires',
+  'knowsDark',
 ];
 /**
  * Every use that the door makes of the simulation, as it is written there. Each stands for one place
@@ -311,6 +314,8 @@ const DOOR_READS = [
   'seesArrow(sim, id, view.arrow)',
   // To show it the light that gives an enemy away, as it knew one reaction ago.
   'seesSnuffable(sim, id, view.light)',
+  // To show a bearer the light that it knows to be dark, as it knew one reaction ago.
+  'knowsDark(sim, id, view.dark)',
   // How late it knew that.
   'recalledAt(sim, id, other.id)',
   // Whether its own hand holds a torch.

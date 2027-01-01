@@ -7,7 +7,7 @@ import type { RunningSim, Sim } from './sim';
  * differently, and run `make fights-update`: a recording of another version is not replayed.
  * docs/design/simulation.md.
  */
-export const RULES_VERSION = 57;
+export const RULES_VERSION = 58;
 
 // FNV-1a, over bytes. A game takes a hash once a second in the middle of a tick, so not every byte
 // is walked: one that is 0 only multiplies, and most are 0. The numbers are those of a walk over
@@ -190,5 +190,7 @@ export function hashSim(sim: Sim): number {
     hash = addValue(hash, running.finds.carried);
     hash = addValue(hash, running.finds.takenBy);
   }
+  // And only one with a bearer, what each knows of the dark lights.
+  if (running.tending) hash = addValue(hash, running.tending.known);
   return hash >>> 0;
 }
