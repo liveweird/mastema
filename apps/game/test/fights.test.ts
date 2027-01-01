@@ -35,6 +35,7 @@ import {
   ROGUE_LATE,
   ROGUE_STABS,
   THREE_GOBLINS,
+  TORCH_KINDS,
   TWO_GOBLINS,
 } from './difficulty/kinds';
 
@@ -105,6 +106,8 @@ const WATCHED_FROM = [
   'orc-warrior-away',
   'three-goblins-across',
   'three-goblins-away',
+  'torch-two-goblins-across',
+  'torch-two-goblins-away',
   'two-goblins-across',
   'two-goblins-away',
 ];
@@ -120,6 +123,8 @@ it('has fights', () => {
     'skirmisher-and-archer',
     'three-skirmishers',
     'torch-one-goblin',
+    'torch-skirmisher-and-archer',
+    'torch-two-skirmishers',
     'two-skirmishers',
     'two-skirmishers-and-archer',
     'warband',
@@ -409,6 +414,51 @@ describe('the table of the Rogue’s measure', () => {
       expect(existsSync(resolve(reports, `${file}.ts`)), file).toBe(true);
       expect(scripts['difficulty']?.split(' '), file).toContain(file);
     }
+  });
+});
+
+describe('the kinds in which a goblin holds a torch', () => {
+  const reports = resolve(import.meta.dirname, 'difficulty');
+  const { scripts } = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../../../package.json'), 'utf8'),
+  ) as { scripts: Record<string, string> };
+  const twins = [ONE_GOBLIN, TWO_GOBLINS, ...ROGUE_KINDS, ...HUNTER_KINDS];
+
+  // The user's word: they have no band.
+  it('are four, and only watched, in 400 fights each', () => {
+    const said = TORCH_KINDS.map(({ name, band, parts }) => [
+      name,
+      band,
+      parts.reduce((sum, { seeds }) => sum + seeds.to - seeds.from + 1, 0),
+    ]);
+
+    expect(said).toEqual([
+      ['torch-one-goblin', undefined, 400],
+      ['torch-two-goblins', undefined, 400],
+      ['rogue-torch-two-goblins', undefined, 400],
+      ['hunter-torch-two-goblins', undefined, 400],
+    ]);
+  });
+
+  it.each(TORCH_KINDS)('fight $name as its twin, but that one skirmisher has a torch', (kind) => {
+    const twin = twins.find(({ name }) => name === kind.name.replace('torch-', ''));
+
+    expect(kind.parts).toHaveLength(twin?.parts.length ?? 0);
+    for (const [half, { room, timeOut, seeds }] of kind.parts.entries()) {
+      const its = twin?.parts[half];
+      const lights = its?.room.lights.length;
+
+      expect({ ...room, lights: room.lights.slice(0, lights) }).toEqual(its?.room);
+      expect(room.lights.slice(lights).map(({ carriedBy }) => carriedBy)).toEqual([1]);
+      expect([timeOut, seeds.from]).toEqual([its?.timeOut, its?.seeds.from]);
+    }
+    expect(kind.as).toEqual(twin?.as);
+    expect(kind.script).toBe(twin?.script);
+  });
+
+  it.each(TORCH_KINDS)('have a file that `make difficulty` runs for $name', ({ name }) => {
+    expect(existsSync(resolve(reports, `${name}.measure.ts`))).toBe(true);
+    expect(scripts['difficulty']?.split(' ')).toContain(`${name}.measure`);
   });
 });
 

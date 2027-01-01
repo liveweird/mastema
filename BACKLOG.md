@@ -78,6 +78,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 - [new] **Lint with TypeScript 7** once its checker supports typed lint rules. Until then lint parses with TypeScript 6 (ADR 0002).
 - [new] **Mutation testing in the nightly job.** It changes the rules a little and sees whether a test notices. Stryker 10.2.0 would work with our Vitest.
+- [new] **Measure the table of levels again.** Its numbers on Normal in [levels](docs/design/levels.md#measured) are older than the game: 82.2, 48.6 and 73.3, where the bot now wins 80.2, 45.1 and 71.5. The duel is close to the lower end of its band of 80 to 90.
 - [new] **The difficulty measure on pull requests** that change `content/` or `packages/sim`. Now it runs at night and by hand.
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
 - [new] **Snapshots of the simulation,** so that a long run continues at once and not after up to 10 s.

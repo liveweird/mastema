@@ -160,13 +160,14 @@ function watched({ name }: Kind): readonly Part[] {
   return [away, fought(`watch-${name}-across`, 1001, 2000)];
 }
 
-/** The five as a class opens them, its script first and then its bot. */
+/** These kinds, the five unless told else, as a class opens them, its script first and then its bot. */
 const opened = (
   as: PlayerClass,
   script: () => Script,
   bands: Readonly<Record<string, Band>> = {},
+  kinds: readonly Kind[] = KINDS,
 ): readonly Kind[] =>
-  KINDS.map((kind) =>
+  kinds.map((kind) =>
     asked(
       { name: `${as.character}-${kind.name}`, parts: watched(kind), as, script },
       bands[kind.name],
@@ -211,6 +212,27 @@ export const HUNTER_FACE = caught(CLASSES.hunter, HUNTER_CAUGHT);
 /** One who only runs and shoots must not beat what a band would ask. */
 export const HUNTER_RUNS = tricked(CLASSES.hunter, 'runs', createRunner);
 export const HUNTER_LATE = late(HUNTER_KINDS, CLASSES.hunter, 'late-hunter');
+
+// Two of the Warrior's kinds again, with a lit torch in the hand of one skirmisher.
+const TORCH_ONE_GOBLIN: Kind = {
+  name: 'torch-one-goblin',
+  parts: [fought('torch-one-goblin', 1, 2000)],
+};
+const TORCH_TWO_GOBLINS: Kind = {
+  name: 'torch-two-goblins',
+  parts: [
+    fought('torch-two-skirmishers', 1, 1000),
+    fought('torch-skirmisher-and-archer', 1001, 2000),
+  ],
+};
+
+/** Only watched, by the user's word: each is a kind above but for the torch. */
+export const TORCH_KINDS: readonly Kind[] = [
+  asked(TORCH_ONE_GOBLIN, undefined),
+  asked(TORCH_TWO_GOBLINS, undefined),
+  ...opened(CLASSES.rogue, createStalker, {}, [TORCH_TWO_GOBLINS]),
+  ...opened(CLASSES.hunter, createSniper, {}, [TORCH_TWO_GOBLINS]),
+];
 
 /** The names of the kinds of one goblin and of two. */
 const GOBLINS = /(one-goblin|two-goblins)$/;
