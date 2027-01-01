@@ -644,7 +644,7 @@ describe('the Warrior before a barrel', () => {
 
   it('can do nothing at it without one, but strike his torch with his flint', () => {
     const { duel, read } = before(false);
-    expect(read().hand.text).toBe('Light your torch with your flint');
+    expect(read().hand.text).toBe('Light your dark torch with your flint');
 
     duel.play([{ kind: 'interact', character: WARRIOR }]);
     for (let tick = 0; tick < 200; tick++) duel.tick();

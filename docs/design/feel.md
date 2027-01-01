@@ -24,6 +24,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | drank | | `drink` for the player, two swallows and a breath as he finishes, else none |
 | wielded | | `find` for the player, else none |
 | threw | | `swing` for the player, who alone throws oil, else none |
+| swapped | | `quench` for the player where it puts his torch out, `find` where it does not, else none |
 | spilt | | `torchFall` |
 | dropped | | `torchFall`; for a throw when the torch lands, which no event tells |
 | sparked | | `flint`, once for each strike, as far as the [flint](light.md#the-flint) is heard |

@@ -31,6 +31,7 @@ import {
   NOTICE_TICKS,
   promptFor,
   stateText,
+  TORCH_SLOT,
   WEAPON_SLOT,
 } from '../src/hud/state';
 import { createTally, createTallyLine } from '../src/hud/tally';
@@ -601,7 +602,100 @@ describe('the sign that he sneaks', () => {
   });
 
   it('names the key that lets the torch fall', () => {
-    expect(keyOf(KEYS, 'drop')).toBe('G');
+    expect(keyOf(KEYS, 'drop')).toBe('H');
+  });
+});
+
+describe('the slot of the torch', () => {
+  const catacomb = withoutBrains(entry(ROOMS, 'catacomb'));
+  const swap: Command = { kind: 'swap', character: WARRIOR };
+  const drop: Command = { kind: 'drop', character: WARRIOR };
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+
+  /** The Warrior in the catacomb, who begins with a lit torch in his hand. */
+  function inCatacomb() {
+    const world = new FakeWorld(worldBoxesOf(catacomb, PIECES, BURNABLES));
+    const duel = createDuel({ room: catacomb, seed: 1, world });
+    const view = createPlayerView(duel, WARRIOR, NUMBERS);
+    const read = createHudReader(duel, WARRIOR, view, true);
+    duel.tick();
+    const torch = () => {
+      const { torch: shows, inUse, unusable, refused } = slot(read(), TORCH_SLOT);
+      return { shows, inUse, unusable, refused };
+    };
+    return { duel, read, torch, hand: () => ({ ...read().hand }) };
+  }
+
+  it('stands last in the row, for one who begins with a torch, on the swap key', () => {
+    const { read } = inCatacomb();
+
+    expect(read().slots.at(-1)).toMatchObject({ skill: TORCH_SLOT, picture: 'icon/item/torch' });
+    expect(keyOf(KEYS, 'swap')).toBe('G');
+    // In a room in which he carries none it would say that he has none for ever.
+    expect(
+      newHud()
+        .read()
+        .slots.map(({ skill }) => skill),
+    ).not.toContain(TORCH_SLOT);
+  });
+
+  it('is in use while the torch is in his hand, and ready while it is put away', () => {
+    const { duel, torch } = inCatacomb();
+    expect(torch()).toEqual({ shows: 'lit', inUse: true, unusable: false, refused: false });
+
+    run(duel, 40, swap);
+    expect(torch()).toEqual({ shows: 'away', inUse: false, unusable: false, refused: false });
+
+    run(duel, 40, swap);
+    expect(torch()).toEqual({ shows: 'dark', inUse: true, unusable: false, refused: false });
+  });
+
+  it('is dark while the torch lies elsewhere, and cracks as the swap is asked for', () => {
+    const { duel, torch, hand } = inCatacomb();
+    run(duel, 1, drop);
+    expect(torch()).toEqual({ shows: 'gone', inUse: false, unusable: true, refused: false });
+
+    run(duel, 1, swap);
+
+    expect(torch().refused).toBe(true);
+    expect(hand()).toEqual({ ask: false, text: 'No torch with you' });
+  });
+
+  it('offers the flint for the torch that he takes again', () => {
+    const { duel, hand } = inCatacomb();
+    run(duel, 40, swap);
+    expect(hand()).toEqual({ ask: false, text: null });
+
+    run(duel, 40, swap);
+
+    expect(hand()).toEqual({ ask: true, text: 'Light your dark torch with your flint' });
+    run(duel, 190, interact);
+    expect(slot(newRead(duel), TORCH_SLOT).torch).toBe('lit');
+  });
+
+  /** What a reader made now says. */
+  const newRead = (duel: Duel) =>
+    createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS))();
+
+  it('says on the bar which way he swaps', () => {
+    const { duel, read } = inCatacomb();
+
+    run(duel, 16, swap);
+    expect(read().channel.name).toBe('Putting the torch away');
+    expect(read().channel.share).toBeCloseTo(0.5, 1);
+    run(duel, 30);
+    expect(read().channel.name).toBeNull();
+
+    run(duel, 16, swap);
+    expect(read().channel.name).toBe('Taking the torch');
+  });
+
+  it('says nothing of the torch of the dead', () => {
+    const { duel, read } = inCatacomb();
+    hurt(duel.sim, WARRIOR, 1000);
+    run(duel, 1);
+
+    expect(slot(read(), TORCH_SLOT)).toMatchObject({ torch: null, unusable: true, inUse: false });
   });
 });
 
@@ -1452,7 +1546,7 @@ describe('the line of the free hand', () => {
 
   it('offers his flint for a dark torch in his hand, and shows how far he is with it', () => {
     const { duel, read, hand } = inCatacomb(undefined, true, false);
-    expect(hand()).toEqual({ ask: true, text: 'Light your torch with your flint' });
+    expect(hand()).toEqual({ ask: true, text: 'Light your dark torch with your flint' });
 
     run(duel, 91, interact);
 
@@ -1464,7 +1558,7 @@ describe('the line of the free hand', () => {
   });
 
   it.each([
-    ['his dark torch', { x: 8, y: 0, z: 0 }, 'Light your torch with your flint'],
+    ['his dark torch', { x: 8, y: 0, z: 0 }, 'Light your dark torch with your flint'],
     ['a dark brazier', { x: -7.4, y: 0, z: 3.9 }, 'Light the brazier with your flint'],
   ])('offers no flint at %s beside a find that he has no room for', (_, at, offered) => {
     const aim: Command = { kind: 'aim', character: WARRIOR, x: at.x, z: at.z + 1 };
@@ -1503,7 +1597,7 @@ describe('the line of the free hand', () => {
     expect(promptFor('flint', 'brazier')).toBe('Light the brazier with your flint');
     expect(promptFor('flint', 'torch')).toBe('Light the torch with your flint');
     expect(promptFor('flint', 'something-new')).toBe('Light the fire with your flint');
-    expect(promptFor('flintTorch', 'torch')).toBe('Light your torch with your flint');
+    expect(promptFor('flintTorch', 'torch')).toBe('Light your dark torch with your flint');
     expect(promptFor('quench', 'something-new')).toBe('Put out the fire');
     expect(promptFor('none', undefined)).toBeNull();
     // For a door, what the simulation gives as `thing` is a place among the doorways, not a light.

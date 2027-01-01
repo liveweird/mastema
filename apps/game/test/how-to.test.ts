@@ -177,6 +177,16 @@ describe('how to play', () => {
     expect(rules.join(' ')).toContain(`with your flint: ${String(seconds)} s, standing still`);
   });
 
+  it.each(PLAYED)('tells the %s that G puts the torch away, which puts it out', (played) => {
+    const { keys, rules } = howToOf(KEYS, played);
+
+    expect(keys.find((row) => row.codes.includes('KeyG'))?.does).toMatch(
+      /^Put your torch away, which puts it out/,
+    );
+    expect(keys.find((row) => row.codes.includes('KeyH'))?.does).toMatch(/^Let your torch fall/);
+    expect(rules.join(' ')).toContain('put it away or let it fall first');
+  });
+
   it('says which foes keep off a fire, and which light again what is put out', () => {
     const line = howToOf(KEYS, 'rogue').rules.find((rule) => /hear/i.test(rule));
     const keepOff = Object.values(CHARACTERS)

@@ -86,6 +86,7 @@ describe('the bindings', () => {
       'KeyE',
       'KeyF',
       'KeyG',
+      'KeyH',
       'KeyM',
       'KeyN',
       'KeyP',
@@ -115,7 +116,8 @@ describe('the bindings', () => {
     expect(KEYS.Digit3).toEqual({ act: 'potion' });
     expect(KEYS.Digit4).toEqual({ act: 'elixir' });
     expect(KEYS.KeyF).toEqual({ act: 'interact' });
-    expect(KEYS.KeyG).toEqual({ act: 'drop' });
+    expect(KEYS.KeyG).toEqual({ act: 'swap' });
+    expect(KEYS.KeyH).toEqual({ act: 'drop' });
     expect(KEYS.KeyT).toEqual({ act: 'throw' });
     expect(KEYS.Mouse2).toEqual({ act: 'guard' });
     expect(KEYS.KeyR).toEqual({ act: 'restart', seed: 'same' });
@@ -637,7 +639,7 @@ describe('the commands of a tick', () => {
     expect(given(input, sim)).toHaveLength(2);
   });
 
-  it('ask once for the hand, a drop or a throw at each press, after where he looks', () => {
+  it('ask once for the hand, a swap, a drop or a throw at each press, after where he looks', () => {
     const input = newInput();
     const sim = newSim();
     input.point(3, 2);
@@ -645,8 +647,16 @@ describe('the commands of a tick', () => {
     input.press('KeyF');
     input.press('KeyG');
     input.release('KeyG');
+    input.press('KeyH');
+    input.release('KeyH');
 
-    expect(given(input, sim).map(({ kind }) => kind)).toEqual(['aim', 'throw', 'interact', 'drop']);
+    expect(given(input, sim).map(({ kind }) => kind)).toEqual([
+      'aim',
+      'throw',
+      'interact',
+      'swap',
+      'drop',
+    ]);
     // Held, it says nothing again.
     expect(given(input, sim)).toEqual([]);
 

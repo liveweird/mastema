@@ -17,6 +17,8 @@ export interface SimLight {
   readonly brightness: number;
   /** The id of the character that carries it, and moves it; `null` for a light that stays. */
   readonly carriedBy: number | null;
+  /** Whether its carrier has put it away: it is then in no hand, and out. */
+  readonly stowed: boolean;
   /**
    * The id of the one on whom it burns, and whom it goes with; `null` for any other light. It is in
    * nobody's hand: `carriedBy` says that.

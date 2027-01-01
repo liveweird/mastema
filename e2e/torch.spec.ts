@@ -77,7 +77,7 @@ test('names what F would do while the game runs', async ({ page }) => {
   const key = line.locator('kbd');
   await expect(line).toBeHidden();
 
-  await page.keyboard.press('g');
+  await page.keyboard.press('h');
   await expect(words).toHaveText('Pick up the torch');
   await expect(key).toHaveText('F');
   await expect(key).toBeVisible();
@@ -92,13 +92,43 @@ test('names what F would do while the game runs', async ({ page }) => {
   await expect(page.locator('[data-skill="guard"] small')).toHaveText('no hand free');
   await expect(line).toBeHidden();
 
-  // The torch fell, for the line offers it: a `g` that did nothing would say so instead.
-  await page.keyboard.press('g');
+  // The torch fell, for the line offers it: an `h` that did nothing would say so instead.
+  await page.keyboard.press('h');
   await expect(words).toHaveText('Pick up the torch');
   await page.keyboard.press('t');
   await expect(words).toHaveText('No torch in hand');
   // It is no key's doing that is told, so no key is shown.
   await expect(key).toBeHidden();
+});
+
+// The swap takes 30 ticks, which a busy machine draws in more than the 5 s of an assertion: each is
+// waited for by the tick, as above.
+test('puts his torch away with G and takes it again, dark, for his flint', async ({ page }) => {
+  const query = 'room=catacomb&width=320&height=180&seed=1&off=soft,fog,bloom,occlusion';
+  const game = await openGame(page, query);
+  const swap = async () => {
+    const asked = await game.evaluate((hook) => hook.tick);
+    await page.keyboard.press('g');
+    await page.waitForFunction((from) => (window.__mastema?.tick ?? 0) >= from + 60, asked);
+  };
+  const torch = page.locator('#vitals [data-skill="torch"]');
+  const guard = page.locator('[data-skill="guard"] small');
+  const line = page.locator('#vitals .hand');
+  await expect(guard).toHaveText('no hand free');
+  await expect(torch.locator('kbd')).toHaveText('G');
+  await expect(torch).toHaveAttribute('data-in-use');
+
+  await swap();
+  await expect(torch.locator('small')).toHaveText('put away');
+  await expect(torch).not.toHaveAttribute('data-in-use');
+  await expect(guard).toHaveText('');
+  await expect(line).toBeHidden();
+
+  await swap();
+  await expect(torch.locator('small')).toHaveText(/^dark\s+F lights it$/);
+  await expect(line.locator('span')).toHaveText('Light your dark torch with your flint');
+  await expect(line.locator('kbd')).toHaveText('F');
+  await expect(guard).toHaveText('no hand free');
 });
 
 /** The parts of the HUD that the sign that he sneaks lies over, at least in part. */
@@ -131,9 +161,10 @@ test('warns one who sneaks that the lit torch in his hand gives him away', async
 
   await page.keyboard.press('c');
   await on(1);
-  await says('C Sneaking, but your torch gives you away G drops it');
+  await says('C Sneaking, but your torch gives you away G hides it');
   expect(await underTheSign(page)).toEqual([]);
 
+  // Put away, it is out, and the warning is gone.
   await page.keyboard.press('g');
   await on(60);
   await says('C Sneaking');

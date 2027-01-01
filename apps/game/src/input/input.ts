@@ -43,7 +43,7 @@ export type Action =
   /** Ask to change to the weapon that he carries, or from it back, at each press. */
   | { readonly act: 'weapon' }
   /** Ask the free hand to work, or let go of the torch or throw it, at each press. */
-  | { readonly act: 'interact' | 'drop' | 'throw' }
+  | { readonly act: 'interact' | 'swap' | 'drop' | 'throw' }
   /** Ask to fight again, at each press. It is no command: the run knows nothing of it. */
   | { readonly act: 'restart'; readonly seed: Restart }
   /**
@@ -323,6 +323,7 @@ export function createInput({
       else if (
         action.act === 'dodge' ||
         action.act === 'interact' ||
+        action.act === 'swap' ||
         action.act === 'drop' ||
         action.act === 'throw'
       ) {

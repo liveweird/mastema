@@ -43,6 +43,8 @@ A goblin may begin a run with a lit torch in its hand: in a dungeon one or two s
 
 ## Lighting again
 
+No brain [swaps](combat.md#the-second-hand) what its second hand holds: it lets its torch fall, and never puts one away.
+
 No brain strikes a [flint](light.md#the-flint): a goblin lights a dark light with a torch that burns, or not at all.
 
 A **bearer** in what follows is one that a brain commands, whose weight for `snuff` is above 0, and that began the run with a lit torch in its hand. Nobody becomes one later. Of the goblins' personalities both have that weight. No orc has it, and the bot has not.

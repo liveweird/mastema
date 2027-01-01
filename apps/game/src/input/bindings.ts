@@ -33,9 +33,12 @@ export const ANY_PATTERN = new RegExp(`^(?:Mouse[0-2]|${KEYBOARD})$`);
  * the player's choice is kept, and the act takes the first of these that nothing has.
  */
 const SPARE: Readonly<Record<string, readonly string[]>> = {
-  weapon: ['KeyZ', 'KeyV', 'KeyH', 'KeyY'],
+  weapon: ['KeyZ', 'KeyV', 'KeyY'],
   interface: ['KeyI', 'KeyO', 'KeyJ', 'KeyK'],
   oil: ['Digit6', 'Digit7', 'Digit8', 'Digit9'],
+  swap: ['KeyL', 'Period', 'Digit0', 'Minus'],
+  // It moved from G to H as the swap took G.
+  drop: ['Comma', 'Semicolon', 'Slash', 'Equal'],
 };
 
 const spareOf = (id: string, claimed: ReadonlySet<string>): string | undefined =>

@@ -7,14 +7,14 @@ import { SHOTS } from '../apps/game/src/debug/shots';
 import { openGame } from './game';
 import { test } from './test';
 
-const QUERY = 'room=practice&width=640&height=360&atlas=2048&off=soft&paused=1&seed=1&hud=1';
+const QUERY = 'width=640&height=360&atlas=2048&off=soft&paused=1&seed=1&hud=1';
 const SIZES = [
   { width: 640, height: 360 },
   { width: 1280, height: 720 },
 ];
 
-async function open(page: Page, more = ''): Promise<void> {
-  const game = await openGame(page, `${QUERY}${more}`);
+async function open(page: Page, more = '', room = 'practice'): Promise<void> {
+  const game = await openGame(page, `room=${room}&${QUERY}${more}`);
   await game.evaluate((hook) => hook.frame(1));
   await page.evaluate(() => document.fonts.ready);
 }
@@ -48,7 +48,7 @@ const sayAll = (page: Page): Promise<void> =>
     part('#vitals .hand');
     const sign = part('#vitals .sneaking');
     sign.toggleAttribute('data-torch', true);
-    const words = ['C', 'Sneaking, but your torch gives you away', 'G', 'drops it'];
+    const words = ['C', 'Sneaking, but your torch gives you away', 'G', 'hides it'];
     [...sign.children].forEach((child, i) => {
       if (!(child instanceof HTMLElement)) return;
       child.hidden = false;
@@ -149,55 +149,61 @@ const OTHER_NAMES: Readonly<Record<string, readonly string[]>> = {
   weapon: ['Axe'],
 };
 
+/** What the slot of the torch says of it, the last one with the longest key that lights it. */
+const OF_THE_TORCH = ['', 'put away', 'no torch', 'dark\nF lights it', 'dark\nNum Enter lights it'];
+
 /** Puts each word into each slot and names those that do not fit. */
 const cutOff = (page: Page): Promise<string[]> =>
-  page.evaluate((others) => {
-    const reasons = ['', 'no energy', 'no hand free', 'nothing here', '25 energy', '15.0 s'];
-    const keys = ['Q', 'Space', 'Num Enter'];
-    const wrong = new Set<string>();
-    for (const slot of document.querySelectorAll<HTMLElement>('#vitals .skill')) {
-      const id = slot.dataset.skill ?? '';
-      const [kbd, name, count, reason] = ['kbd', 'b', 'em', 'small'].map((tag) =>
-        slot.querySelector<HTMLElement>(tag),
-      );
-      if (!kbd || !name || !count || !reason) throw new Error(`The slot of ${id} lacks a part`);
-      for (const words of [name.textContent, ...(others[id] ?? [])]) {
-        for (const why of reasons) {
-          for (const key of keys) {
-            name.textContent = words;
-            reason.textContent = why;
-            slot.toggleAttribute('data-cooling', why.endsWith(' s'));
-            kbd.removeAttribute('data-sign');
-            kbd.toggleAttribute('data-long', key.length > 3);
-            kbd.textContent = key;
-            count.hidden = false;
-            count.textContent = '20';
-            const box = slot.getBoundingClientRect();
-            for (const part of [kbd, name, count, reason]) {
-              if (part.textContent === '') continue;
-              const at = part.getBoundingClientRect();
-              const cut =
-                part.scrollWidth > part.clientWidth ||
-                part.scrollHeight > part.clientHeight ||
-                at.left < box.left - 0.5 ||
-                at.right > box.right + 0.5;
-              const sizes = [
-                part.scrollWidth,
-                part.scrollHeight,
-                part.clientWidth,
-                part.clientHeight,
-              ];
-              if (cut) {
-                const what = `${part.tagName.toLowerCase()} '${part.textContent}'`;
-                wrong.add(`${id}: ${what}, ${sizes.join(' ')}`);
+  page.evaluate(
+    ([others, ofTheTorch]) => {
+      const common = ['', 'no energy', 'no hand free', 'nothing here', '25 energy', '15.0 s'];
+      const keys = ['Q', 'Space', 'Num Enter'];
+      const wrong = new Set<string>();
+      for (const slot of document.querySelectorAll<HTMLElement>('#vitals .skill')) {
+        const id = slot.dataset.skill ?? '';
+        const [kbd, name, count, reason] = ['kbd', 'b', 'em', 'small'].map((tag) =>
+          slot.querySelector<HTMLElement>(tag),
+        );
+        if (!kbd || !name || !count || !reason) throw new Error(`The slot of ${id} lacks a part`);
+        for (const words of [name.textContent, ...(others[id] ?? [])]) {
+          for (const why of id === 'torch' ? ofTheTorch : common) {
+            for (const key of keys) {
+              name.textContent = words;
+              reason.textContent = why;
+              slot.toggleAttribute('data-cooling', why.endsWith(' s'));
+              kbd.removeAttribute('data-sign');
+              kbd.toggleAttribute('data-long', key.length > 3);
+              kbd.textContent = key;
+              count.hidden = false;
+              count.textContent = '20';
+              const box = slot.getBoundingClientRect();
+              for (const part of [kbd, name, count, reason]) {
+                if (part.textContent === '') continue;
+                const at = part.getBoundingClientRect();
+                const cut =
+                  part.scrollWidth > part.clientWidth ||
+                  part.scrollHeight > part.clientHeight ||
+                  at.left < box.left - 0.5 ||
+                  at.right > box.right + 0.5;
+                const sizes = [
+                  part.scrollWidth,
+                  part.scrollHeight,
+                  part.clientWidth,
+                  part.clientHeight,
+                ];
+                if (cut) {
+                  const what = `${part.tagName.toLowerCase()} '${part.textContent}'`;
+                  wrong.add(`${id}: ${what}, ${sizes.join(' ')}`);
+                }
               }
             }
           }
         }
       }
-    }
-    return [...wrong];
-  }, OTHER_NAMES);
+      return [...wrong];
+    },
+    [OTHER_NAMES, OF_THE_TORCH] as const,
+  );
 
 for (const playerClass of ['warrior', 'rogue', 'hunter']) {
   test(`cuts off no word in a slot of the ${playerClass}`, async ({ page }) => {
@@ -209,6 +215,19 @@ for (const playerClass of ['warrior', 'rogue', 'hunter']) {
     }
   });
 }
+
+// Only one who began with a torch has its slot, so this runs where he did.
+test('keeps the slot of the torch clear of the rest, and its words whole', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, '', 'catacomb');
+  await expect(page.locator('#vitals [data-skill="torch"]')).toBeVisible();
+  await sayAll(page);
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    expect(await clashes(page), `at ${String(size.height)} lines`).toEqual([]);
+    expect(await cutOff(page), `at ${String(size.height)} lines`).toEqual([]);
+  }
+});
 
 test('puts on the slots their pictures, the signs of the mouse and its own font', async ({
   page,

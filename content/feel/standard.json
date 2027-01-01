@@ -279,6 +279,11 @@
       "trauma": 0,
       "flash": 0
     },
+    "swapped": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
     "threw": {
       "pause": 0,
       "trauma": 0,

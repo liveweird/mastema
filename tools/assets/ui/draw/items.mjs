@@ -83,6 +83,17 @@ export const ITEMS = {
   ),
 };
 
+// A stick, the rag bound round its head and the flame over it, leaning as it is carried.
+ITEMS.torch = icon(
+  65,
+  ...at(18, 32, 33, 1, [
+    pane('earth', 'M-4 4H4L3 30H-3Z', 1.4),
+    pane('slate', 'M-9 -7H9L6 7H-6Z', 1.2),
+    pane('flame', 'M1 -33C6 -25 14 -20 13 -13C12 -8 7 -6 0 -6C-7 -6 -13 -9 -12 -15C-11 -22 -2 -23 1 -33Z', 1.3),
+    pane('gold', 'M0 -22C3 -18 7 -15 6 -11C5 -8 -5 -8 -6 -12C-6 -16 -2 -17 0 -22Z', 1.5),
+  ]),
+);
+
 export const AMMUNITION = {
   arrow: icon(
     71,

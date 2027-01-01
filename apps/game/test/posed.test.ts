@@ -1,4 +1,4 @@
-import { type Command, effectsOf, type Sim, vitalsOf } from '@mastema/sim';
+import { type Command, effectsOf, type Sim, vitalsOf, type Work, workOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -484,6 +484,25 @@ describe('the torch of a character', () => {
     run(duel, 60, { kind: 'interact', character: WARRIOR });
     expect(read(WARRIOR, 1).torch).toBe(true);
   });
+
+  // So the shield goes back on the arm (`render/characters/sling.ts` asks the same of the lights).
+  it('is not in its hand once it is put away, and is again when it is taken', () => {
+    const catacomb = entry(ROOMS, 'catacomb');
+    const duel = createDuel({
+      room: catacomb,
+      seed: 1,
+      world: new FakeWorld(boxesOf(catacomb, PIECES, BURNABLES)),
+    });
+    const read = createPosedReader(duel, always);
+    const swap: Command = { kind: 'swap', character: WARRIOR };
+
+    run(duel, 60, swap);
+    expect(duel.sim.lights.some((light) => light.stowed)).toBe(true);
+    expect(read(WARRIOR, 1).torch).toBe(false);
+
+    run(duel, 60, swap);
+    expect(read(WARRIOR, 1).torch).toBe(true);
+  });
 });
 
 describe('what a hand is at', () => {
@@ -533,6 +552,39 @@ describe('what a hand is at', () => {
 
     run(duel, 5, interact);
 
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: true });
+  });
+});
+
+describe('a hand at the swap or at the flint', () => {
+  const catacomb = entry(ROOMS, 'catacomb');
+  const swap: Command = { kind: 'swap', character: WARRIOR };
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+  const at = (x: number, z: number): Command => ({ kind: 'aim', character: WARRIOR, x, z });
+
+  /** The catacomb with the Warrior alone, at this place. */
+  function aloneAt(x: number, z: number): Duel {
+    const [first] = catacomb.spawns;
+    if (!first) throw new Error('Nobody is in the catacomb');
+    const stood = { ...catacomb, spawns: [{ ...first, position: { x, y: 0, z } }] };
+    const solid = new FakeWorld(boxesOf(stood, PIECES, BURNABLES));
+    return createDuel({ room: stood, seed: 1, world: solid });
+  }
+
+  // He does not stoop to the floor for any of these, and the sparks fly at his hand or at the light.
+  it.each<[string, Work, [number, number], Command[]]>([
+    ['puts his torch away', 'swap', [8, 0], [swap]],
+    ['takes it again', 'swap', [8, 0], [swap, swap]],
+    ['strikes at a torch on the wall', 'flint', [0, -0.7], [swap, at(0, -1.55), interact]],
+    ['strikes at a brazier on the floor', 'flint', [-7.4, 3.9], [swap, at(-7.4, 4.9), interact]],
+    ['strikes at his own torch', 'flintTorch', [8, 0], [swap, swap, interact]],
+  ])('is worked upright as he %s', (_, work, [x, z], wishes) => {
+    const duel = aloneAt(x, z);
+    const read = createPosedReader(duel, always);
+
+    for (const [i, wish] of wishes.entries()) run(duel, i === wishes.length - 1 ? 5 : 60, wish);
+
+    expect(workOf(duel.sim, WARRIOR)).toBe(work);
     expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: true });
   });
 });

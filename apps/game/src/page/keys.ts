@@ -19,6 +19,7 @@ const NAMES: Readonly<Record<string, string>> = {
   oil: 'Flask of oil',
   weapon: 'Change weapon',
   interact: 'Free hand',
+  swap: 'Torch in hand, or away',
   drop: 'Drop the torch',
   throw: 'Throw the torch',
   'restart-same': 'Begin again',

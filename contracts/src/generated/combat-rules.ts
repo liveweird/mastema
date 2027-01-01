@@ -348,6 +348,15 @@ export interface CombatRules {
       noise: number;
     };
     /**
+     * Putting the torch in the hand away, which puts it out, or taking it again. It is silent.
+     */
+    swap: {
+      /**
+       * How long it takes, in seconds.
+       */
+      seconds: number;
+    };
+    /**
      * Throwing it at a point aimed at.
      */
     throw: {

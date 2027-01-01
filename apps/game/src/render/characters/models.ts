@@ -1,6 +1,7 @@
 // The characters drawn with models. The picture follows the simulation: nothing about a character is
 // decided here. docs/design/look.md says what the models are and what each look may change.
 import type { Held, Look } from '@mastema/contracts';
+import { inHandOf } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import { startDecoder } from '../../assets';
@@ -388,7 +389,7 @@ function addFigure(
     1,
   );
   // Who carries one now. He may let it go, or take one up; and nobody burns from the start.
-  const carries = duel.sim.lights.some(({ carriedBy }) => carriedBy === id);
+  const carries = duel.sim.lights.some((light) => inHandOf(light) === id);
   const carry = casts ? castShadows(meshesOf(body), carries) : undefined;
   fires.give(id, root, duel.sim.characters[id]?.stats.height ?? 1, body);
   const holdTorch = look.torch ? hands.give(id, body, look.torch) : undefined;

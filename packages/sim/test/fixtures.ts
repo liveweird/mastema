@@ -93,6 +93,7 @@ export const RULES: SimRules = {
       letGoStagger: 0.5,
       putOut: { seconds: 0.6, noise: 4 },
       flint: { seconds: 3, noise: 6 },
+      swap: { seconds: 0.5 },
       throw: { range: 10, seconds: 0.7, noise: 8 },
     },
   },

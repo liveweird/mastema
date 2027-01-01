@@ -15,7 +15,8 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **A key that swaps what the second hand holds** (the user, 2027-01-01), in place of letting the torch fall: the usual thing, such as the Warrior's shield, or the torch or a hand lamp, and later other things such as a map or a magical sigil. A torch that is swapped away goes out, and has to be lit again when it comes back.
+- [new] **More things for the second hand** (the user, 2027-01-01). A map, a magical sigil and a hand lamp, which the [swap](docs/design/combat.md#the-second-hand) would reach beside the torch.
+- [new] **A torch that is put away drawn at the belt.** Now nothing shows it.
 - [new] **Fire as a nasty harm over time** (the user, 2027-01-01: "when I set the door on fire and touched it, I nearly instantly died"). Measured at a burning door of `?room=doors`: one who stands in the flames loses 10 health a second, so the Warrior dies in 9.5 s, the Rogue in 7 and the Hunter in 5; and the goblin behind it lunges for 20 on the tick on which the door is gone.
 - [new] **A flask that breaks on a body.** Oil thrown at an enemy stops at him, and he is oiled.
 - [new] **Webs that catch from a fire,** as the fire of oil under one.

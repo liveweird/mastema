@@ -81,7 +81,14 @@ export interface Label {
   readonly name: string;
 }
 
-function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => void {
+/** What the slot of the torch says under itself, with the key that strikes the flint. */
+function torchLine(torch: NonNullable<SlotView['torch']>, hand: string): string {
+  if (torch === 'away') return 'put away';
+  if (torch === 'gone') return 'no torch';
+  return torch === 'dark' ? `dark\n${hand} lights it` : '';
+}
+
+function slot(to: Element, { skill, key, name }: Label, hand: string): (view: SlotView) => void {
   const element = add(to, 'li', 'skill');
   element.dataset.skill = skill;
   keyCap(element, key);
@@ -143,7 +150,9 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
     stock(view.stock);
     if (view.name !== null) named(view.name);
     costs(view.cost !== null);
-    if (view.refusal === 'cooldown') {
+    if (view.torch !== null) {
+      reason(torchLine(view.torch, hand));
+    } else if (view.refusal === 'cooldown') {
       // The text is made again only when what it says changes.
       const now = Math.ceil(view.cooldown / 6);
       if (now !== tenths) {
@@ -248,16 +257,16 @@ function handLine(to: Element, key: string): (view: HandLineView) => void {
 
 /**
  * The sign that he sneaks, with the key that ends it. While a lit torch gives him away it says so,
- * with the key that lets it fall.
+ * with the key that puts it away, which puts it out.
  */
-function sneakSign(to: Element, { sneak, drop }: OtherKeys): (view: HudView) => void {
+function sneakSign(to: Element, { sneak, swap }: OtherKeys): (view: HudView) => void {
   const element = add(to, 'div', 'sneaking');
   element.hidden = true;
   keyCap(element, sneak);
   const words = add(element, 'span');
-  const press = keyCap(element, drop);
+  const press = keyCap(element, swap);
   const undo = add(element, 'span');
-  undo.textContent = 'drops it';
+  undo.textContent = 'hides it';
   const hidden = onChange((value: boolean) => {
     element.hidden = value;
   });
@@ -277,7 +286,7 @@ function sneakSign(to: Element, { sneak, drop }: OtherKeys): (view: HudView) => 
 export interface OtherKeys {
   readonly hand: string;
   readonly sneak: string;
-  readonly drop: string;
+  readonly swap: string;
 }
 
 /**
@@ -293,7 +302,7 @@ export function createBars(
   const energy = ring(panel, 'energy');
   const effects = chipRow(panel);
   const row = add(panel, 'ol', 'skills');
-  const slots = labels.map((label) => slot(row, label));
+  const slots = labels.map((label) => slot(row, label, keys.hand));
   const channel = channelBar(panel);
   const hand = handLine(panel, keys.hand);
   const sneaking = sneakSign(panel, keys);

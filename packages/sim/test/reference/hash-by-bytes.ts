@@ -85,6 +85,7 @@ export function hashByBytes(sim: Sim): number {
     const { carriedBy, lastCarrier, thrown, landedAt, litBy } = light;
     hash = addValue(hash, [position, lit, brightness, flicker]);
     hash = addValue(hash, [carriedBy, lastCarrier, thrown, landedAt, litBy]);
+    if (light.stowed) hash = addByte(hash, TAG.yes);
   }
   hash = addValue(hash, [characters, combat, senses, brains, effects, arrows, chance]);
   // Only a run with doorways has doors, so one without takes nothing here.

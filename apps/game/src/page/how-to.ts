@@ -43,6 +43,7 @@ const DOES: Readonly<Record<Deed, string>> = {
   weapon: 'Change to the weapon that you found, and back. You stand still, as for a potion',
   interact:
     'Your free hand: pick up, take, light, put out, open, shut, cut or burn a web, set a barrel or a crate alight with your torch, or a wooden door while you hold the guard key, light an arrow at a fire (the Hunter), leave. With nothing else to do and no flame, stand still: it strikes your flint at a dark torch or brazier, or at your own torch',
+  swap: 'Put your torch away, which puts it out, and have your shield, bow or second dagger again; or take the torch, dark, and light it. You stand still, as for a potion',
   drop: 'Let your torch fall. It too sets alight a barrel, a crate or a shut door beside it',
   throw:
     'Throw your torch at the cursor. It sets alight a barrel or a crate that it lands beside, and a shut door',
@@ -82,7 +83,7 @@ const SKILL_LINES: Readonly<Record<string, string>> = {
 const RULES: readonly string[] = [
   'Light gives you away: in the dark a foe sees you only from near, and a torch shows you from far off. The flames of a pyre, a barrel, a crate or a door burn whoever stands in them, your foes as well. A dark torch or brazier you light with your flint: 3 s, standing still, and not quietly. A wooden door burns for 15 s and is then open for good: nobody opens it meanwhile, and its fire shows on both sides. A blow scatters a barrel or a crate that burns: it is burnt out, and everyone within 2 m burns, you too. A barrel or a crate that is burnt out falls to a low heap, and you walk over it. The Hunter lights an arrow at any fire. For 10 s his next shot burns: it sets alight what it hits, and whom.',
   'The guard stops blows from the front. With a torch in your hand you have none.',
-  'Sneaking is nearly silent: from behind a goblin notices a Warrior at 1.8 m, a Hunter at 1.4 m, a Rogue at 1 m. It does not help with a lit torch in your hand: let it fall first.',
+  'Sneaking is nearly silent: from behind a goblin notices a Warrior at 1.8 m, a Hunter at 1.4 m, a Rogue at 1 m. It does not help with a lit torch in your hand: put it away or let it fall first.',
   'Skills, blocks and dodges take energy, and so does a guard held up. It comes back once you lower the guard and stop spending. Foes tire too: one that stoops and pants is low, so press on.',
   'Foes hear you run and fight. A “?” over one says that it suspects or seeks you, a “!” that it hunts you. Goblins keep away from a fire that they see, orcs only step out of it. A goblin with a torch lights again a wall torch or a brazier that you put out, if he sees it dark.',
   'The way out is a grate in the last hall: open it with your free hand. Death ends a run for good. In the side rooms, a harder guard keeps the richer treasure.',
