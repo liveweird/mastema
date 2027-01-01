@@ -2,7 +2,7 @@
 // everyone near its flame catches fire. Only a blow does, as it alone fells a web (`webs.ts`), and
 // only one whose kind says so. `combat/hits.ts` asks as it collects the hits, and scatters when all
 // are dealt. docs/design/light.md says the same in words.
-import { burnOut, apartSquared } from './burnables';
+import { apartSquared, type BurnablePlacement, burnOut } from './burnables';
 import { ofCharacter, type RunningCharacter } from './characters';
 import { type Area, atBlowHeight, overlaps } from './combat/areas';
 import { invulnerable } from './combat/dodge';
@@ -12,29 +12,38 @@ import type { RunningSim, SimRules } from './sim';
 import { CLEARANCE, type Point } from './world-query';
 
 // Scratch, made once so that a tick allocates nothing.
-const over = { x: 0, y: 0, z: 0 };
+const side = { x: 0, y: 0, z: 0 };
 const eyes = { x: 0, y: 0, z: 0 };
 const body = { x: 0, y: 0, z: 0 };
 
 /**
- * Whether nothing solid stands between the striker's middle and the place just over the top of a
- * thing. The thing itself would stand between the two for one whose middle is lower than its top, so
- * the line begins no lower than that place.
+ * Whether nothing solid stands between the striker's middle and the near side of a thing, at the
+ * middle of its height, as a blow asks of a body's middle. The side is that of its footprint, just
+ * outside it, or the thing itself would stand between.
  */
-function isOpenTo(sim: RunningSim, { position, stats }: RunningCharacter, top: Point): boolean {
-  over.x = top.x;
-  over.y = top.y + CLEARANCE;
-  over.z = top.z;
+function isOpenTo(
+  sim: RunningSim,
+  { position, stats }: RunningCharacter,
+  { position: foot, height, radius }: BurnablePlacement,
+): boolean {
   eyes.x = position.x;
-  eyes.y = Math.max(position.y + stats.height / 2, over.y);
+  eyes.y = position.y + stats.height / 2;
   eyes.z = position.z;
-  return sim.world.lineOfSight(eyes, over);
+  const x = position.x - foot.x;
+  const z = position.z - foot.z;
+  const far = Math.max(Math.abs(x), Math.abs(z));
+  const out = radius + CLEARANCE;
+  const share = far > out ? out / far : 1;
+  side.x = foot.x + x * share;
+  side.y = foot.y + height / 2;
+  side.z = foot.z + z * share;
+  return sim.world.lineOfSight(eyes, side);
 }
 
 /**
  * Writes into `out` the places of the things that burn, that a blow can scatter and that the blow of
  * `striker` on `area` reaches: its foot is at a height that a blow reaches, the area takes in some of
- * the circle of its radius, and the way to its top is open.
+ * the circle of its radius, and the way to its near side is open.
  */
 export function burningReached(
   sim: RunningSim,
@@ -49,11 +58,10 @@ export function burningReached(
   for (let thing = 0; thing < burnables.stage.length; thing += 1) {
     if (burnables.stage[thing] !== 'burning') continue;
     const place = burnables.places[thing];
-    const top = burnables.tops[thing];
-    if (!place?.kind.scatter || !top) continue;
+    if (!place?.kind.scatter) continue;
     const { x, y, z } = place.position;
     if (!atBlowHeight(area, y, combat.blowHeight)) continue;
-    if (overlaps(area, x, z, place.radius) && isOpenTo(sim, striker, top)) out.push(thing);
+    if (overlaps(area, x, z, place.radius) && isOpenTo(sim, striker, place)) out.push(thing);
   }
 }
 

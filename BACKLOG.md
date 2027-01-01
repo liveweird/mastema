@@ -15,7 +15,7 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire steps 9 to 12:** wooden doors that burn, oil and a blow that scatters, goblins with torches, and the close with its release candidate.
+- [new] **Fire steps 9 to 12:** wooden doors that burn, oil, goblins with torches, and the close with its release candidate.
 - [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
 
 ## Combat (0.1)

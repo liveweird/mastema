@@ -140,6 +140,53 @@ describe('a blow at a thing that burns', () => {
     expect(stageOf(sim)).toBe('burnt');
   });
 
+  it.each([0, 45, 90, 135, 180, 225, 270, 315])(
+    'is of one who stands %d degrees round it, lower in his middle than it is high',
+    (degrees) => {
+      const way = (degrees * Math.PI) / 180;
+      const goblin: Placed = {
+        stats: GOBLIN,
+        x: 1.2 - 1.2 * Math.cos(way),
+        z: -1.2 * Math.sin(way),
+        facing: degrees,
+      };
+      const sim = scene([goblin, FAR], { torches: [null], burnables: [barrel(1.2)] });
+      kindle(sim);
+      run(sim, 1);
+
+      expect(scattered(run(sim, 40, use(0, STAB)))).toHaveLength(1);
+    },
+  );
+
+  it('is not over a parapet 1 m high, which stops a blow', () => {
+    for (const striker of [{}, { stats: GOBLIN, x: 0.2 }]) {
+      const sim = scene([striker, FAR], {
+        torches: [null],
+        boxes: [FLOOR, block(0.7, 0.9, -2, 2, 1)],
+        burnables: [barrel(1.4)],
+      });
+      kindle(sim);
+      run(sim, 1);
+
+      const events = run(sim, 40, use(0, striker.stats ? STAB : CLEAVE));
+
+      expect(scattered(events)).toEqual([]);
+      expect(stageOf(sim)).toBe('burning');
+    }
+  });
+
+  it('is of one on a ledge as high as a blow reaches, and of none higher', () => {
+    for (const [height, reached] of [
+      [1.1, 1],
+      [1.3, 0],
+    ] as const) {
+      const ledge = block(1, 3, -1, 1, height);
+      const sim = alight([], { boxes: [FLOOR, ledge], burnables: [barrel(1.4, 0, height)] });
+
+      expect(scattered(cleave(sim)), `on ${String(height)} m`).toHaveLength(reached);
+    }
+  });
+
   it('is not of an arrow', () => {
     const sim = scene([{ stats: ARCHER, skills: [SHOT] }, FAR], {
       torches: [null],
@@ -230,10 +277,22 @@ describe('what a scattered thing sets alight', () => {
   });
 
   it('is nobody whose body the flame does not reach in height', () => {
-    const ledge = slab(2.2, 4, -1, 1, 4);
-    const sim = alight([friend(2.9, 0, { y: 4 })], { boxes: [FLOOR, ledge] });
+    // The striker and the barrel stand on a platform, and the friend below beside its edge, with
+    // a clear line to the flame 1.6 m over it.
+    for (const [height, caught] of [
+      [2, [0, 1]],
+      [2.6, [0]],
+    ] as const) {
+      const sim = scene([{ y: height }, friend(3.3, 0), FAR], {
+        torches: [null],
+        boxes: [FLOOR, slab(-3, 1.8, -2, 2, height)],
+        burnables: [barrel(1.4, 0, height)],
+      });
+      kindle(sim);
+      run(sim, 1);
 
-    expect(taken(cleave(sim))).toEqual([0]);
+      expect(taken(cleave(sim)), `on ${String(height)} m`).toEqual(caught);
+    }
   });
 
   it('passes through a guard, and not through the harmless time of a dodge', () => {
@@ -277,6 +336,61 @@ describe('what a scattered thing sets alight', () => {
     run(sim, 600);
     expect(stageOf(sim, 1)).toBe('whole');
     expect(burnableOf(sim, 1)?.warmth).toBe(0);
+  });
+});
+
+describe('a web that the same blow cuts', () => {
+  it('still stops the embers, for it falls after the thing is scattered', () => {
+    const doorway: RoomDoorway = {
+      centre: { x: 1.4, y: 1.5, z: 1 },
+      size: { x: 2, y: 3, z: 0.3 },
+      between: [0, 1],
+      door: 'web',
+    };
+    const made = setup([{}, friend(1.4, 1.7), FAR], {
+      torches: [null],
+      burnables: [barrel(1.4)],
+      doorways: [doorway],
+    });
+    const areas = [
+      { centre: { x: 0, y: 1.5, z: -9.5 }, size: { x: 40, y: 5, z: 21 } },
+      { centre: { x: 0, y: 1.5, z: 10.5 }, size: { x: 40, y: 5, z: 19 } },
+    ];
+    const sim = createSim({ ...made, areas, world: new FakeWorld(made.boxes) });
+    kindle(sim);
+    run(sim, 1);
+
+    const events = cleave(sim);
+
+    expect(ofKind(events, 'cut')).toHaveLength(1);
+    expect(scattered(events)).toHaveLength(1);
+    expect(ofKind(events, 'cut')[0]?.tick).toBe(scattered(events)[0]?.tick);
+    expect(taken(events)).toEqual([0]);
+  });
+});
+
+describe('what warms beside a scattered thing', () => {
+  it('goes on charring from the side of the fire that has burnt the longer', () => {
+    const slow = { warms: 60, lasts: 60 };
+    // The blow reaches the first alone, which is too far from the third to warm it.
+    const sim = scene([{}, FAR], {
+      torches: [null],
+      burnables: [barrel(1.4, 0, 0, slow), barrel(2.7, 0, 0, slow), barrel(4, 0, 0, slow)],
+    });
+    kindle(sim, 2);
+    run(sim, 30);
+    kindle(sim, 0);
+    run(sim, 30);
+    expect(burnableOf(sim, 1)?.from).toEqual(burnableOf(sim, 2)?.flame);
+
+    expect(scattered(cleave(sim))).toMatchObject([{ thing: 0 }]);
+
+    expect(burnableOf(sim, 1)?.warmth).toBeGreaterThan(0);
+    expect(burnableOf(sim, 1)?.from).toEqual(burnableOf(sim, 2)?.flame);
+    // It burnt from the tick after it caught to the tick before the blow.
+    const burnt = burnableOf(sim, 0);
+    expect(burnt?.burned).toBeGreaterThan(30);
+    expect(burnt?.burned).toBeLessThan(90);
   });
 });
 

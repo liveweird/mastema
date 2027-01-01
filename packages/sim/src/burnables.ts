@@ -66,10 +66,11 @@ export interface Burnables {
   /** The ticks of heat in it. */
   readonly warmth: number[];
   /**
-   * By thing: 1 once a blow has scattered it. For the picture: no rule goes by it, so the hash leaves
-   * it out.
+   * By thing: the fuel that a blow took from it as it scattered it, and 0 for one that none has. By
+   * it the ticks that it really burnt are still told. For the picture: no rule goes by it, so the
+   * hash leaves it out.
    */
-  readonly scattered: Uint8Array;
+  readonly scattered: Int32Array;
   /**
    * By thing: the torch that sets it alight on this tick, for `heat.ts`; -1 between its uses, so the
    * hash leaves it out.
@@ -241,7 +242,7 @@ export function createBurnables(
     light: places.map(() => -1),
     by: places.map(() => -1),
     warmth: places.map(() => 0),
-    scattered: new Uint8Array(places.length),
+    scattered: new Int32Array(places.length),
     kindlers: new Int32Array(places.length).fill(-1),
   };
 }
@@ -292,9 +293,9 @@ export function burnOut(sim: RunningSim, thing: number): void {
   if (burnables?.stage[thing] !== 'burning') return;
   burnables.stage[thing] = 'burnt';
   burnables.since[thing] = tick;
+  burnables.scattered[thing] = burnables.fuel[thing] ?? 0;
   burnables.fuel[thing] = 0;
   burnables.light[thing] = -1;
-  burnables.scattered[thing] = 1;
 }
 
 /**
@@ -346,8 +347,8 @@ export interface BurnableState {
 }
 
 /** The ticks that a thing has burnt in all. */
-const burnedOf = ({ places, fuel }: Burnables, place: number): number =>
-  secondsToTicks(places[place]?.kind.lasts ?? 0) - (fuel[place] ?? 0);
+const burnedOf = ({ places, fuel, scattered }: Burnables, place: number): number =>
+  secondsToTicks(places[place]?.kind.lasts ?? 0) - (fuel[place] ?? 0) - (scattered[place] ?? 0);
 
 /**
  * The tick on which a thing caught, or `Infinity` for one that has never burnt. Of one that is burnt
@@ -437,7 +438,7 @@ export function burnableOf(
   out.fuel = burnables.fuel[thing] ?? 0;
   out.burned = burnedOf(burnables, thing);
   out.light = burnables.light[thing] ?? -1;
-  out.scattered = burnables.scattered[thing] === 1;
+  out.scattered = (burnables.scattered[thing] ?? 0) > 0;
   const warms = burnables.places[thing]?.kind.warms ?? 0;
   const warmth = stage === 'burnt' ? 0 : (burnables.warmth[thing] ?? 0);
   out.warmth = warmth > 0 ? warmth / secondsToTicks(warms) : 0;
