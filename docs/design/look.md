@@ -86,14 +86,14 @@ A door is drawn as it is, not as the player's character last saw it, as every li
 
 A [wooden door](combat.md#doors) is a [thing that burns](#things-that-burn), and its fire is drawn as theirs is (`scene/thing-fire.ts`).
 
-- **Warming,** a patch of its leaves chars and glows from the side of the fire, and a few embers rise from that place, not from its middle. No room warms a door today: none has a fire within reach of one.
+- **Warming,** a patch of its leaves chars and glows from the side of the fire, and a few embers rise from that place, not from its middle. No room warms a door today: none has a fire within reach of one. One that is opened while warm throws up no more embers.
 - **Burning,** it stays shut, and flames stand on the floor along both its faces: those of a thing, as tall as half the door, at two places on each side. Embers rise about it, and it turns black over the same seconds as a barrel.
 - **Its light** stands in the middle of it, shines into both rooms, and the door casts no shadow for as long. The air lit about that light makes the black of the wood look brown.
 - **Burnt,** it slides 0.85 of the way into the walls, and a black stump is left at each jamb. The way is open.
 - **Put out,** it is a black door, shut, and casts its shadow again.
 - **It crackles** for a player who has a clear line to its flame in the middle of it.
 
-The shots `doors-smoulder` (it has just caught), `doors-burning` and `doors-burnt` show it, and so does the [model browser](ui.md#models).
+The shots `doors-catching` (it has just caught), `doors-burning` and `doors-burnt` show it, and so does the [model browser](ui.md#models).
 
 ## Webs
 

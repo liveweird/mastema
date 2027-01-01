@@ -33,6 +33,7 @@ import {
   worthOf,
 } from '@mastema/sim';
 
+import { isKeyToADoor } from '../door-key';
 import { AMMUNITION, BURNABLES, ELIXIR, entry, ITEMS, POTION, SKILLS, WEAPON } from '../content';
 import type { Duel } from '../duel';
 import { actOf } from '../input/bindings';
@@ -459,7 +460,9 @@ export function createHudReader(
     ticked: (sim) => {
       for (let i = 0; i < sim.events.length; i++) {
         const event = sim.events[i];
-        if (event?.kind === 'refused' && event.character === player) {
+        // Nothing is told of the key that he holds to a door to set it alight.
+        const told = event?.kind === 'refused' && !isKeyToADoor(sim, event);
+        if (told && event.character === player) {
           // Only a dodge is refused without the name of a skill.
           refusedAt.set(slotFor(event.skill ?? 'dodge'), sim.tick);
           const text = REASONS.get(event.reason) ?? NOTICES.get(event.skill ?? '');

@@ -1007,7 +1007,7 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   'doors-open': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60),
   // A door that has just caught, one that burns, and one that has burnt through: its stumps at the
   // jambs, and the way open. No room warms a door, so none shows one that only smoulders.
-  'doors-smoulder': atTheDoor(DOOR_ALIGHT, 75),
+  'doors-catching': atTheDoor(DOOR_ALIGHT, 75),
   'doors-burning': atTheDoor(DOOR_ALIGHT, 180),
   'doors-burnt': atTheDoor(DOOR_ALIGHT, 990),
   // The room of the web, with the web whole in his hand, and then cut and in tatters. He lets his

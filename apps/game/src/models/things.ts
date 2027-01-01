@@ -207,7 +207,8 @@ export function thingStage({ piece, stand }: Thing): ThingStage {
     case 'burnable':
       return burnable(stand.burnable);
     case 'door':
-      // With a light where the flame of the game's would be, as for what burns.
+      // With a light above the door: no light of a room may stand in a doorway, where the flame of
+      // the game's is.
       return { ...doorway('shut'), lights: [dark('lamp', DOOR_LAMP, 'none')] };
     case 'web':
       return doorway('web');

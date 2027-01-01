@@ -344,10 +344,18 @@ export function createDoorView(
       for (let i = 0; i < doors.length; i++) {
         const door = doors[i];
         if (!door?.fire || !readFire(sim, door.thing, burns)) continue;
-        door.fire.add(sim, burns, flames, specks, tick, part, door.drawn, spreads);
+        // No embers rise in the empty way of one that was opened while it was warm.
+        const rising = door.shut ? specks : null;
+        door.fire.add(sim, burns, flames, rising, tick, part, door.drawn, spreads);
       }
     },
-    drawnThing: (thing) => doors.some((door) => door.thing === thing && door.drawn > 0),
+    drawnThing: (thing) => {
+      for (let i = 0; i < doors.length; i++) {
+        const door = doors[i];
+        if (door?.thing === thing) return door.drawn > 0;
+      }
+      return false;
+    },
     shown: () =>
       doors.map(({ shut, share, fire: its }) => {
         const burnt = its?.shown();

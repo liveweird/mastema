@@ -171,7 +171,9 @@ async function atBothSides(page: Page, alight: boolean) {
 }
 
 // The light of its fire comes through it into both rooms, and it casts no shadow while it burns.
-test('the floor on both sides of a burning door follows the light level', async ({ page }) => {
+test('the floor on both sides of a burning door is lit, by the light level and in the picture', async ({
+  page,
+}) => {
   const shut = await atBothSides(page, false);
   const burning = await atBothSides(page, true);
   console.log(`both sides of the door: ${JSON.stringify({ shut, burning })}`);

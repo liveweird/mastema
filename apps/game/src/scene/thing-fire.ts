@@ -71,7 +71,8 @@ function nearestOn(boxes: readonly Box[], to: Point, out: Float32Array): void {
 }
 
 /**
- * The patch of one with so much heat in it, from 0 to 1, its flames' side at `from`. It spreads and
+ * The patch of one with so much heat in it, from 0 to 1, its flames' side at `from`. Its place is
+ * found whether or not it `spreads`, for embers rise from there. It spreads and
  * chars with the heat, and its embers give off the colour of its fire, deeper than a flame, for an
  * ember is redder: `glows` is how much of that, and `charred` how black the thing is all over.
  */
@@ -79,6 +80,7 @@ function spread(
   { at, wood, glow }: Patch,
   boxes: readonly Box[],
   from: Point | null,
+  spreads: boolean,
   warmth: number,
   glows: number,
   charred: number,
@@ -88,7 +90,7 @@ function spread(
   if (from) nearestOn(boxes, from, at);
   // Charred all over and with its embers out it shows nothing: its pixels are spared the noise.
   const shows = charred < 1 || glows > 0;
-  at[3] = from && warmth > 0 && shows ? PATCH + SPREADS * warmth : 0;
+  at[3] = spreads && from && warmth > 0 && shows ? PATCH + SPREADS * warmth : 0;
   wood[0] = black[0];
   wood[1] = black[1];
   wood[2] = black[2];
@@ -234,10 +236,8 @@ export function createThingFire(sim: Sim, burns: Burns, numbers: Feel['burnable'
         glow = glows;
         warmed = warmth;
         spreading = spreads;
-        // Without a side there is no patch.
-        const from = spreads ? state.from : null;
         const gives = heat * breath * numbers.smoulder.glow;
-        spread(patch, boxes, from, warmth, gives, black, numbers.charred, colour);
+        spread(patch, boxes, state.from, spreads, warmth, gives, black, numbers.charred, colour);
         for (let i = 0; i < meshes.length; i++) {
           const mesh = meshes[i];
           if (mesh) paint(mesh, black, numbers.charred, patch);

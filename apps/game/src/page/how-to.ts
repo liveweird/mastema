@@ -79,7 +79,7 @@ const SKILL_LINES: Readonly<Record<string, string>> = {
 };
 
 const RULES: readonly string[] = [
-  'Light gives you away: in the dark a foe sees you only from near, and a torch shows you from far off. The flames of a pyre, a barrel or a crate burn whoever stands in them, your foes as well. A wooden door burns for 15 s and is then open for good: nobody opens it meanwhile, and its fire shows on both sides. The Hunter lights an arrow at any fire. For 10 s his next shot burns: it sets alight what it hits, and whom.',
+  'Light gives you away: in the dark a foe sees you only from near, and a torch shows you from far off. The flames of a pyre, a barrel, a crate or a door burn whoever stands in them, your foes as well. A wooden door burns for 15 s and is then open for good: nobody opens it meanwhile, and its fire shows on both sides. The Hunter lights an arrow at any fire. For 10 s his next shot burns: it sets alight what it hits, and whom.',
   'The guard stops blows from the front. With a torch in your hand you have none.',
   'Sneaking is nearly silent: from behind a goblin notices a Warrior at 1.8 m, a Hunter at 1.4 m, a Rogue at 1 m. It does not help with a lit torch in your hand: let it fall first.',
   'Skills, blocks and dodges take energy, and so does a guard held up. It comes back once you lower the guard and stop spending. Foes tire too: one that stoops and pants is low, so press on.',

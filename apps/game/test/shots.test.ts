@@ -85,9 +85,18 @@ const BODIES: Readonly<Record<string, string>> = {
   'the goblin': 'goblin-skirmisher',
 };
 
-/** The refusal of the guard to one whose torch fills the hand of the shield. */
-const isGuardWithTorch = (event: SimEvent): boolean =>
-  event.kind === 'refused' && event.skill === 'guard' && event.reason === 'hands';
+/**
+ * The shots in which the Warrior holds the guard key to a door with his torch in hand. He has no
+ * guard then, and the key has his free hand set the door alight (combat.md, "Doors").
+ */
+const HOLD_THE_KEY = ['doors-catching', 'doors-burning', 'doors-burnt'];
+
+/** The refusal of the guard to this one, whose torch fills the hand of the shield. */
+const isGuardWithTorch = (event: SimEvent, character: number | undefined): boolean =>
+  event.kind === 'refused' &&
+  event.character === character &&
+  event.skill === 'guard' &&
+  event.reason === 'hands';
 
 describe.each(Object.entries(SHOTS))('the shot %s', (name, shot) => {
   it('names a room that exists, or a dungeon', () => {
@@ -117,10 +126,8 @@ describe.each(Object.entries(SHOTS))('the shot %s', (name, shot) => {
     const { duel, refused } = play(shot);
 
     expect(duel.sim.tick).toBe(shot.tick);
-    // But for the guard key that he holds to a door with his torch in hand: he has no guard then,
-    // and the key has his free hand set the door alight (combat.md, "Doors").
-    const meant = name.startsWith('doors-');
-    expect(refused.filter((event) => !(meant && isGuardWithTorch(event)))).toEqual([]);
+    const meant = HOLD_THE_KEY.includes(name) ? playerOf(roomOfShot(shot)) : undefined;
+    expect(refused.filter((event) => !isGuardWithTorch(event, meant))).toEqual([]);
   });
 
   it('names places that its picture shows', () => {

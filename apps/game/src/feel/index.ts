@@ -18,6 +18,7 @@ import {
 import type { SoundPlayer } from '../audio/engine';
 import type { SoundName } from '../audio/sounds';
 import { COMBAT_RULES, EFFECTS, entry, GROUP_RULES, SKILLS } from '../content';
+import { isKeyToADoor } from '../door-key';
 import { type Duel, WOODEN_DOOR } from '../duel';
 import { landedOn, thrownOf } from '../flight';
 import type { HitPause } from './hit-pause';
@@ -439,8 +440,8 @@ export function createFeel(options: FeelOptions): FightFeel {
     if (!name || !('at' in event)) return;
     const own =
       character === listener || ('by' in event && event.by === listener) || seesArcher(sim, event);
-    // Only the player is told what he cannot do.
-    if (event.kind === 'refused' && !own) return;
+    // Only the player is told what he cannot do, and not of the key that he holds to a door.
+    if (event.kind === 'refused' && (!own || isKeyToADoor(sim, event))) return;
     sound(sim, name, { from: event.at, reach: reachOf(sim, event), own }, loudnessOf(event));
   };
 
