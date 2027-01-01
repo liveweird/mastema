@@ -5,7 +5,7 @@
 import { unitOf } from '../angles';
 import { inHand } from '../combat/reach';
 import type { Orders } from './decide';
-import { doorFire, isUpToDoor, recallsAny } from './felt';
+import { doorFire, entersFelt, isUpToDoor, recallsAny } from './felt';
 import type { Mind } from './mind';
 import type { View } from './view';
 
@@ -72,6 +72,14 @@ export function meetsBurningDoor(
 }
 
 /**
+ * Whether it does not take the next step of its walk to a handle, but waits where it is, looking at
+ * the handle: the step would take it into a fire that it keeps out of.
+ */
+function waitsBefore(view: View, { x, z }: Readonly<{ x: number; z: number }>): boolean {
+  return entersFelt(view, x, z, view.own.radius);
+}
+
+/**
  * Sees to a door on the leg of `length` metres along the unit vector `x`, `z`, and writes what it
  * wants into `out`. Returns whether there is one. The way goes `onward` where the leg ends at a
  * waypoint, and not at the place that it is for.
@@ -110,5 +118,10 @@ export function openDoor(
   if (fire && isUpToDoor(view, fire)) return true;
   // Straight at it: to go round would take the door for a wall.
   unitOf(handle.x - own.position.x, handle.z - own.position.z, out.move);
+  // To the rim of the door's own fire it goes by the rule above.
+  if (!fire && waitsBefore(view, out.move)) {
+    out.move.x = 0;
+    out.move.z = 0;
+  }
   return true;
 }

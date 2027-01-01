@@ -24,7 +24,10 @@ const HALF_THING = 0.4;
 const OWN_BOX = 0.6;
 /** How far inside what it keeps off one stands before it runs out of it, in metres. */
 const BAND = 0.3;
+/** A step that nears a flame by less than this of its length goes along it. */
+const TANGENT = 1e-9;
 const cluster: Fire[] = [];
+const opened: boolean[] = [];
 const off = { x: 0, z: 0 };
 const flameAt = { x: 0, y: 0, z: 0 };
 const shape = { radius: 0, height: 0 };
@@ -54,26 +57,61 @@ function gatherFelt({ own, lore, personality, tick, fires }: View): void {
   fires.list.push(fires.felt);
 }
 
+/** Whether two flames are as near each other as those of one pile: within `share` and `rise`. */
+function isOfOnePile({ lore }: View, a: Point, b: Point, share = lore.share): boolean {
+  return Math.abs(a.y - b.y) <= lore.rise && apartSquared(a, b) <= share * share;
+}
+
 /**
  * Whether a thing stands by one of the fires that it has seen. A door has a light of its own: only one
  * seen at the door itself says that it burns, never that of a pile near it.
  */
-function isBySeen({ seen, lore }: View, thing: Kindling): boolean {
-  const { rise } = lore;
+function isBySeen(view: View, thing: Kindling): boolean {
+  const { seen, lore } = view;
   const share = thing.door ? AT_A_DOOR : lore.share;
   for (let at = 0; at < seen.count; at += 1) {
     const place = seen.places[at];
-    if (!place || Math.abs(thing.y - place.y) > rise) continue;
-    const x = thing.x - place.x;
-    const z = thing.z - place.z;
-    if (x * x + z * z <= share * share) return true;
+    if (place && isOfOnePile(view, thing, place, share)) return true;
   }
   return false;
 }
 
 /**
+ * Drops the fires that a wall hides from its body, which bar nothing here. One of a pile with a fire
+ * that it has before it stays, for there one thing hides another. Not one of its lot: circles of 3 m
+ * touch through many a wall.
+ */
+function dropHidden(view: View, list: Fire[]): void {
+  let hidden = 0;
+  // Loops, for a tick allocates nothing.
+  for (let at = 0; at < list.length; at += 1) {
+    const fire = list[at];
+    opened[at] = fire !== undefined && !isBehindWall(view, fire);
+    if (!opened[at]) hidden += 1;
+  }
+  if (hidden === 0) return;
+  let kept = 0;
+  for (let at = 0; at < list.length; at += 1) {
+    const fire = list[at];
+    if (!fire) continue;
+    let open = opened[at] === true;
+    for (let other = 0; !open && other < list.length; other += 1) {
+      const by = list[other];
+      open = opened[other] === true && by !== undefined && isOfOnePile(view, fire, by);
+    }
+    if (!open) continue;
+    // Never ahead of `at`, so what `opened` says of the places after it still holds.
+    list[kept] = fire;
+    opened[kept] = opened[at] === true;
+    kept += 1;
+  }
+  list.length = kept;
+}
+
+/**
  * The fires that it keeps out of beyond the pyres: the one that it felt, and each thing by one that it
- * has seen, the whole pile, whether or not that thing burns. Gathered once a tick.
+ * has seen, the whole pile, whether or not that thing burns, but none behind a wall from its body.
+ * Gathered once a tick.
  */
 function recalls(view: View): readonly Fire[] {
   const { fires, tick, kindling, seen } = view;
@@ -81,8 +119,10 @@ function recalls(view: View): readonly Fire[] {
   fires.tick = tick;
   fires.list.length = 0;
   gatherFelt(view);
-  if (seen.count === 0) return fires.list;
-  for (const thing of kindling) if (isBySeen(view, thing)) fires.list.push(thing);
+  if (seen.count > 0) {
+    for (const thing of kindling) if (isBySeen(view, thing)) fires.list.push(thing);
+  }
+  dropHidden(view, fires.list);
   return fires.list;
 }
 
@@ -379,7 +419,7 @@ const reaches = ({ position, height }: View['own'], { y, radius }: Fire): boolea
  * Whether a wall stands between it and the flame of a fire: something thin does not get from where it
  * stands to as far from the flame as the thing's own box reaches.
  */
-export function isBehindWall({ own, world }: View, fire: Fire): boolean {
+function isBehindWall({ own, world }: View, fire: Fire): boolean {
   const far = offFlame(own, fire);
   flameAt.x = fire.x;
   flameAt.y = own.position.y;
@@ -405,7 +445,7 @@ export function wayFromFires(view: View, out: { x: number; z: number }): boolean
     if (!shiesFrom(view, fire) || !reaches(own, fire)) continue;
     const far = offFlame(own, fire);
     const keeps = roundOf(fire, own.radius);
-    if (far >= keeps || isBehindWall(view, fire)) continue;
+    if (far >= keeps) continue;
     deep ||= far < keeps - BAND;
     if (!unitOf(position.x - fire.x, position.z - fire.z, off)) continue;
     sumX += off.x;
@@ -427,7 +467,6 @@ export function isOpenOff(view: View, from: Point, to: Point): boolean {
   const { own } = view;
   const feet = Math.min(from.y, to.y);
   for (const fire of recalls(view)) {
-    if (isBehindWall(view, fire)) continue;
     single[0] = fire;
     const within = offFlame(own, fire) < roundOf(fire, own.radius);
     if (untilFire(within ? bareOf(fire) : single, from, to, found, feet, own) < 1) return false;
@@ -435,12 +474,31 @@ export function isOpenOff(view: View, from: Point, to: Point): boolean {
   return (view.paths?.untilFire(from, to, found, own.radius) ?? 1) >= 1;
 }
 
-/** Whether one of the fires that it has seen is within so many metres of it, seen from above. */
-export function isSeenWithin(view: View, metres: number): boolean {
-  const { own, fires } = view;
+/**
+ * Whether a step along a unit vector brings it nearer to a flame that it is too near already: one
+ * that it keeps farther from than it stands.
+ */
+export function nearsFlame(view: View, x: number, z: number): boolean {
+  const { own } = view;
+  const { position } = own;
   for (const fire of recalls(view)) {
-    if (fire === fires.felt || !reaches(own, fire)) continue;
-    if (offFlame(own, fire) <= metres) return true;
+    if (!shiesFrom(view, fire) || !reaches(own, fire)) continue;
+    if (offFlame(own, fire) >= roundOf(fire, own.radius)) continue;
+    if (x * (position.x - fire.x) + z * (position.z - fire.z) < -TANGENT) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether one of the fires that it has seen is within so many metres of it, seen from above, walls or
+ * not.
+ */
+export function isSeenWithin(view: View, metres: number): boolean {
+  const { own, kindling, seen } = view;
+  if (seen.count === 0) return false;
+  for (const thing of kindling) {
+    if (!isBySeen(view, thing) || !reaches(own, thing)) continue;
+    if (offFlame(own, thing) <= metres) return true;
   }
   return false;
 }
