@@ -235,12 +235,12 @@ export function isAmongFires(view: View, place: Point): boolean {
 }
 
 /**
- * Whether it walks straight to a place but for what burns: nothing stands between, or only a thing
- * that it keeps out of, which it goes round with its fire.
+ * Whether it walks straight to a place but for what burns: nothing stands between, or the first thing
+ * that does is one that it keeps out of, which it goes round with its fire. What stands behind that
+ * one is not looked at. `position` is where it would set out, by default where it stands.
  */
-export function isOpenTo(view: View, place: Point): boolean {
+export function isOpenTo(view: View, place: Point, position: Point = view.own.position): boolean {
   const { own, world } = view;
-  const { position } = own;
   body.radius = own.radius;
   body.height = own.height;
   if (!world.sweep(body, position, place, found)) return true;
@@ -250,14 +250,13 @@ export function isOpenTo(view: View, place: Point): boolean {
   for (const fire of recalls(view)) {
     if (Math.abs(fire.x - x) > far || Math.abs(fire.z - z) > far) continue;
     // And its way leads into that fire, so that it goes round and not into a wall beside it.
-    if (isInTheWay(view, fire, place)) return true;
+    if (isInTheWay(view, fire, position, place)) return true;
   }
   return false;
 }
 
 /** Whether the straight way to a place comes into the fire. */
-function isInTheWay(view: View, fire: Fire, place: Point): boolean {
-  const { position } = view.own;
+function isInTheWay(view: View, fire: Fire, position: Point, place: Point): boolean {
   single[0] = fire;
   return untilFire(single, position, place, found, Math.min(position.y, place.y), view.own) < 1;
 }

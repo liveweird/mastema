@@ -272,7 +272,11 @@ describe('what is kept of fires', () => {
   });
 
   it('is hashed only once a flame is used, and a run without a fire as before', () => {
-    const none = scene([standing(NEAR)], { torches: [], burnables: [], solid: false });
+    // As a run without any fire takes a character: it states no fear of one.
+    const plain = Object.fromEntries(
+      Object.entries(GOBLIN).filter(([key]) => key !== 'fearsFire'),
+    ) as typeof GOBLIN;
+    const none = scene([standing(NEAR, plain)], { torches: [], burnables: [], solid: false });
     step(none);
     expect(run(none).flames).toBeNull();
     expect(hashSim(none)).toBe(hashByBytes(none));

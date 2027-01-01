@@ -14,6 +14,7 @@ import {
   type SimEvent,
   step,
 } from '../../src';
+import { give } from '../../src/effects';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import type { Box } from '../../src/world-query';
@@ -428,6 +429,46 @@ describe('a brain that burns', () => {
   });
 });
 
+describe('a brain that fears fire, which an arrow has set alight', () => {
+  /** Lets it look about, sets it burning as an arrow would, and gives what it then did in 4 s. */
+  function shot(sim: RunningSim, goblin: number, before: () => void = () => undefined) {
+    told(sim, goblin, 60, before);
+    const body = sim.characters[goblin];
+    if (!body || !sim.rules) expect.fail();
+    const from = { ...body.position };
+    const facing = { ...body.facing };
+    give(sim, sim.rules, body, 'burning', 0);
+    return { from, facing, events: told(sim, goblin, 240, before) };
+  }
+
+  it('rolls, and flees on that tick the way that it rolled: away from where it faced', () => {
+    const { sim, goblin } = scene({ goblin: { x: 0, facing: 0 } });
+
+    const { from, facing, events } = shot(sim, goblin);
+
+    const [rolled] = ticksOf(events, 'dodged');
+    expect(rolled).toBeDefined();
+    expect(ticksOf(events, 'fled')).toEqual([rolled]);
+    const { x, z } = positionOf(sim, goblin);
+    expect((x - from.x) * facing.x + (z - from.z) * facing.z).toBeLessThan(-5);
+  });
+
+  it('rolls and flees from the foe that it knows', () => {
+    const foe = { x: 0, y: 0, z: 6 };
+    const { sim, goblin, warrior } = scene({
+      goblin: { x: 0, facing: 0 },
+      warrior: { x: foe.x, z: foe.z },
+    });
+
+    const { from, events } = shot(sim, goblin, () => {
+      tell(sim, 'alerted', foe, goblin, warrior);
+    });
+
+    expect(ticksOf(events, 'fled')).toEqual(ticksOf(events, 'dodged'));
+    expect(apart(positionOf(sim, goblin), foe) - apart(from, foe)).toBeGreaterThan(5);
+  });
+});
+
 describe('a bow that fears fire', () => {
   it('keeps its distance before a gap that it bars and looses over it', () => {
     const things = [lasting(0, -0.5, 10)];
@@ -575,5 +616,87 @@ describe('a brain that keeps 3 m among walls and other things', () => {
     for (let tick = 0; tick < 120; tick += 1) step(sim);
 
     expect(apart(positionOf(sim, goblin), { x: 1.2, y: 0, z: 0 })).toBeLessThan(0.1);
+  });
+});
+
+const KEPT = [
+  { keeps: 0, stats: BOLD },
+  { keeps: 3, stats: SHY },
+];
+const HUNTS = personalityOf({ weights: only('approach'), keepDistance: 1, lapses: 0 });
+
+describe.each(KEPT)(
+  'a brain that keeps $keeps m, whose foe stands at a fire',
+  ({ keeps, stats }) => {
+    it.each([
+      { how: 'near enough for the two to overlap at 3 m', far: 4.5 },
+      { how: 'far off', far: 7.5 },
+    ])('walks round another that is in its way and is $how', ({ far }) => {
+      const things = [lasting(0, 0, 30), lasting(far, 0, 30)];
+      const foe = { x: far, y: 0, z: 0.85 };
+      const { sim, goblin, warrior } = scene({
+        things,
+        goblin: { stats, x: -5, z: 0.2, facing: 0 },
+        warrior: { x: foe.x, z: foe.z, stats: { ...WARRIOR, health: 10_000 } },
+        personality: HUNTS,
+      });
+      kindle(sim, 0, goblin);
+      kindle(sim, 1, goblin);
+      for (let tick = 0; tick < 600; tick += 1) {
+        tell(sim, 'alerted', foe, goblin, warrior);
+        step(sim);
+      }
+
+      const rim = Math.max(REACH, keeps) + 0.5;
+      expect(apart(positionOf(sim, goblin), { x: far, y: 0, z: 0 })).toBeLessThan(rim);
+    });
+  },
+);
+
+describe.each([
+  { keeps: 0, stats: BOLD, top: 4 },
+  { keeps: 3, stats: SHY, top: 9 },
+])('a brain that keeps $keeps m, at a door with a fire at its near jamb', ({ stats, top }) => {
+  it('goes through by the open side, though the corner of its way lies in the fire', () => {
+    const walls: Box[] = [
+      { centre: { x: 0, y: 2, z: -5.5 }, size: { x: 0.3, y: 4, z: 13 } },
+      { centre: { x: 0, y: 2, z: top + 3 }, size: { x: 0.3, y: 4, z: 6 } },
+    ];
+    const { sim, goblin, warrior } = scene({
+      things: [lasting(0, 1.35, 30)],
+      walls,
+      goblin: { stats, x: 3, z: -3, facing: 180 },
+    });
+    kindle(sim, 0, goblin);
+    let through = false;
+    for (let tick = 0; tick < 900; tick += 1) {
+      tell(sim, 'searching', { x: -3, y: 0, z: -3 }, goblin, warrior);
+      step(sim);
+      through ||= positionOf(sim, goblin).x < -1;
+    }
+
+    expect(through).toBe(true);
+  });
+});
+
+describe('a brain that has taken a side at a wall', () => {
+  it('has taken none at a fire: where that side is shut it goes round by the other', () => {
+    // The wall ends short of the fire, on the side of +z.
+    const wall: Box = { centre: { x: 2.25, y: 2, z: 0.9 }, size: { x: 3.5, y: 4, z: 0.3 } };
+    const { sim, goblin, warrior } = scene({
+      things: [lasting(0, 0, 30)],
+      walls: [wall],
+      goblin: { stats: BOLD, x: 1.8, facing: 180 },
+    });
+    kindle(sim, 0, goblin);
+    for (let tick = 0; tick < 600; tick += 1) {
+      tell(sim, 'searching', { x: -3, y: 0, z: 0 }, goblin, warrior);
+      // As after a wall that it has gone round on the side of +z.
+      const brain = sim.brains[goblin];
+      if (brain?.mind) brain.mind.veer = -1;
+      step(sim);
+    }
+
+    expect(positionOf(sim, goblin).x).toBeLessThan(-1);
   });
 });

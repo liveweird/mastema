@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { BURNABLES, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { setupOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { putOut } from '../packages/sim/src/burnables';
 import type { RunningSim } from '../packages/sim/src/sim';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
 import { kindle } from '../packages/sim/test/combat/fire';
@@ -149,6 +150,52 @@ describe('for all that, goblins are not harmless', () => {
     expect(from.length).toBeGreaterThan(0);
     expect(nearest).toBeGreaterThan(OFF);
     expect(health()).toBeLessThan(full);
+  });
+});
+
+describe('the crate put out, as Snuff puts it out', () => {
+  /** 5 s into the fire: a goblin has long taken its place before it. */
+  const HELD = secondsToTicks(5);
+
+  function held(): RunningSim {
+    const sim = doorway([warrior(-2, CRATE.z), spawn('goblin-skirmisher', 4.5, 0)]) as RunningSim;
+    while (sim.tick < HELD) step(sim);
+    expect(offFlame(sim, 1)).toBeGreaterThan(OFF);
+    return sim;
+  }
+
+  it('is passed at once by a goblin that saw it go out', () => {
+    const sim = held();
+
+    putOut(sim, 0);
+    while (sim.tick < HELD + secondsToTicks(2) && offFlame(sim, 1) > OFF - 1) step(sim);
+
+    expect(offFlame(sim, 1)).toBeLessThan(OFF - 1);
+  });
+
+  it('is kept away from by one that did not, no longer than it remembers', () => {
+    const sim = held();
+    /** Close by the wall on its side, from where the crate is behind the jamb. */
+    const hidden = { x: 0.6, z: -4.5 };
+    const hold = (): void => {
+      Object.assign(sim.characters[1]?.position ?? expect.fail(), hidden);
+      step(sim);
+    };
+    const knows = (): number => sim.views[1]?.seen.count ?? 0;
+    const remembers = sim.flames?.burnsFor ?? 0;
+    hold();
+
+    putOut(sim, 0);
+    let forgot = 0;
+    while (sim.tick < HELD + remembers + secondsToTicks(2)) {
+      hold();
+      if (knows() > 0) forgot = sim.tick;
+    }
+
+    // It does not know that the fire is out, and then it forgets it.
+    expect(forgot).toBeGreaterThan(HELD + remembers - secondsToTicks(2));
+    expect(forgot).toBeLessThanOrEqual(HELD + remembers + secondsToTicks(1));
+    expect(knows()).toBe(0);
   });
 });
 

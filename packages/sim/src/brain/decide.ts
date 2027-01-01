@@ -65,6 +65,7 @@ import {
   leapBurns,
   leapCarriesOff,
   leapsIntoFire,
+  leadsPast,
   leapsOff,
   NEAR_FIRE,
   steer,
@@ -169,7 +170,7 @@ function walkBy(
   }
   if (openDoor(view, mind, wayX, wayZ, length, by !== null, out)) return;
   // A way knows of no fire that it has only seen: one that leads into it is walked up to it.
-  if (by && isUpToFire(view, by)) return;
+  if (by && !leadsPast(view, mind, by) && isUpToFire(view, by)) return;
   steer(view, mind, wayX, wayZ, length, out.move);
 }
 
@@ -401,7 +402,7 @@ function isHeld(view: View, mind: Mind): boolean {
   if (!by) {
     return isOpenTo(view, known.place) && firesHold(view, veer, towards.x, towards.z, distance);
   }
-  if (isUpToFire(view, by)) return true;
+  if (!leadsPast(view, mind, by) && isUpToFire(view, by)) return true;
   const { position } = view.own;
   const dx = by.x - position.x;
   const dz = by.z - position.z;
@@ -568,17 +569,18 @@ function fromFlame({ own, lore }: View, out: Way): boolean {
 function runAway(view: View, mind: Mind, out: Orders): void {
   const { own } = view;
   if (own.action !== 'free') return;
+  let backwards = false;
   if (!awayFrom(view, escape)) {
     if (!fromFlame(view, escape)) return;
-    // With no flame to turn its back on, it goes on looking as it did, or its way would turn about.
-    const { position, facing } = own;
-    if (own.flames.felt < 0) aimAt(out, position.x + facing.x, position.z + facing.z);
+    backwards = own.flames.felt < 0;
   }
   out.pace = 'run';
   // Never back on its way, or it would tremble in a pocket instead of finding that it is stuck.
   steer(view, mind, escape.x, escape.z, own.radius * 4, out.move, false, false);
-  // Along a wall it looks the way that it goes, for nobody runs sideways.
-  aimAt(out, own.position.x + out.move.x, own.position.z + out.move.z);
+  // Along a wall it looks the way that it goes, for nobody runs sideways. With no flame to turn its
+  // back on, it goes on looking as it did, or its way would turn about.
+  const { x, z } = backwards ? own.facing : out.move;
+  aimAt(out, own.position.x + x, own.position.z + z);
 }
 
 /** Whether it uses a skill that a step would break off, be it still in its windup. */
