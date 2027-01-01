@@ -160,7 +160,7 @@ export const TEMPLATES = [
       ['find', 6, 2.25],
       ['find', 3.5, 6],
       ['find', 3, 2.25],
-      ['find', 4.5, 2.25],
+      ['find', 4.5, 1.75],
     ],
   },
   {

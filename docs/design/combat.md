@@ -290,7 +290,7 @@ An elixir is drunk in 1 s and gives an [effect](#effects) for a time, and no hea
 
 A room's `finds` are items, each with its place, and may be left out. They lie on its floors but for those that somebody [holds](#drops). A dungeon has 1 or 2 healing potions, 1 or 2 elixirs, two of them different, one [axe](#weapons) and 1 or 2 [flasks of oil](#oil), lying in its side rooms ([ADR 0010](../adr/0010-the-generator.md#finds)). The hand takes one as it does a [treasure](#treasure): 0.6 s, silent, for anyone whom no brain commands, with no facing, from the point 1 cm over its place, and before every light that stays where it is. Among finds, treasures and what else is left the nearest to the aim is taken. It is then gone for everyone, `sim.finds` keeps who took it, and the event is `took` with `find`.
 
-- **He carries it at once.** Each item has a slot, `potion`, `elixir` or `weapon`, and he carries at most its `most` of that slot: 2 potions and 1 elixir. On [Easy](levels.md#what-the-player-gets) the player begins with 2 potions.
+- **He carries it at once.** Each item has a slot, `potion`, `elixir`, `weapon` or `oil`, and he carries at most its `most` of that slot: 2 potions, 1 elixir and 2 flasks of oil. On [Easy](levels.md#what-the-player-gets) the player begins with 2 potions.
 - **One that he has no room for is none for his hand:** nothing is offered, it hides nothing behind it, and it lies where it was. A press that finds nothing else to do is [refused](#refusals) as `full`.
 - A run with finds has them in its setup and its hash, and the rules of the items. A run without any is as before.
 - `liesAt` says whether each lies, and where, `findOf` who took it, and `itemOfFind` what it is.

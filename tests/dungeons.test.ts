@@ -280,7 +280,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('8bfa476607dd5a18');
+    ).toBe('7efa14b6c6969434');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -342,7 +342,7 @@ describe('the dungeons of the catacombs', () => {
     expect(hash.digest('hex').slice(0, 16)).toBe('938df15363fecbe5');
   });
 
-  // The fourth row, drawn from a stream of its own (section 6 of the plan of fire step 10).
+  // The fourth row, drawn from a stream of its own (docs/adr/0010-the-generator.md).
   it(`have one or two flasks of oil where they have a side room, each in one of its own, for ${String(SEEDS)} seeds`, () => {
     const counts = new Set<number>();
     const wrong = failing(({ room, plan }) => {
