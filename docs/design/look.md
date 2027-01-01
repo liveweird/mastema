@@ -211,9 +211,10 @@ A [thing that burns](light.md#things-that-burn) is a piece of the room from the 
 - **Its light** hangs over its top by `light.above` of its kind, 0.6 m, so that it does not shade itself all round. Things that [share a light](light.md#things-that-burn) each stand in flames of their own, which flicker with it. A light that goes on from one to the next is drawn on its way.
 - **It turns black** over `burnable.chars` seconds of `content/feel`, to `burnable.charred` of its colours, and black it stays. That is a colour of its meshes, not a new texture.
 - **Put out,** it stands charred as far as it had burnt, with no flame and no ember, and chars on from there when it catches again.
+- **[Scattered](light.md#a-blow-that-scatters),** its flames are gone at once and it is black. Embers burst out of the place of its flame as far as it sets others alight, rise, fall and go dark in 0.7 s (`burnable.burst` of `content/feel`). They are specks, as all embers are, so nothing is built for them.
 - The cut takes it as any thing of the room.
 
-`?room=fire` shows them, and so do the shots `fire-whole`, `fire-burning`, `fire-charred`, `fire-row`, `fire-pile`, `fire-three` and `fire-snuffed`.
+`?room=fire` shows them, and so do the shots `fire-whole`, `fire-burning`, `fire-charred`, `fire-row`, `fire-pile`, `fire-three`, `fire-snuffed` and `fire-scattered`.
 
 ## Creatures that burn
 

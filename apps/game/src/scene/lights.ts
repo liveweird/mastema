@@ -397,6 +397,7 @@ function lentStands(index: number, burnables: Room['burnables']): Loose['where']
     fuel: 0,
     burned: 0,
     light: -1,
+    scattered: false,
     warmth: 0,
     from: null,
   };

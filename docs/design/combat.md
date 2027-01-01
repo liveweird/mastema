@@ -141,6 +141,8 @@ The target of a target skill is the enemy the attacker sees or hears now that is
 
 On each active tick the skill hits every enemy whose body reaches into the area, that is [at the height](#height) of the blow, and that the attacker has a clear line to. A **reckless** skill, such as the brute's Slam or Sweep, hits allies in its area too, though never its own user. To touch the edge is enough. Each use hits each enemy once at most, and a channelled one once each time that it works.
 
+**Things.** A blow that does damage and looses nothing also fells the [webs](#webs) that it reaches, and [scatters](light.md#a-blow-that-scatters) a barrel or a crate that burns, both once every hit of the tick is dealt.
+
 **No blow.** A skill that harms nobody, gives nothing and looses no arrow hits nobody, whoever stands in its area, and so makes no noise and alerts nobody. One that only [quenches](#quenching) is such a skill. A brain does not [count it](ai.md#a-personality) among its skills.
 
 The line runs from the middle of one body to the middle of the other. So a parapet 1 m high stops a blow, and a kerb does not.

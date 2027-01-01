@@ -4,6 +4,7 @@
 import type { Room } from '@mastema/contracts';
 import {
   burnableOf,
+  effectsOf,
   type FireStage,
   hashSim,
   type Point,
@@ -16,7 +17,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { CLASSES } from '../src/classes';
 import { BURNABLES, CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
-import { scripted, SHOTS } from '../src/debug/shots';
+import { scripted, setupOfShot, SHOTS } from '../src/debug/shots';
 import { createDuel, setupOf, withClass } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { createHudReader } from '../src/hud/state';
@@ -44,7 +45,12 @@ const apart = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y, a
 
 /** The run of the shot, which sets three of the barrels alight, one after another. */
 function run(of = shot) {
-  const duel = createDuel({ room: ROOM, seed: of.seed, world: world() });
+  const duel = createDuel({
+    room: ROOM,
+    seed: of.seed,
+    world: world(),
+    adapt: setupOfShot(of),
+  });
   const next = scripted(duel, of);
   const until = (done: () => boolean): void => {
     while (!done()) {
@@ -140,7 +146,12 @@ describe('the run of the room of fire', () => {
     const saved = run();
     saved.to(SHOTS['fire-burning']?.tick ?? 0);
     const recording = saved.duel.recording();
-    const again = createDuel({ room: ROOM, seed: shot.seed, world: world() });
+    const again = createDuel({
+      room: ROOM,
+      seed: shot.seed,
+      world: world(),
+      adapt: setupOfShot(shot),
+    });
 
     const wrong = await catchUp({
       duel: again,
@@ -212,6 +223,40 @@ describe('the fire that spreads in the room', () => {
     // Two 2 m apart share one.
     expect(lights[1]).toBe(lights[2]);
     expect(PAIR.map((thing) => stages()[thing])).toEqual(['whole', 'whole']);
+  });
+});
+
+describe('a thing that a blow scatters', () => {
+  const scatter = entry(SHOTS, 'fire-scattered');
+  const burst = entry(FEEL, 'standard').burnable.burst;
+
+  it('has its flames gone at once, is black and bursts into embers that are soon dark', () => {
+    const { duel, until, stages, caught, frame, of, view } = drawn(scatter);
+    until(() => stages()[SECOND] === 'burnt');
+
+    const first = frame();
+
+    expect(burnableOf(duel.sim, SECOND)?.scattered).toBe(true);
+    expect(of(SECOND)).toMatchObject({ stage: 'burnt', charred: 1, flames: 0 });
+    expect(first).toEqual({ tongues: 0, embers: burst.embers });
+    expect(view.specks).toBeGreaterThanOrEqual(ROOM.burnables.length * burst.embers);
+    // Past the tick of the shot, so by the duel itself.
+    const dark = caught(SECOND) + secondsToTicks(burst.seconds);
+    while (duel.sim.tick < dark - 1) duel.tick();
+    expect(frame(0.5).embers).toBeGreaterThan(0);
+    while (duel.sim.tick < dark + 1) duel.tick();
+    expect(frame()).toEqual({ tongues: 0, embers: 0 });
+  });
+
+  it('is in the picture of the shot while its embers fly, and he does not burn', () => {
+    const { duel, to, stages, caught } = run(scatter);
+
+    to(scatter.tick);
+
+    expect(stages()[SECOND]).toBe('burnt');
+    expect(scatter.tick - caught(SECOND)).toBeLessThan(secondsToTicks(burst.seconds) / 2);
+    expect(vitalsOf(duel.sim, 0).health).toBe(entry(CHARACTERS, 'warrior').health);
+    expect(effectsOf(duel.sim, 0)).toEqual([]);
   });
 });
 

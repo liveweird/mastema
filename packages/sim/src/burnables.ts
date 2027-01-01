@@ -1,8 +1,9 @@
 // Things that burn (docs/design/light.md#things-that-burn): each stands whole until it is set alight,
 // by a hand (`combat/hand.ts`), by a torch that lands or by the heat of a fire (`heat.ts`), burns for
 // as long in all as its kind says and then stands there burnt. A skill that quenches
-// (`combat/quench.ts`) has it whole again with the fuel that is left. It is as solid burnt as whole,
-// by the boxes of its piece. A wooden door is a thing too, whose box is its doorway's (`door-fire.ts`).
+// (`combat/quench.ts`) has it whole again with the fuel that is left, and a blow that scatters it
+// (`scatter.ts`) burns it out at once. It is as solid burnt as whole, by the boxes of its piece. A
+// wooden door is a thing too, whose box is its doorway's (`door-fire.ts`).
 // Only this file changes a stage or a fuel; whose light is whose is `fire-lights.ts`.
 import type { Burnable, LightSource } from '@mastema/contracts';
 
@@ -64,6 +65,11 @@ export interface Burnables {
   readonly by: number[];
   /** The ticks of heat in it. */
   readonly warmth: number[];
+  /**
+   * By thing: 1 once a blow has scattered it. For the picture: no rule goes by it, so the hash leaves
+   * it out.
+   */
+  readonly scattered: Uint8Array;
   /**
    * By thing: the torch that sets it alight on this tick, for `heat.ts`; -1 between its uses, so the
    * hash leaves it out.
@@ -235,6 +241,7 @@ export function createBurnables(
     light: places.map(() => -1),
     by: places.map(() => -1),
     warmth: places.map(() => 0),
+    scattered: new Uint8Array(places.length),
     kindlers: new Int32Array(places.length).fill(-1),
   };
 }
@@ -277,6 +284,20 @@ export function putOut(sim: RunningSim, thing: number): void {
 }
 
 /**
+ * Burns out at once a thing that burns: it has no fuel left and stands there burnt from this tick.
+ * Its light is let go of, as by `stepBurnables`.
+ */
+export function burnOut(sim: RunningSim, thing: number): void {
+  const { burnables, tick } = sim;
+  if (burnables?.stage[thing] !== 'burning') return;
+  burnables.stage[thing] = 'burnt';
+  burnables.since[thing] = tick;
+  burnables.fuel[thing] = 0;
+  burnables.light[thing] = -1;
+  burnables.scattered[thing] = 1;
+}
+
+/**
  * Takes a tick of fuel from what burns, but from what has just caught, and makes burnt what has none
  * left. Its light is let go of; what becomes of that light is for `stepFireLights`.
  */
@@ -309,6 +330,8 @@ export interface BurnableState {
   burned: number;
   /** The place of its light among those of the run, which others may share, or -1 without one. */
   light: number;
+  /** Whether it is burnt because a blow scattered it. */
+  scattered: boolean;
   /**
    * The heat in it, as a share of what sets it alight: of a whole one, how near it is to catching, and
    * of a burning one, what it caught with, 0 by a hand or a torch. 0 once it is burnt.
@@ -398,6 +421,7 @@ export function burnableOf(
     fuel: 0,
     burned: 0,
     light: -1,
+    scattered: false,
     warmth: 0,
     from: null,
   },
@@ -413,6 +437,7 @@ export function burnableOf(
   out.fuel = burnables.fuel[thing] ?? 0;
   out.burned = burnedOf(burnables, thing);
   out.light = burnables.light[thing] ?? -1;
+  out.scattered = burnables.scattered[thing] === 1;
   const warms = burnables.places[thing]?.kind.warms ?? 0;
   const warmth = stage === 'burnt' ? 0 : (burnables.warmth[thing] ?? 0);
   out.warmth = warmth > 0 ? warmth / secondsToTicks(warms) : 0;

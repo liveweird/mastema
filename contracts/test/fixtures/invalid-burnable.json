@@ -6,5 +6,6 @@
   "warms": 3,
   "lasts": 0,
   "light": { "source": "wood-fire" },
-  "radius": 0.9
+  "radius": 0.9,
+  "scatter": null
 }

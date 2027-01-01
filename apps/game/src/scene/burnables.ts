@@ -2,7 +2,9 @@
 // a piece of the room from the load on. While it warms it smoulders: a patch of it chars and glows,
 // from the side of the flame that warms it, and it gives off a few embers. While it burns it stands
 // in flames and throws up embers, and it turns black by the time that it has burnt; black it stays,
-// also when it is put out. Nothing is made as it warms, catches or is burnt: the flames are cards of
+// also when it is put out. One that a blow scatters has its flames gone at once, is black and bursts
+// into embers that fly as far as it sets others alight. Nothing is made as it warms, catches or is
+// burnt: the flames are cards of
 // the views that the lights have, and the patch and the black are numbers of its meshes
 // (render/char-patch.ts).
 import type { Feel, Room, RoomBox } from '@mastema/contracts';
@@ -23,7 +25,13 @@ import { markToChar } from '../render/char-patch';
 import { markAsFigure } from '../render/fire-mark';
 import type { FlameView } from '../render/flame-view';
 import { flameStretch, shareOfPlain } from '../render/lights';
-import { addEmbers, type EmbersShown, type SpeckView } from '../render/speck-view';
+import {
+  addBurst,
+  addEmbers,
+  type BurstShown,
+  type EmbersShown,
+  type SpeckView,
+} from '../render/speck-view';
 import type { Fadeable } from '../render/wall-fade';
 import { boxesOfPiece, burnablePiecesOf } from '../world/pieces';
 import { fireOn, type Tongue } from './light-looks';
@@ -92,6 +100,8 @@ interface Drawn {
   readonly embers: EmbersShown & { share: number };
   /** Those of it while it smoulders. */
   readonly smoulder: EmbersShown & { share: number };
+  /** What bursts out of it as a blow scatters it: none of one that no blow scatters. */
+  readonly burst: BurstShown & { share: number };
   /** The colour of its fire, linear. */
   readonly colour: pc.Color;
   /** The share of it that is drawn. */
@@ -217,6 +227,7 @@ export function createBurnableView(
     fuel: 0,
     burned: 0,
     light: -1,
+    scattered: false,
     warmth: 0,
     from: null,
   };
@@ -225,7 +236,7 @@ export function createBurnableView(
     if (!piece || !read(duel.sim, thing, state)) {
       throw new Error(`The thing ${String(thing)} that burns is not there to be drawn`);
     }
-    const { light } = entry(BURNABLES, state.kind);
+    const { light, scatter } = entry(BURNABLES, state.kind);
     const colour = new pc.Color().linear(
       new pc.Color(...entry(LIGHT_SOURCES, light.source).colour),
     );
@@ -257,6 +268,15 @@ export function createBurnableView(
         colour,
         share: 0,
       },
+      burst: {
+        count: scatter ? numbers.burst.embers : 0,
+        reach: scatter?.radius ?? 0,
+        seed: duel.sim.lights.length + thing,
+        at: flame,
+        top: fire.embers.space.to,
+        colour,
+        share: 0,
+      },
       colour,
       share: 1,
       stage: 'whole',
@@ -279,8 +299,12 @@ export function createBurnableView(
   return {
     walls,
     most: all.reduce((sum, { tongues }) => sum + tongues.length, 0),
-    // One smoulders or burns, and both are counted, for the views are as large from the load on.
-    specks: all.reduce((sum, { embers, smoulder }) => sum + embers.count + smoulder.count, 0),
+    // One smoulders, burns or bursts, and all are counted, for the views are as large from the load
+    // on.
+    specks: all.reduce(
+      (sum, { embers, smoulder, burst }) => sum + embers.count + smoulder.count + burst.count,
+      0,
+    ),
     add: (flames, specks, tick, part) => {
       const { sim } = duel;
       const now = tick - 1 + part;
@@ -325,6 +349,13 @@ export function createBurnableView(
         if (specks && heat > 0 && drawn.share > 0) {
           drawn.smoulder.share = heat * drawn.share;
           addEmbers(specks, drawn.smoulder, seconds);
+        }
+        if (specks && state.scattered && drawn.share > 0) {
+          const past = Math.max(0, passed) / secondsToTicks(numbers.burst.seconds);
+          if (past < 1) {
+            drawn.burst.share = drawn.share;
+            addBurst(specks, drawn.burst, past);
+          }
         }
         drawn.flames = 0;
         // Each tongue of the room has a seed of its own, whether it burns or not.

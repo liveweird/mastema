@@ -1,10 +1,42 @@
 import { describe, expect, it } from 'vitest';
 
-import { type DustSpace, dustAt, emberAt, type SpeckShown } from '../src/render/specks';
+import { burstAt, type DustSpace, dustAt, emberAt, type SpeckShown } from '../src/render/specks';
 
 const blank = (): SpeckShown => ({ x: 0, y: 0, z: 0, size: 0, strength: 0, age: 0 });
 const SEEDS = [0, 1, 7, 65];
 const TICKS = Array.from({ length: 900 }, (_, i) => i * 7);
+
+describe('an ember of a burst', () => {
+  const at = (index: number, share: number): SpeckShown => burstAt(2, 5, index, share, blank());
+  const OF = Array.from({ length: 48 }, (_, i) => i);
+
+  it('flies from the flame outwards, no farther than its reach, and is dark at the end', () => {
+    for (const index of OF) {
+      let before = 0;
+      for (let share = 0; share < 1; share += 0.05) {
+        const { x, z, strength } = at(index, share);
+        const out = Math.hypot(x, z);
+        expect(out).toBeGreaterThanOrEqual(before);
+        expect(out).toBeLessThanOrEqual(2);
+        expect(strength).toBeGreaterThan(0);
+        before = out;
+      }
+      const first = at(index, 0);
+      expect(Math.hypot(first.x, first.y, first.z)).toBe(0);
+      expect(at(index, 1).strength).toBe(0);
+    }
+  });
+
+  it('goes every way, and some of them most of the reach', () => {
+    const ends = OF.map((index) => at(index, 1));
+
+    expect(ends.some(({ x }) => x > 0.5)).toBe(true);
+    expect(ends.some(({ x }) => x < -0.5)).toBe(true);
+    expect(ends.some(({ z }) => z > 0.5)).toBe(true);
+    expect(ends.some(({ z }) => z < -0.5)).toBe(true);
+    expect(Math.max(...ends.map(({ x, z }) => Math.hypot(x, z)))).toBeGreaterThan(1.7);
+  });
+});
 
 describe('an ember', () => {
   const FIRE = { radius: 0.5, from: 0.1, to: 1.6 };

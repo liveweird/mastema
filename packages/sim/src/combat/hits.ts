@@ -2,8 +2,8 @@
 // order that the places of the attackers give, so that the order of the characters decides nothing.
 // What each meets, a guard or a body, is decided as they are found. Also what a hit gives, who has
 // fallen and who is left standing. An arrow that met a body on this tick is a blow like any other. A
-// blow also fells the webs that it reaches, across ways and over things, once every hit of the tick
-// is dealt.
+// blow also fells the webs that it reaches, across ways and over things, and scatters what burns,
+// once every hit of the tick is dealt.
 import type { Character, Skill } from '@mastema/contracts';
 
 import { cosDegrees, unitOf } from '../angles';
@@ -13,6 +13,7 @@ import { flipDoor } from '../doors';
 import { endEffects, give } from '../effects';
 import { isDecided } from '../exits';
 import type { Harm } from '../projectiles/ammunition';
+import { burningReached, scatter } from '../scatter';
 import { awareness, senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
@@ -59,10 +60,13 @@ interface Blow {
   met: 'body' | 'blocked' | 'parried' | 'broken';
 }
 
-/** A web that a blow of this tick fells, and whose blow it was. */
+/** A web that a blow of this tick fells, or a burning thing that it scatters, and whose blow it was. */
 interface Cut {
-  /** Whether it hangs across a way, and `place` is its doorway, or over a thing. */
-  readonly over: 'way' | 'thing';
+  /**
+   * Whether it is a web across a way, and `place` is its doorway, a web over a thing, or a thing that
+   * burns.
+   */
+  readonly over: 'way' | 'thing' | 'fire';
   readonly place: number;
   readonly by: RunningCharacter;
   /** How far the swing is heard, in metres. */
@@ -134,8 +138,9 @@ const standsBefore = (a: Point, b: Point): boolean =>
   a.x < b.x || (a.x === b.x && (a.z < b.z || (a.z === b.z && a.y < b.y)));
 
 /**
- * Notes the webs that a blow of this skill fells. Of several who fell one on a tick it is told of the
- * one who stands first, and as loud as the loudest, so that the list decides nothing.
+ * Notes the webs that a blow of this skill fells and the burning things that it scatters. Of several
+ * who reach one on a tick it is told of the one who stands first, and as loud as the loudest, so that
+ * the list decides nothing.
  */
 function noteCuts(
   sim: RunningSim,
@@ -150,6 +155,8 @@ function noteCuts(
   for (const door of reached) note('way', door, attacker, noise);
   thingsReached(sim, rules, attacker, area, reached);
   for (const web of reached) note('thing', web, attacker, noise);
+  burningReached(sim, rules, attacker, area, reached);
+  for (const thing of reached) note('fire', thing, attacker, noise);
 }
 
 function note(over: Cut['over'], place: number, attacker: RunningCharacter, noise: number): void {
@@ -163,17 +170,33 @@ function note(over: Cut['over'], place: number, attacker: RunningCharacter, nois
   cuts[at] = { over, place, by, noise: Math.max(noise, noted.noise) };
 }
 
+/** What is done first of the noted: what burns, while every web still stands. */
+const TURN = { fire: 0, way: 1, thing: 2 } as const;
+
 /**
- * Fells the noted webs, those across ways first and the lower place first, and only then lets down
- * what they held up. One over a thing holds nothing.
+ * The order in which the noted are done: by their kind, then by their places, and what burns by where
+ * it stands, so that the list of a room decides nothing.
  */
-function cutWebs(sim: RunningSim, rules: SimRules): void {
+const inTurn = (sim: RunningSim, a: Cut, b: Cut): number => {
+  if (a.over !== b.over) return TURN[a.over] - TURN[b.over];
+  const order = a.over === 'fire' ? sim.burnables?.order : undefined;
+  return order ? order.indexOf(a.place) - order.indexOf(b.place) : a.place - b.place;
+};
+
+/**
+ * Scatters the noted things that burn, then fells the noted webs, those across ways first, and only
+ * then lets down what they held up. A web over a thing holds nothing.
+ */
+function doCuts(sim: RunningSim, rules: SimRules): void {
   const { doors, webbed, tick } = sim;
-  cuts.sort((a, b) => (a.over === b.over ? a.place - b.place : a.over === 'way' ? -1 : 1));
+  cuts.sort((a, b) => inTurn(sim, a, b));
   gone.length = 0;
   for (const { over, place, by, noise } of cuts) {
     const told = { character: by.id, noise, at: placeOf(by) };
-    if (over === 'way' && doors) {
+    if (over === 'fire') {
+      sim.events.push({ kind: 'scattered', thing: place, ...told });
+      scatter(sim, rules, place, by.id);
+    } else if (over === 'way' && doors) {
       flipDoor(doors, place, tick);
       gone.push(place);
       sim.events.push({ kind: 'cut', door: place, ...told });
@@ -418,8 +441,9 @@ export function resolveHits(sim: RunningSim): void {
   for (const attacker of sim.characters) collect(sim, rules, attacker);
   collectArrows(sim, rules);
   if (blows.length > 0) deal(sim, rules);
-  // Last, so that a web that falls on this tick has stopped every blow of it.
-  if (cuts.length > 0) cutWebs(sim, rules);
+  // Last, so that a web that falls on this tick has stopped every blow of it, and so that one whom a
+  // blow of it has felled does not catch fire.
+  if (cuts.length > 0) doCuts(sim, rules);
 }
 
 /** Deals the hits of the tick, all of them collected. */

@@ -201,6 +201,8 @@ export const SOUND_OF: {
   cut: () => 'webCut',
   burned: () => 'webBurn',
   ignited: () => 'catchFire',
+  // What was in it bursts out at once: the whoosh of a thing that catches.
+  scattered: () => 'catchFire',
   // The old wood gives way: no new sound, and a soft one.
   burntThrough: () => 'doorForced',
   bared: ({ burned }) => (burned ? 'webBurn' : 'webCut'),
@@ -264,6 +266,7 @@ export function createFeel(options: FeelOptions): FightFeel {
     fuel: 0,
     burned: 0,
     light: -1,
+    scattered: false,
     warmth: 0,
     from: null,
   };
@@ -299,6 +302,7 @@ export function createFeel(options: FeelOptions): FightFeel {
       return event.noise;
     }
     if (event.kind === 'ignited' || event.kind === 'putOut') return event.noise;
+    if (event.kind === 'scattered') return event.noise;
     if (event.kind === 'left') return rules.exit;
     return sim.characters[event.character]?.noise ?? 0;
   };
