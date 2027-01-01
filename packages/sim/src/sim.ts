@@ -158,7 +158,10 @@ export type SimOptions = {
   readonly treasures?: readonly RoomTreasure[];
   /** The webs over treasures and lights. */
   readonly webs?: readonly RoomWeb[];
-  /** The things that burn. The boxes and the world have them already. */
+  /**
+   * The things that burn. `boxes` and the world have those that stay; one that leaves remains has
+   * its boxes as `solid`, which are put in here and taken out as it is burnt (remains.ts).
+   */
   readonly burnables?: readonly BurnablePlacement[];
   /** What it can pick up and carry, for the same one. */
   readonly finds?: readonly RoomFind[];

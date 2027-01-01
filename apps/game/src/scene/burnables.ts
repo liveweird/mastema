@@ -2,7 +2,7 @@
 // and its fire is drawn as a door's is (thing-fire.ts). One that leaves remains has those too, built
 // with it and switched off until it is burnt, and a shadow of its own, which goes with it.
 import type { Feel, Room, RoomBox } from '@mastema/contracts';
-import { type BurnableState, burnableOf } from '@mastema/sim';
+import { type Box, type BurnableState, burnableOf } from '@mastema/sim';
 import type * as pc from 'playcanvas';
 
 import { BURNABLES, entry, PIECES } from '../content';
@@ -20,6 +20,8 @@ import { buildPieces, type DrawnPiece, type Skipping } from './pieces';
 import { createShadowMesh, proxyMaterial } from './shadow-proxies';
 import { createThingFire } from './thing-fire';
 
+/** How high the heap of remains is drawn, in metres (tools/assets/pieces/remains.mjs). */
+const HEAP_HIGH = 0.12;
 /** How high over its top the embers of one that smoulders rise, in metres. */
 const SMOULDERS_TO = 0.5;
 
@@ -156,9 +158,19 @@ export function createBurnableView(
       numbers,
     );
     tongues += burns.most;
-    const drawn = { burns, piece, share: 1, stands: true };
+    /** What the cut takes it to fill: its own boxes, and once it has fallen apart its low heap. */
+    const fills: Box[] = [...own];
+    const heap = {
+      centre: { ...standing.position, y: standing.position.y + HEAP_HIGH / 2 },
+      size: {
+        x: Math.max(...own.map(({ size }) => size.x)),
+        y: HEAP_HIGH,
+        z: Math.max(...own.map(({ size }) => size.z)),
+      },
+    };
+    const drawn = { burns, piece, share: 1, stands: true, fills, own, heap };
     walls.push({
-      boxes: own,
+      boxes: fills,
       mayHide: false,
       setOpacity: (share) => {
         drawn.share = share;
@@ -183,6 +195,9 @@ export function createBurnableView(
         const stands = state.stage !== 'burnt' || !piece.left;
         if (stands === drawn.stands) continue;
         drawn.stands = stands;
+        drawn.fills.length = 0;
+        if (stands) drawn.fills.push(...drawn.own);
+        else drawn.fills.push(drawn.heap);
         piece.place.enabled = stands;
         if (piece.left) piece.left.place.enabled = !stands;
         if (piece.casts) piece.casts.enabled = stands;

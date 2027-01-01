@@ -2,7 +2,8 @@
 // where it breaks a pool lies, dark and wet, which is drawn by the lights and never gives light of
 // its own; its fire is drawn as a barrel's is (thing-fire.ts), and a burnt one leaves a scorch mark.
 // All of it is there from the load on, one of each for each pool of the run, and read from the
-// simulation on every frame. The outline of a pool is worked out only as it comes to lie elsewhere.
+// simulation on every frame. The outline of a pool is worked out only as it comes to lie elsewhere,
+// and as a door or a thing that leaves remains goes.
 import type { Feel, Room, RoomBox } from '@mastema/contracts';
 import {
   burnableOf,
@@ -16,13 +17,14 @@ import {
 } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
-import { BURNABLES, entry } from '../content';
+import { BURNABLES, entry, PIECES } from '../content';
 import type { Duel } from '../duel';
 import { burnRadiusOf, poolsOf } from '../oil';
 import type { FlameView } from '../render/flame-view';
 import type { Loose } from '../render/loose';
 import { dithered, plainMaterial, type Surface } from '../render/materials';
 import type { SpeckView } from '../render/speck-view';
+import { boxesOfPiece, burnablePiecesOf, worldBoxesOf } from '../world/pieces';
 import type { Rise } from './drawn-stone';
 import { fireOn, type Tongue } from './light-looks';
 import { type DrawnPiece, fadeParts, type Part, type Skipping } from './pieces';
@@ -226,15 +228,14 @@ export interface PoolOptions {
 }
 
 /**
- * Draws the flasks and pools of the run. `boxes` are the solid ones of the room, at which a pool
- * ends, as it does at a shut door. `pieces` are the flask, one for each pool of the run. `numbers`
- * are read where they are used.
+ * Draws the flasks and pools of the run. A pool ends at what is solid in `room`: its boxes, a shut
+ * door, and a thing that leaves remains until it is burnt. `pieces` are the flask, one for each pool
+ * of the run. `numbers` are read where they are used.
  */
 export function createPoolView(
   app: pc.AppBase,
   duel: Pick<Duel, 'sim'>,
-  boxes: readonly RoomBox[],
-  doorways: Room['doorways'],
+  room: Room,
   pieces: readonly DrawnPiece[],
   numbers: Feel['burnable'],
   rise: Rise,
@@ -275,8 +276,29 @@ export function createPoolView(
     }
     return shut;
   };
+  const { doorways } = room;
+  const boxes = worldBoxesOf(room, PIECES, BURNABLES);
+  /** The things that leave remains, by their place in the run, each with the boxes that go with it. */
+  const leaving = burnablePiecesOf(room, BURNABLES).flatMap((standing, thing) => {
+    const kind = room.burnables[thing]?.kind ?? '';
+    const goes = entry(BURNABLES, kind).remains !== null;
+    return goes ? [{ thing, boxes: boxesOfPiece(standing, PIECES) }] : [];
+  });
+  const one = emptyThing();
+  const isBurnt = (sim: Sim, thing: number): boolean =>
+    readThing(sim, thing, one)?.stage === 'burnt';
+  /** Which of those are burnt, as one number. */
+  const goneThings = (sim: Sim): number => {
+    let gone = 0;
+    for (let i = 0; i < leaving.length; i++) {
+      const thing = leaving[i]?.thing ?? -1;
+      if (isBurnt(sim, thing)) gone = (gone * 31 + thing + 1) % 1_000_000_007;
+    }
+    return gone;
+  };
   const solid = (sim: Sim): readonly RoomBox[] => [
     ...boxes,
+    ...leaving.flatMap((left) => (isBurnt(sim, left.thing) ? [] : left.boxes)),
     ...doorways.flatMap(({ centre, size }, i): RoomBox[] => {
       const state = doorOf(sim, i, door);
       return state?.shut && !state.web && !state.burned ? [{ stone: 'wall', centre, size }] : [];
@@ -334,8 +356,8 @@ export function createPoolView(
     }
     const reach = { blob: new Float32Array(POOL_RAYS), ragged: new Float32Array(POOL_RAYS) };
     const over = { x: 0, y: 0, z: 0 };
-    /** Where its outline was last worked out for, and with which doors shut. */
-    const laid = { x: Number.NaN, y: Number.NaN, z: Number.NaN, shut: 0 };
+    /** Where its outline was last worked out for, with which doors shut and which things gone. */
+    const laid = { x: Number.NaN, y: Number.NaN, z: Number.NaN, shut: 0, gone: 0 };
     /** Where it was on the tick before and on the last one that was drawn, in the air. */
     const was = { x: 0, y: 0, z: 0 };
     const now = { x: 0, y: 0, z: 0, tick: -2 };
@@ -345,11 +367,14 @@ export function createPoolView(
 
     const lay = (sim: Sim, at: Point): void => {
       const shut = shutDoors(sim);
-      if (at.x === laid.x && at.y === laid.y && at.z === laid.z && shut === laid.shut) return;
+      const gone = goneThings(sim);
+      const same = shut === laid.shut && gone === laid.gone;
+      if (at.x === laid.x && at.y === laid.y && at.z === laid.z && same) return;
       laid.x = at.x;
       laid.y = at.y;
       laid.z = at.z;
       laid.shut = shut;
+      laid.gone = gone;
       const stone = solid(sim);
       reachesOf(stone, at, blob, reach.blob);
       reachesOf(stone, at, ragged, reach.ragged);

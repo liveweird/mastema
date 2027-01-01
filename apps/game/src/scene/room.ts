@@ -150,7 +150,7 @@ export async function buildRoom(
     { pieces: poolsOf(duel.sim).map(() => flask) },
     skipping,
   );
-  const pools = createPoolView(app, duel, boxes, room.doorways, thrown, options.burnable, rise, {
+  const pools = createPoolView(app, duel, room, thrown, options.burnable, rise, {
     spreads,
     skipping,
     reads,

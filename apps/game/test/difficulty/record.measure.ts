@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 
 import { BURNABLES, entry, FIGHTS, PIECES, ROOMS } from '../../src/content';
 import { roomOf } from '../../src/duel';
-import { boxesOf } from '../../src/world/pieces';
+import { worldBoxesOf } from '../../src/world/pieces';
 import { createWorld } from '../../src/world/world';
 import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './batch';
 import { chosenOf } from './chosen';
@@ -44,7 +44,7 @@ function tell({ name, file }: Kept, by: string): void {
  */
 async function recordBrains(): Promise<Recording> {
   const room = withBot(entry(ROOMS, 'catacomb'));
-  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
   try {
     const [shortest] = Array.from({ length: SCRIPTED }, (_, index) =>
       fightOut(room, index + 1, world),
@@ -69,7 +69,7 @@ async function recordHalf(
     .filter((record) => record.winner !== null && shows(record))
     .sort((a, b) => a.ticks - b.ticks);
   if (!shortest) throw new Error(`No fight in '${room.id}' shows what it is kept for`);
-  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
   try {
     return recordFight(room, shortest.seed, world);
   } finally {
@@ -90,7 +90,7 @@ const showsFalls = ({ deeds }: FightRecord): boolean =>
 /** The shortest of the fights of the one who dodges into the pit of the room of the heights. */
 async function recordFalls(): Promise<Recording> {
   const room = entry(ROOMS, 'heights');
-  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
   try {
     const [shortest] = Array.from({ length: SCRIPTED }, (_, index) =>
       fightOut(room, index + 1, world, createFaller()),
@@ -126,7 +126,7 @@ it('records the shortest few fights that together show everything', async () => 
   demandNewRun(keptRun(), dungeon);
 
   const room = entry(ROOMS, 'duel');
-  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
   try {
     const bots = Array.from({ length: SEEDS }, (_, index) => ({
       ...fightOut(withBot(room), index + 1, world),

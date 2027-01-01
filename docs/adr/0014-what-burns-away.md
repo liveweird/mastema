@@ -11,7 +11,7 @@ Until now nothing but a [door](0011-doors.md) left the world. A barrel or a crat
 A thing that leaves remains takes its boxes with it, as a door takes its own.
 
 1. **No world holds them.** A kind states `remains`, the piece that is drawn once it is burnt, or `null`. Its boxes are no part of `boxes` of a setup: they are `solid` of its placement. `createSim` puts them into the world that it is given with the same `withDoors` as the doors, over a near grid of their own, and `remains.ts` takes them out on the tick on which a thing is burnt. So it is the same code over `FakeWorld` and over Jolt, and a restart on the same world and a replay need nothing. A run without such a thing gets the very world that was given.
-2. **The path grids are built with every thing standing and never change.** So a route goes round the place for good. A brain walks over the remains only where it goes straight at what it sees: `straight` of the paths asks the world as it is now.
+2. **The path grids are built with every thing standing and never change.** So a route goes round the place for good. A brain walks over the remains only where it walks straight, to a place or past a waypoint of its way: `straight` of the paths asks the world as it is now.
 3. **The heat is as it was worked out at the start**, as for a door.
 4. **The remains are nothing to the rules.** They are drawn only. What was held up comes down on the same tick.
 

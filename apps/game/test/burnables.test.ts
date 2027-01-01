@@ -592,6 +592,25 @@ describe('a thing that has burnt out, as it is drawn', () => {
     expect(drawnOf(LONE)).toEqual([true, false, true]);
   });
 
+  it('fills for the cut only as much as its heap is high, and all of it again in a new run', () => {
+    const { to, duel, view, frame } = withRemains();
+    const topOf = (thing: number): number =>
+      Math.max(
+        ...(view.walls[thing]?.boxes ?? []).map(({ centre, size }) => centre.y + size.y / 2),
+      );
+    const whole = topOf(LONE);
+    to(shot.tick);
+    frame();
+
+    expect(topOf(LONE)).toBeCloseTo(0.12, 6);
+    expect(topOf(WALL)).toBeGreaterThan(0.5);
+
+    duel.restart();
+    frame();
+
+    expect(topOf(LONE)).toBe(whole);
+  });
+
   it('has its remains drawn as faint as the cut has it', () => {
     const { view, things } = withRemains();
 

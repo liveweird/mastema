@@ -249,7 +249,7 @@ export function holdsOil(sim: RunningSim, box: Box): boolean {
   return false;
 }
 
-/** Lets down every pool that lies on nothing now, for a door has just opened. */
+/** Lets down every pool that lies on nothing now, for a door has opened or a thing fallen apart. */
 export function letDownPools(sim: RunningSim): void {
   const { burnables, rules } = sim;
   if (!burnables || !rules) return;

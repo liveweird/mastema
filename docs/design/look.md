@@ -250,7 +250,7 @@ The shots `burning-goblin` and `burning-warrior` show them.
 
 A room lists its pieces with a place and a turn of 0, 90, 180 or 270 degrees. The turn counts as a facing does: at 90, what pointed along +x points along +z. The engine counts the other way round, so a model is turned by minus that angle.
 
-`boxesOf(room, pieces)` gives every solid box of a room: its own, then those of its pieces. Physics and picture ask it, and so must whatever else needs to know what is solid: `room.boxes` alone lacks the pieces.
+`boxesOf(room, pieces, burnables)` gives every box of a room that is solid as a run in it begins: its own, then those of its pieces and of its things that burn. Whatever needs to know what is solid asks it, or `worldBoxesOf`: `room.boxes` alone lacks the pieces. The world of a run takes `worldBoxesOf`, which leaves out what [falls apart](../adr/0014-what-burns-away.md).
 
 `stone` says only how a box is drawn. A box with the stone `none` is solid and is not drawn. The boxes of pieces have it, for the model draws them. A floor is any top that a body stands on, whatever its stone and however high it is: slabs have no boxes, so a room of slabs needs a floor box with the stone `none`.
 

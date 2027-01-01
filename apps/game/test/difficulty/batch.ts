@@ -19,7 +19,7 @@ import {
 import { BURNABLES, PIECES } from '../../src/content';
 import { createFight, type FightContent, playerOf, setupOf } from '../../src/duel';
 import type { LevelName } from '../../src/level';
-import { boxesOf } from '../../src/world/pieces';
+import { worldBoxesOf } from '../../src/world/pieces';
 import { createWorld } from '../../src/world/world';
 
 /** A duel that is not over by then counts as not won, in ticks. A fight of content says its own. */
@@ -286,7 +286,7 @@ export async function runBatch(
     level?: LevelName | undefined;
   } = {},
 ): Promise<FightRecord[]> {
-  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  const world = await createWorld(worldBoxesOf(room, PIECES, BURNABLES));
   const fight = (seed: number): FightRecord => {
     const its = script?.();
     const beginning = { level, seen: its?.seen };
