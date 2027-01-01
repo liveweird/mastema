@@ -4,7 +4,7 @@
 import type { Room, RoomBox, RoomDoorway, RoomLight, RoomPiece } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 
-import { BURNABLES, entry, PIECES, ROOMS } from '../content';
+import { BURNABLES, entry, LIGHT_SOURCES, PIECES, ROOMS } from '../content';
 import { boxesOfPiece } from '../world/pieces';
 import type { Thing } from './catalogue';
 import { type Bounds, boundsOf, pieceBounds } from './sizes';
@@ -145,6 +145,21 @@ function burnable(kind: string): ThingStage {
   };
 }
 
+/** How far under the floor the flask lies that brings a pool, so that only the pool is seen. */
+const SUNK = 5;
+
+/** A pool as the picture is told of it (states.ts), with the light of its fire over it. */
+function pool(item: string, kind: string): ThingStage {
+  const { light } = entry(BURNABLES, kind);
+  const wide = entry(LIGHT_SOURCES, light.source).burns?.radius ?? 0;
+  return {
+    ...EMPTY,
+    finds: [{ item, position: { x: 0, y: -SUNK, z: 0 }, heldBy: null }],
+    lights: [dark('lamp', { x: 0, y: light.above, z: 0 }, 'none')],
+    bounds: { min: { x: -wide, y: 0, z: -wide }, max: { x: wide, y: light.above, z: wide } },
+  };
+}
+
 /** A web over a treasure, a brazier or a torch on a wall, with what is under it. */
 function webOver(over: 'treasure' | 'brazier' | 'torch'): ThingStage {
   if (over === 'treasure') {
@@ -206,6 +221,8 @@ export function thingStage({ piece, stand }: Thing): ThingStage {
       };
     case 'burnable':
       return burnable(stand.burnable);
+    case 'pool':
+      return pool(stand.item, stand.burnable);
     case 'door':
       // With a light above the door: no light of a room may stand in a doorway, where the flame of
       // the game's is.

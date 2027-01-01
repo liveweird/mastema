@@ -2,7 +2,7 @@ import { expect, type JSHandle } from '@playwright/test';
 
 import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
-import { coloursOf, openGame, spotsOf } from './game';
+import { brightness, coloursOf, openGame, spotsOf } from './game';
 import { test } from './test';
 
 // Things and creatures that burn in the picture (docs/design/look.md, "Things that burn" and
@@ -153,4 +153,113 @@ test('the Hunter lights an arrow at the torch, and it sets a crate alight across
   // The arrow is lost, and is drawn for as long as it burns.
   const arrows = await game.evaluate((hook) => hook.arrows() ?? []);
   expect(arrows.filter(({ drawn }) => drawn)).toMatchObject([{ state: 'broken' }]);
+});
+
+/** Where the shots of the oil throw to, and places on its pool and on the bare floor beside it. */
+const OIL = { x: 2.5, z: -0.5 };
+const ON_THE_POOL = [
+  { x: OIL.x - 0.4, y: 0, z: OIL.z },
+  { x: OIL.x + 0.4, y: 0, z: OIL.z },
+  { x: OIL.x, y: 0, z: OIL.z - 0.4 },
+  { x: OIL.x, y: 0, z: OIL.z + 0.4 },
+];
+const BESIDE_IT = ON_THE_POOL.map(({ x, z }) => ({
+  x: OIL.x + (x - OIL.x) * 3,
+  y: 0,
+  z: OIL.z + (z - OIL.z) * 3,
+}));
+
+const middleOf = (values: readonly number[]): number =>
+  values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+
+test('a flask flies, and its pool is told from the floor dark, alight and burnt', async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  const look = async (name: string) => {
+    const game = await openGame(page, `shot=${name}&${QUERY}`);
+    await game.evaluate((hook, tick) => hook.frame(tick), tickOf(name));
+    const picture = await page.locator('canvas').screenshot();
+    const at = async (places: typeof ON_THE_POOL) =>
+      middleOf(
+        await brightness(page, picture, await spotsOf(game, places), { side: 3, linear: false }),
+      );
+    return {
+      pools: await game.evaluate((hook) => hook.pools()),
+      on: await at(ON_THE_POOL),
+      beside: await at(BESIDE_IT),
+    };
+  };
+  const none = { flask: false, pool: 'none' };
+
+  expect((await look('oil-flying')).pools).toEqual([{ flask: true, pool: 'none' }, none]);
+  const dark = await look('oil-dark');
+  expect(dark.pools).toEqual([{ flask: false, pool: 'dark' }, none]);
+  expect(dark.on).toBeLessThan(0.75 * dark.beside);
+  const burning = await look('oil-burning');
+  expect(burning.pools).toEqual([{ flask: false, pool: 'burning' }, none]);
+  const burnt = await look('oil-burnt');
+  expect(burnt.pools).toEqual([{ flask: false, pool: 'burnt' }, none]);
+  expect(burnt.on).toBeLessThan(0.75 * burnt.beside);
+});
+
+// Twice the same run, but that in the second no flask is thrown. What differs between the two
+// pictures of a tick is the fire of the pool, and it must be as strong at each place as the light
+// level says.
+test('the floor by a burning pool looks as bright as the light level says', async ({ page }) => {
+  test.setTimeout(600_000);
+  const shot = SHOTS['oil-burning'];
+  if (!shot) throw new Error('There is no shot oil-burning');
+  const places: { x: number; y: number; z: number }[] = [];
+  // Towards the camera from the pool, past where his torch lights the floor to the full.
+  for (let x = 1.6; x <= 2.81; x += 0.3) {
+    for (let z = 2.4; z <= 3.31; z += 0.3) places.push({ x, y: 0.01, z });
+  }
+  const look = async (script: typeof shot.script) => {
+    const game = await openGame(
+      page,
+      'room=fire&width=640&height=360&paused=1&seed=1&calibration=1',
+    );
+    for (const { at, command } of script) {
+      await game.evaluate(
+        async (hook, [tick, told]) => {
+          await hook.run(tick);
+          await hook.play([told]);
+        },
+        [at, command] as const,
+      );
+    }
+    await game.evaluate(async (hook, to) => {
+      await hook.run(to);
+      await hook.frame(to);
+    }, shot.tick);
+    const picture = await page.locator('canvas').screenshot();
+    return {
+      levels: await game.evaluate(
+        (hook, all) => all.map(({ x, y, z }) => hook.lightLevelAt(x, y, z)),
+        places,
+      ),
+      light: await brightness(page, picture, await spotsOf(game, places), {
+        side: 3,
+        linear: true,
+      }),
+    };
+  };
+  const lit = await look(shot.script);
+  const dark = await look(shot.script.filter(({ command }) => command.kind !== 'use'));
+
+  /** Where the flame of the pool is. */
+  const flame = { x: OIL.x, y: 1.1, z: OIL.z };
+  const ratios = places.flatMap(({ x, y, z }, i) => {
+    const level = (lit.levels[i] ?? 0) - (dark.levels[i] ?? 0);
+    const light = (lit.light[i] ?? 0) - (dark.light[i] ?? 0);
+    // How squarely the light falls on the floor there, which the light level does not count.
+    const squarely = (flame.y - y) / Math.hypot(flame.x - x, flame.y - y, flame.z - z);
+    return level > 0.03 && (lit.levels[i] ?? 0) < 1 ? [light / level / squarely] : [];
+  });
+  const usual = middleOf(ratios);
+
+  expect(ratios.length).toBeGreaterThan(12);
+  expect(usual).toBeGreaterThan(0);
+  for (const ratio of ratios) expect(Math.max(ratio / usual, usual / ratio)).toBeLessThan(1.5);
 });

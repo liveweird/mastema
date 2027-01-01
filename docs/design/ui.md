@@ -228,7 +228,7 @@ Lines that come and go: "Resolution and quality change when a page next loads. T
 
 At most 48 em wide. A status line with room for two lines, then a list in two columns (read down, then across) that scrolls, then "Default keys" and "Close". Each of its 25 rows is a button drawn as a field: the name of the act on the left, its key in gold on the right. In the order shown, with the default key:
 
-Walk up `W`, Walk left `A`, Walk down `S`, Walk right `D`, Run `Shift`, Sneak `C`, Skill 1 `LMB`, Skill 2 `Q`, Skill 3 `E`, Skill 4 `1`, Skill 5 `2`, Skill 6 `B`, Guard `RMB`, Dodge `Space`, Healing potion `3`, Elixir `4`, Change weapon `X`, Free hand `F`, Drop the torch `G`, Throw the torch `T`, Begin again `R`, New dungeon or fight `N`, Pause, beside Esc `P`, Sound off and on `M`, Hide the interface `U`.
+Walk up `W`, Walk left `A`, Walk down `S`, Walk right `D`, Run `Shift`, Sneak `C`, Skill 1 `LMB`, Skill 2 `Q`, Skill 3 `E`, Skill 4 `1`, Skill 5 `2`, Skill 6 `B`, Guard `RMB`, Dodge `Space`, Healing potion `3`, Elixir `4`, Flask of oil `5`, Change weapon `X`, Free hand `F`, Drop the torch `G`, Throw the torch `T`, Begin again `R`, New dungeon or fight `N`, Pause, beside Esc `P`, Sound off and on `M`, Hide the interface `U`.
 
 A skill's row names what each class has there, such as "Skill 1 (Cleave, Stab, Quick Shot)".
 
@@ -290,7 +290,7 @@ It takes no mouse: a click on it goes to the game. It shows in a game with a pla
    [weapon]   [LMB][ Q ][ E ][ 1 ]     ( health  energy )     [ 2 ][ B ][RMB][Space]   [potion][elixir]
 ```
 
-The block is centred, 1.4 cqh over the bottom of the picture, 104 cqh wide without what is carried. In the middle stands the rose of health and energy, and on each side four slots: the class's skills, then the guard and the dodge. The potion and the elixir stand to the right of them. The weapon stands to the left, and only the Warrior has it.
+The block is centred, 1.4 cqh over the bottom of the picture, 104 cqh wide without what is carried. In the middle stands the rose of health and energy, and on each side four slots: the class's skills, then the guard and the dodge. The potion and the elixir stand to the right of them, and after them the flask of oil, in a run with a flask to be found or carried and in no other: its icon is a dark jug with a drop of oil on it, and its count the flasks that are carried, read again as one is taken or thrown. The weapon stands to the left, and only the Warrior has it.
 
 | Class | Health | Energy | Left of the rose | Right of the rose | Weapon slot |
 |---|---|---|---|---|---|
@@ -310,7 +310,7 @@ Over the rose, two to a row, the nearest to it. One chip for each effect on the 
 
 ### A slot
 
-A lancet window 9.9 cqh wide and 20 cqh high (107x216 px), the potion's, elixir's and weapon's too. From top to bottom: the window with the icon of the skill, over its foot the reason on a piece of dark glass, then the key on a dark disc, and the sill with the name (1.65 cqh). A count is a straw coin beside the key, and a shot shows its arrow or bolt across from it. Where the key is longer than three letters ("Space", "Num 1"), the coin goes up beside the arch. `LMB`, `MMB` and `RMB` are signs of a mouse, and keep their words for who cannot see them.
+A lancet window 9.9 cqh wide and 20 cqh high (107x216 px), the potion's, elixir's, oil's and weapon's too. From top to bottom: the window with the icon of the skill, over its foot the reason on a piece of dark glass, then the key on a dark disc, and the sill with the name (1.65 cqh). A count is a straw coin beside the key, and a shot shows its arrow or bolt across from it. Where the key is longer than three letters ("Space", "Num 1"), the coin goes up beside the arch. `LMB`, `MMB` and `RMB` are signs of a mouse, and keep their words for who cannot see them.
 
 The glass says what the skill is for, by what content says of it: violet if it treats or is drunk, green for the guard, the dodge, a skill that interrupts and one that harms nobody (Hold Ground, Shield Bash, Kick, Throw Sand, Snuff), blue for every other blow and shot and for the weapon.
 
@@ -340,7 +340,7 @@ A tag centred over the place of the channel bar: the key and what it would do (2
 
 ![The line of the free hand, the frame-time line top left and the sign of the sound top right](ui/hud-free-hand.png)
 
-With the key: "Open the door", "Shut the door", "Cut through the web", "Burn the web", "Pick up the torch", "Light your torch", "Light an arrow", "Pick up the arrow" (or bolt), "Pick up the healing potion" (or the name of an item), "Take the treasure, worth 350", "Put out the torch" (or brazier, fire), "Light the torch" (or brazier, fire), "Leave the dungeon".
+With the key: "Open the door", "Shut the door", "Cut through the web", "Burn the web", "Pick up the torch", "Light your torch", "Light an arrow", "Pick up the arrow" (or bolt), "Pick up the healing potion" (or the name of an item), "Take the treasure, worth 350", "Put out the torch" (or brazier, fire), "Light the torch" (or brazier, fire), "Set the barrel alight" (or crate, oil), "Leave the dungeon".
 
 Without a key, for 1 s: "Nothing here", "No torch in hand", "Something is in the way", "You have no room for it", "A blow stopped you", "You broke off".
 

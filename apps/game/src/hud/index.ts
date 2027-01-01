@@ -2,7 +2,7 @@
 import './hud.css';
 import './end-screen.css';
 
-import { entry, ITEMS, POTION, SKILLS } from '../content';
+import { entry, ITEMS, OIL, POTION, SKILLS } from '../content';
 import type { Duel, Pose } from '../duel';
 import { spotOf, type Spot } from '../input/aim';
 import type { Bindings } from '../input/input';
@@ -22,6 +22,7 @@ const OTHERS: Readonly<Record<string, { readonly act: string; readonly name: str
   [POTION]: { act: 'potion', name: entry(ITEMS, POTION).name },
   [ELIXIR_SLOT]: { act: 'elixir', name: NO_ELIXIR },
   [WEAPON_SLOT]: { act: 'weapon', name: NO_WEAPON },
+  [OIL]: { act: 'oil', name: entry(ITEMS, OIL).name },
 };
 
 export interface HudOptions {

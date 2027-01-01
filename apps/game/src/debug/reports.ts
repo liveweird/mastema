@@ -1,4 +1,5 @@
 // What the browser tests ask of the picture through the debug hook, beyond the simulation.
+import type { ShownPool } from '../scene/pools';
 import type { Box, FireStage, Point } from '@mastema/sim';
 
 /** How much of a character is really drawn, and the mark it leaves. */
@@ -95,6 +96,8 @@ export interface PictureReports {
   readonly websOver: () => readonly ShownWeb[] | null;
   /** The things of the room that burn, in their order. */
   readonly burnables: () => readonly ShownBurnable[] | null;
+  /** The flasks of oil and their pools, in the order in which they are thrown. */
+  readonly pools: () => readonly ShownPool[] | null;
   /** The fire on each character, by id. */
   readonly bodyFires: () => readonly ShownBodyFire[] | null;
   /** Whether each treasure of the room is drawn, in their order. */
@@ -117,6 +120,7 @@ export const NOTHING_YET: PictureReports = {
   webs: () => null,
   websOver: () => null,
   burnables: () => null,
+  pools: () => null,
   bodyFires: () => null,
   treasures: () => null,
   finds: () => null,

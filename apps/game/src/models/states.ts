@@ -2,11 +2,15 @@
 // is charred, and a door that burns, was put out or has burnt through. The picture is told of them
 // in place of the run (`reads` of scene/room.ts), which has the thing whole for good. No engine, so
 // that tests run it in Node.
-import { burnableOf, doorOf, secondsToTicks, webOf } from '@mastema/sim';
+import { burnableOf, doorOf, flaskOf, secondsToTicks, webOf } from '@mastema/sim';
 
+import { BURNABLES, entry } from '../content';
 import { WOODEN_DOOR } from '../duel';
+import { poolsOf, SPILT } from '../oil';
 import type { Reads } from '../scene/reads';
 
+/** The states that only a pool has, or shares with what burns, which has no flask. */
+const POOL_STATES: ReadonlySet<string> = new Set(['dark', 'burning', 'burnt']);
 /** A tick long before the run, as of what has not changed since its start. */
 const LONG_AGO = -1000;
 /** For how long what burns has burnt as it is shown, and how long it still would, in seconds. */
@@ -21,10 +25,28 @@ const PUT_OUT_AFTER = 10;
  */
 export function readsOf(clip: () => string, fire: number): Required<Reads> {
   return {
+    // A pool is shown by a state of its own: it lies in the middle, as though its flask had broken
+    // there. The flask alone has no such state, and is where the run has it.
+    flaskOf: (sim, place, out) => {
+      const shown = clip();
+      const thing = poolsOf(sim)[place];
+      if (thing === undefined || !POOL_STATES.has(shown)) return flaskOf(sim, place, out);
+      const flask = out ?? { item: '', position: { x: 0, y: 0, z: 0 }, flying: false, thing: -1 };
+      Object.assign(flask.position, { x: 0, y: 0, z: 0 });
+      flask.flying = false;
+      flask.thing = thing;
+      return flask;
+    },
     burnableOf: (sim, thing, out) => {
       const state = burnableOf(sim, thing, out);
       if (!state) return state;
       const shown = clip();
+      const spilt = SPILT.has(state.kind);
+      if (spilt) {
+        // The run has it nowhere, so neither its place nor its flame.
+        Object.assign(state.flame, { x: 0, y: entry(BURNABLES, state.kind).light.above, z: 0 });
+        state.stage = 'whole';
+      }
       if (shown === 'burning') {
         state.stage = 'burning';
         state.since = sim.tick - secondsToTicks(BURNT_FOR);
@@ -34,7 +56,10 @@ export function readsOf(clip: () => string, fire: number): Required<Reads> {
       } else if (shown === 'charred' && state.kind === WOODEN_DOOR) {
         // A door that was put out: it stands, shut and black.
         state.burned = secondsToTicks(PUT_OUT_AFTER);
-      } else if (shown === 'charred' || (shown === 'burnt' && state.kind === WOODEN_DOOR)) {
+      } else if (
+        shown === 'charred' ||
+        (shown === 'burnt' && (spilt || state.kind === WOODEN_DOOR))
+      ) {
         state.stage = 'burnt';
         state.since = LONG_AGO;
       }

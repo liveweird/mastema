@@ -15,6 +15,7 @@ import { GROUPS, modelNamed, MODELS, type Thing } from '../src/models/catalogue'
 import { DEFAULT_LAMP, LAMP, PRESETS } from '../src/models/lighting';
 import { adaptOf, stageOf } from '../src/models/stage';
 import { readsOf } from '../src/models/states';
+import { poolsOf } from '../src/oil';
 import { OWN_LIGHT, thingStage } from '../src/models/things';
 import { thingWebStandings } from '../src/scene/thing-webs';
 import { boxesOf } from '../src/world/pieces';
@@ -51,7 +52,10 @@ function show(thing: Thing, light = 'torch', clip = thing.states[0]?.id ?? 'idle
 
 describe('the catalogue of things', () => {
   it('has every piece of content once', () => {
-    expect(THINGS.map(({ piece }) => piece).sort()).toEqual(Object.keys(PIECES).sort());
+    // A pool is shown by the piece of the flask that spills it, which has an entry of its own.
+    const shown = THINGS.filter(({ stand }) => stand.as !== 'pool');
+
+    expect(shown.map(({ piece }) => piece).sort()).toEqual(Object.keys(PIECES).sort());
   });
 
   it('has every item and every thing that burns once', () => {
@@ -59,17 +63,11 @@ describe('the catalogue of things', () => {
     // A door stands there as a door: its kind is of no piece that stands by itself.
     const burnables = THINGS.flatMap(({ stand }) => {
       if (stand.as === 'door') return [WOODEN_DOOR];
-      return stand.as === 'burnable' ? [stand.burnable] : [];
+      return stand.as === 'burnable' || stand.as === 'pool' ? [stand.burnable] : [];
     });
 
     expect(items.sort()).toEqual(Object.keys(ITEMS).sort());
-    // What a flask spills stands in no room, and nothing draws it yet.
-    const spilt = Object.values(ITEMS).flatMap((item) => item.throw?.spills ?? []);
-    expect(burnables.sort()).toEqual(
-      Object.keys(BURNABLES)
-        .filter((id) => !spilt.includes(id))
-        .sort(),
-    );
+    expect(burnables.sort()).toEqual(Object.keys(BURNABLES).sort());
     for (const { piece, stand } of THINGS) {
       if (stand.as === 'find') expect(entry(ITEMS, stand.item).piece).toBe(piece);
       if (stand.as === 'burnable') expect(entry(BURNABLES, stand.burnable).piece).toBe(piece);
@@ -187,7 +185,7 @@ describe.each(THINGS)('the room of $id', (thing) => {
 });
 
 describe('the states of a thing', () => {
-  it('are those of the doors, the webs and what burns, and no others', () => {
+  it('are those of the doors, the webs, what burns and the pool, and no others', () => {
     const states = Object.fromEntries(
       THINGS.flatMap(({ id, states: of }) =>
         of.length > 0 ? [[id, of.map((state) => state.id)]] : [],
@@ -197,6 +195,7 @@ describe('the states of a thing', () => {
     expect(states).toEqual({
       barrel: ['whole', 'burning', 'charred'],
       crate: ['whole', 'burning', 'charred'],
+      oil: ['dark', 'burning', 'burnt'],
       door: ['shut', 'open', 'burning', 'charred', 'burnt'],
       web: ['whole', 'cut', 'burnt'],
       'web-chest': ['whole', 'cut', 'burnt'],
@@ -317,6 +316,30 @@ describe('the states of a thing', () => {
 
       expect(reads.webOf(sim, 0, state)).toBe(state);
       expect(state).toMatchObject({ whole, burned });
+    }
+  });
+});
+
+describe('the pool of oil', () => {
+  it('is dark, alight and burnt, as the state that is named says', () => {
+    const pool = thingNamed('oil');
+    let clip = 'dark';
+    const reads = readsOf(() => clip, OWN_LIGHT);
+    const { sim } = show(pool);
+    const thing = poolsOf(sim)[0] ?? -1;
+
+    for (const [named, stage] of [
+      ['dark', 'whole'],
+      ['burning', 'burning'],
+      ['burnt', 'burnt'],
+    ] as const) {
+      clip = named;
+      expect(reads.flaskOf(sim, 0)).toMatchObject({ flying: false, thing });
+      expect(reads.burnableOf(sim, thing)).toMatchObject({
+        kind: 'oil',
+        stage,
+        flame: { x: 0, y: 1.1, z: 0 },
+      });
     }
   });
 });

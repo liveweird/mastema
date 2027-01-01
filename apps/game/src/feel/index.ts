@@ -181,8 +181,8 @@ export const SOUND_OF: {
   drank: ({ character }, _, listener) => (character === listener ? 'drink' : null),
   // His own change of weapon sounds as a find that he takes: changing makes no noise either.
   wielded: ({ character }, _, listener) => (character === listener ? 'find' : null),
-  // As a torch that is thrown: a flask is heard where it breaks.
-  threw: () => null,
+  // Only his own hand throws one, for no brain does.
+  threw: ({ character }, _, listener) => (character === listener ? 'swing' : null),
   // No sound of its own yet: the knock of what lands.
   spilt: () => 'torchFall',
   left: () => 'grate',

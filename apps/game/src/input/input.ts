@@ -11,7 +11,7 @@ import {
   type SimCharacter,
 } from '@mastema/sim';
 
-import { ELIXIR, POTION, WEAPON } from '../content';
+import { ELIXIR, OIL, POTION, WEAPON } from '../content';
 import type { CommandSource } from '../duel';
 import type { Restart } from '../restart';
 import { SCREEN_RIGHT, SCREEN_UP } from '../render/camera';
@@ -38,6 +38,8 @@ export type Action =
   | { readonly act: 'use'; readonly place: number }
   /** Ask to drink a potion, or the elixir that he carries, at each press. */
   | { readonly act: 'potion' | 'elixir' }
+  /** Ask to throw a flask of oil at the cursor, at each press. */
+  | { readonly act: 'oil' }
   /** Ask to change to the weapon that he carries, or from it back, at each press. */
   | { readonly act: 'weapon' }
   /** Ask the free hand to work, or let go of the torch or throw it, at each press. */
@@ -292,6 +294,9 @@ export function createInput({
         placing = null;
         const item = action.act === 'potion' ? POTION : (elixir() ?? ELIXIR);
         asked.push({ kind: 'use', character, skill: item });
+      } else if (action.act === 'oil') {
+        placing = null;
+        asked.push({ kind: 'use', character, skill: OIL });
       } else if (action.act === 'weapon') {
         placing = null;
         asked.push({ kind: 'use', character, skill: weapon() ?? WEAPON });

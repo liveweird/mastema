@@ -134,7 +134,26 @@
   "doorways": [],
   "exits": [],
   "treasures": [],
-  "finds": [],
+  "finds": [
+    {
+      "item": "oil-flask",
+      "position": {
+        "x": 0.6,
+        "y": 0,
+        "z": -3.6
+      },
+      "heldBy": null
+    },
+    {
+      "item": "oil-flask",
+      "position": {
+        "x": 0.6,
+        "y": 0,
+        "z": -4.6
+      },
+      "heldBy": null
+    }
+  ],
   "burnables": [
     {
       "kind": "barrel",

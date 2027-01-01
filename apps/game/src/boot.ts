@@ -472,6 +472,7 @@ export async function boot(
       webs: webs.shown,
       websOver: webs.over,
       burnables: built.burnables,
+      pools: built.pools,
       bodyFires: () => bodyFires.shown(),
       treasures: treasures.shown,
       finds: finds.shown,

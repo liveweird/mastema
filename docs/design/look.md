@@ -303,6 +303,19 @@ It is drawn where `liesAt` says it lies (`scene/finds.ts`), as a reliquary is: n
 
 An elixir is a phial: the pieces `phial-swiftness`, `phial-owls-eyes` and `phial-stoneskin` are one slim shape, about 0.42 m high and 0.16 m wide, with a narrow neck, a lip and a cork, so that none is taken for the round flask. Each has a plain glass of its own, `phial-green`, `phial-amber` and `phial-slate`. In a dungeon they read as green, straw gold and blue grey, and are drawn as the flask is. The grading leaves little of a yellow, so the colour of `phial-amber` in content has more green than the picture shows: a redder one read as the rose of the flask. With the light behind it, a phial or a flask is a dark shape.
 
+## The flask of oil
+
+A flask of oil ([combat](combat.md#oil)) that lies to be taken is the piece `oil-flask`, a squat jug of dark clay with its neck to one side. It is drawn as the other [finds](#the-flask) are. Once thrown, all of it is drawn by `scene/pools.ts`, one flask and one pool for each flask of the run, there from the load on and read from the simulation on every frame.
+
+- **In the air** it is the same jug, half again as large, and it tumbles.
+- **A dark pool** is a flat, uneven patch about 1.5 m across, of a dark brown that is drawn by the lights and never gives light of its own. It gives back a weak amber sheen, so that a torch shows in it without making a white spot that would read as a light.
+- **Burning,** the flames of a barrel stand over it at several places, low and spread, and embers rise. Under them the pool is matte. Its light is drawn as that of any thing that burns.
+- **Burnt,** it is a scorch mark: a torn black patch with a grey middle of ash, which stays.
+- **It ends at stone** that stands over it, as a wall or a shut door, and at the edge of what it lies on, as the top of a crate (`scene/pool-shape.ts`). The outline is worked out as the pool comes to lie, and again if a door by it opens or shuts. Whom it burns goes by the simulation, not by this outline.
+- The cut takes the flask and the pool as loose things.
+
+The shots `oil-flying`, `oil-dark`, `oil-burning` and `oil-burnt` of `?room=fire` show them.
+
 ## The axe
 
 - **On the floor** it is the piece `axe`, of our own shapes, about 1 m from end to end: a bearded head lying flat on a low chopping block, and a thick haft with a knob that runs from it to the floor. The head lies flat, for a face that stands upright is seen from above as a dark edge. The edge points left and the haft falls to the lower right, so that the outline says axe.

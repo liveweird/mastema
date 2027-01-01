@@ -359,6 +359,8 @@ export const ITEMS = byId([
   axe as Item,
   oilFlask as Item,
 ]);
+/** The item that the key of the oil throws. */
+export const OIL = oilFlask.id;
 /** The item that the key of the potion asks for. */
 export const POTION = healingPotion.id;
 /** What the key of the elixir asks for while he carries none, to be told that he has none. */
@@ -523,10 +525,10 @@ type RoomFile = Omit<Room, 'exits' | 'treasures' | 'finds' | 'webs' | 'burnables
   finds: never[];
   webs: never[];
 };
-/** One with things in it that burn. */
-type RoomWithBurnables = Omit<RoomFile, 'burnables'> & Pick<Room, 'burnables'>;
 /** One with something lying in it. */
 type RoomWithFinds = Omit<RoomFile, 'finds'> & Pick<Room, 'finds'>;
+/** The room of fire has both. */
+type RoomOfFire = Omit<RoomFile, 'burnables' | 'finds'> & Pick<Room, 'burnables' | 'finds'>;
 export const ROOMS: Table<Room> = byId([
   bay as RoomFile,
   catacombRoom as RoomFile,
@@ -541,7 +543,7 @@ export const ROOMS: Table<Room> = byId([
   cutRoom as RoomFile,
   watchRoom as RoomFile,
   webRoom as RoomFile,
-  fireRoom as RoomWithBurnables,
+  fireRoom as RoomOfFire,
   modelsRoom as RoomFile,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);

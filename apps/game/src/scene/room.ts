@@ -2,12 +2,13 @@ import type { Feel, Room } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
 import { createAssets } from '../assets';
-import { BURNABLES, entry, LIGHT_SOURCES, PIECES } from '../content';
+import { BURNABLES, entry, ITEMS, LIGHT_SOURCES, OIL, PIECES } from '../content';
 import type { Duel } from '../duel';
 import type { Buildable } from '../render/built';
 import { createPlacing, type Thing, withWalls } from '../render/cut';
 import type { Loose } from '../render/loose';
 import { stoneMaterial } from '../render/stone';
+import { poolsOf } from '../oil';
 import { boxesOf } from '../world/pieces';
 import { createBlaze } from './blaze';
 import { addBoxes } from './boxes';
@@ -16,6 +17,7 @@ import { buildDoors, type DoorView } from './doors';
 import { createRise, type Rise } from './drawn-stone';
 import { createFindView, findStandings, type FindView, withoutDrops } from './finds';
 import { createInstances, type Instances } from './instances';
+import { createPoolView, type PoolView } from './pools';
 import { buildLights, type LightOptions } from './lights';
 import { buildPieces, thingsOfPieces } from './pieces';
 import type { Reads } from './reads';
@@ -55,6 +57,8 @@ export interface BuiltRoom {
   readonly treasures: TreasureView;
   /** The finds. Call `follow` as `followLights`. */
   readonly finds: FindView;
+  /** The flasks of oil and their pools, as they were last drawn: `followLights` draws them. */
+  readonly pools: PoolView['shown'];
   /** The things that burn, as they were last drawn: `followLights` draws them. */
   readonly burnables: BurnableView['shown'];
   /** How much higher a thing is drawn that rests in stone that is only drawn. */
@@ -133,17 +137,35 @@ export async function buildRoom(
     reads.burnableOf,
     spreads,
   );
+  // A flask in the air for each pool, which is nowhere yet.
+  const flask = {
+    piece: entry(ITEMS, OIL).piece,
+    position: { x: 0, y: 0, z: 0 },
+    turn: 0 as const,
+  };
+  const thrown = await buildPieces(
+    app,
+    assets,
+    { pieces: poolsOf(duel.sim).map(() => flask) },
+    skipping,
+  );
+  const pools = createPoolView(app, duel, boxes, room.doorways, thrown, options.burnable, rise, {
+    spreads,
+    skipping,
+    reads,
+  });
   const lights = buildLights(app, room, boxes, duel, {
     ...options,
     rise,
     blaze,
     // The doors burn as the things do, by the lights that are lent to them.
     burnables: {
-      most: burnables.most + doors.most,
-      specks: burnables.specks + doors.specks,
+      most: burnables.most + doors.most + pools.most,
+      specks: burnables.specks + doors.specks + pools.specks,
       add: (flames, specks, tick, part) => {
         burnables.add(flames, specks, tick, part);
         doors.add(flames, specks, tick, part);
+        pools.add(flames, specks, tick, part);
       },
     },
   });
@@ -153,9 +175,11 @@ export async function buildRoom(
   return {
     followLights: lights.follow,
     lightDrawn: lights.drawn,
-    // After the things of the room come its doors.
+    // After the things of the room come its doors, and after those the pools.
     thingDrawn: (thing) =>
-      thing < room.burnables.length ? burnables.drawn(thing) : doors.drawnThing(thing),
+      thing < room.burnables.length
+        ? burnables.drawn(thing)
+        : pools.drawnThing(thing) || doors.drawnThing(thing),
     warmLights: lights.warm,
     things: withWalls([
       ...[...fixed, ...thingWebs.walls].map((part) => ({
@@ -171,7 +195,7 @@ export async function buildRoom(
       })),
     ]),
     place,
-    loose: [...lights.loose, ...finds.loose],
+    loose: [...lights.loose, ...finds.loose, ...pools.loose],
     doors,
     webs: {
       ...webs,
@@ -184,6 +208,7 @@ export async function buildRoom(
     treasures,
     finds,
     burnables: burnables.shown,
+    pools: pools.shown,
     rise,
     mergeShadows,
     instances,

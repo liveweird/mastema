@@ -39,6 +39,7 @@ const DOES: Readonly<Record<Deed, string>> = {
   dodge: 'Dodge the way you walk, or backwards as you stand. It also rolls out the flames on you',
   potion: 'Drink a healing potion. You stand still; a step, the guard or a dodge ends it',
   elixir: 'Drink the elixir that you carry. You stand still, as for a potion',
+  oil: 'Throw a flask of oil at the cursor. With your torch lit it burns where it lands; else a flame must come to it: your free hand with a lit torch, a torch thrown beside it or a burning arrow',
   weapon: 'Change to the weapon that you found, and back. You stand still, as for a potion',
   interact:
     'Your free hand: pick up, take, light, put out, open, shut, cut or burn a web, set a barrel or a crate alight with your torch, or a wooden door while you hold the guard key, light an arrow at a fire (the Hunter), leave',

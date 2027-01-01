@@ -268,6 +268,33 @@ for (const [quality, query] of [
   });
 }
 
+// He takes a flask of oil and throws it: with his torch out it lies, and he comes to it with light;
+// with it lit it burns where it lands, and is burnt out.
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  for (const name of ['oil-dark', 'oil-burnt']) {
+    test(`builds nothing as a flask is thrown, ${name}, ${quality} quality`, async ({ page }) => {
+      test.setTimeout(900_000);
+      const shot = SHOTS[name];
+      if (!shot) throw new Error(`There is no shot ${name}`);
+      const game = await open(page, `room=fire&hud=1&${query}`);
+
+      const { late, happened } = await play(game, {
+        script: shot.script,
+        until: shot.tick,
+        every: 20,
+      });
+
+      report(late);
+      expect(happened).toEqual(expect.arrayContaining(['took', 'threw', 'spilt']));
+      expect(await game.evaluate((hook) => hook.pools()?.[0]?.pool)).toBe(name.slice(4));
+      expect(late).toEqual([]);
+    });
+  }
+}
+
 // He holds his torch to the door in his hand, and it burns until it is open for good.
 for (const [quality, query] of [
   ['high', PAUSED],

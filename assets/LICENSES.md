@@ -138,6 +138,7 @@ Written by `make assets`. Do not edit it.
 | ui/icon/item/elixir-of-stoneskin.webp | tools/assets/ui | Mastema | this repository | MIT | 30d2320c110f45eae5bc505703ede9cedc1e174f7ee56b140688f5d7efd15d6c |
 | ui/icon/item/elixir-of-swiftness.webp | tools/assets/ui | Mastema | this repository | MIT | d0bfb6b4acff607d90ccfe0158a5a326a5bb5c6ae4e24a40ff1b312ec918b098 |
 | ui/icon/item/healing-potion.webp | tools/assets/ui | Mastema | this repository | MIT | 1d9431352636e549a46e8f5f810ca76f1184f4f1f1df0b2801933968bf7df5ee |
+| ui/icon/item/oil-flask.webp | tools/assets/ui | Mastema | this repository | MIT | 811082c3ee7d84cca650899ee835eb21fe5282358dfa28f9dac2c8e9cc269a62 |
 | ui/icon/item/weapon-none.webp | tools/assets/ui | Mastema | this repository | MIT | 1dcf7d3b1ec3af93e4b7cda63a4b7f60d08a54acba1ee7a1bffdb006d4598ea0 |
 | ui/icon/skill/aimed-shot.webp | tools/assets/ui | Mastema | this repository | MIT | d1fea7ae2ed3ac550e795654f1804f4c83a0f86a967da46c4b95a1b60cdc33d3 |
 | ui/icon/skill/backstab.webp | tools/assets/ui | Mastema | this repository | MIT | fd2addac493e6701d1b731b5805db5380f070fec42347f502af6aed55d2bfa1c |

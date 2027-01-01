@@ -76,6 +76,7 @@ describe('the bindings', () => {
       'Digit2',
       'Digit3',
       'Digit4',
+      'Digit5',
       'Escape',
       'IntlBackslash',
       'KeyA',
@@ -1299,5 +1300,19 @@ describe('the aim of a player who stands higher', () => {
     input.commands(sim);
 
     expect(heights).toEqual([3]);
+  });
+});
+
+describe('the key of the oil', () => {
+  const thrown = { kind: 'use', character: 0, skill: 'oil-flask' };
+
+  it('asks for a flask to be thrown, once for each press', () => {
+    const input = newInput();
+    const sim = newSim();
+
+    expect(input.press('Digit5')).toBe(true);
+
+    expect(given(input, sim)).toEqual([thrown]);
+    expect(given(input, sim)).toEqual([]);
   });
 });

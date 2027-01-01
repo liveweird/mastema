@@ -229,7 +229,7 @@ describe('the fire of the real numbers', () => {
   });
 });
 
-// No room holds a flask yet, so this one lays one at the Warrior's feet.
+// The two of the room lie some steps off, so this one lays one at the Warrior's feet instead.
 describe('a flask of oil with the real numbers', () => {
   const [warrior] = room.spawns;
   if (!warrior) throw new Error('The room has no spawn');
@@ -257,7 +257,7 @@ describe('a flask of oil with the real numbers', () => {
     expect(pools).toEqual([
       expect.objectContaining({ height: 0, radius: 0.75, kind: entry(BURNABLES, 'oil') }),
     ]);
-    expect(setupOf(room, 1).burnables?.some(({ loose }) => loose)).toBe(false);
+    expect(setupOf({ ...room, finds: [] }, 1).burnables?.some(({ loose }) => loose)).toBe(false);
   });
 
   it('is picked up, thrown with a lit torch, and burns a goblin where it lands', () => {

@@ -10,6 +10,15 @@ export const ITEMS = {
     pane('ruby', 'M32 41H55C56 54 46 62 32 62Z', 1),
     pane('gold', 'M22 3H42V12H22Z', 1.1),
   ),
+  // A squat jug of dark clay with its neck to one side, a handle and the oil on its belly.
+  'oil-flask': icon(
+    13,
+    pane('earth', 'M22 13H36V24H22Z', 1.25),
+    pane('pale', 'M20 5H38V13H20Z', 1),
+    pane('slate', 'M36 14H46C54 15 57 22 53 32L47 29C49 24 48 21 43 21H36Z', 1.4),
+    pane('earth', 'M22 24H36C50 26 59 35 59 45C59 56 48 62 29 62C10 62 3 56 3 45C3 35 10 26 22 24Z', 1.35),
+    pane('gold', 'M29 30C34 38 39 43 39 49C39 55 35 58 29 58C23 58 19 55 19 49C19 43 24 38 29 30Z', 1.5),
+  ),
   'elixir-none': icon(
     11,
     pane('earth', 'M25 2H39V11H25Z', 1.2),

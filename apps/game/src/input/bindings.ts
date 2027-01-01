@@ -35,6 +35,7 @@ export const ANY_PATTERN = new RegExp(`^(?:Mouse[0-2]|${KEYBOARD})$`);
 const SPARE: Readonly<Record<string, readonly string[]>> = {
   weapon: ['KeyZ', 'KeyV', 'KeyH', 'KeyY'],
   interface: ['KeyI', 'KeyO', 'KeyJ', 'KeyK'],
+  oil: ['Digit6', 'Digit7', 'Digit8', 'Digit9'],
 };
 
 const spareOf = (id: string, claimed: ReadonlySet<string>): string | undefined =>
