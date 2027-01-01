@@ -167,6 +167,19 @@ describe('how to play', () => {
     );
   });
 
+  it('says which foes keep off a fire, and which light again what is put out', () => {
+    const line = howToOf(KEYS, 'rogue').rules.find((rule) => /hear/i.test(rule));
+    const keepOff = Object.values(CHARACTERS)
+      .filter(({ fearsFire }) => fearsFire.keeps > 0)
+      .map(({ id }) => id);
+
+    expect(line).toMatch(/Goblins keep away from a fire that they see, orcs only step out of it/);
+    expect(line).toMatch(
+      /goblin with a torch lights again a wall torch or a brazier that you put out/,
+    );
+    expect(keepOff.sort()).toEqual(['goblin-archer', 'goblin-skirmisher']);
+  });
+
   it('names the class and tells a newcomer no more than six things', () => {
     const { playerClass, rules } = howToOf(KEYS, 'rogue');
 

@@ -180,8 +180,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **In the way** | What hides from the camera the inside of the area that the player is in. |
 | **Cut** | What is not drawn, or only faintly, for being in the way. The shadows stay: what casts is still drawn, with none of its pixels, and what casts nothing is left out of the frame. See [ADR 0012](adr/0012-the-cut.md). |
 | **Fire** | A lit light that burns whoever stands in it: the pyre, and the light of a thing that burns. |
-| **Creature that burns** | One who has stood in flames for half a second: the effect `burning` takes his health, and he shines, until it ends or he dodges, which rolls it out. |
-| **Thing that burns** | What a room lists in `burnables`, such as a barrel or a crate: whole until a torch or the heat of a fire sets it alight, then burning for its fuel, then burnt and charred for good. Put out by a skill, it is whole again with the fuel that is left. It stays solid. |
+| **Creature that burns** | One who has stood in flames for half a second, or whom a burning arrow or a scattered fire has reached: the effect `burning` takes his health, and he shines, until it ends or he dodges, which rolls it out. |
+| **Thing that burns** | A barrel or a crate, which a room lists in `burnables`, a wooden door, or oil that was spilt: whole until a torch, a burning arrow or the heat of a fire sets it alight, then burning for its fuel, then burnt and charred for good. Put out by a skill, it is whole again with the fuel that is left. A barrel and a crate stay solid; a burnt door is open for good. |
 | **Pile** | One or two things that burn and stand together, which a template states and a dungeon may draw. See [ADR 0010](adr/0010-the-generator.md#dressing). |
 | **Heat** | What a fire gives to the things that burn near it: each warms, and after a while catches. |
 | **Smoulder** | How a whole thing that warms looks: a patch of it chars and glows, from the side of the flame that warms it, and it gives off a few embers. |
@@ -247,7 +247,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Camera mode** | The free camera over a halted run, for taking pictures. See [look](design/look.md#taking-pictures). |
 | **Model browser** | The page on which one model is looked at, under its own lights: a figure, doing what its look can show, or a thing of the dungeon. See [the interface](design/ui.md#models). |
 | **Act** (of the model browser) | One thing that a figure can be shown doing, such as a walk, a blow or its death. It lasts as long as in a run, but a walk goes at the pace of its clip. In the bindings, an act is what a key asks for. |
-| **State** (of the model browser) | One way that the game shows a thing: a door shut or open, a web whole, cut or burnt, a barrel or crate whole, burning or charred. It does not change by itself. |
+| **State** (of the model browser) | One way that the game shows a thing: a door shut, open, burning, charred or burnt, a web whole, cut or burnt, a barrel or crate whole, burning or charred. It does not change by itself. |
 | **Preset** (of light) | A choice of the lights of the model browser. |
 | **Marks** | What lies in the scene for the player alone to read: markings of attacks, the edges of the sight cone, rings and the signs over enemies. They are hidden with the interface. |
 | **Fade** (of a wall) | A wall or piece drawn mostly away, dithered, because it hides somebody. It still stops light. |

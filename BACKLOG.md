@@ -1,6 +1,6 @@
 # Mastema backlog
 
-Updated 2026-12-31. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
+Updated 2027-01-01. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
 
 **Status tags.** Every top-level item under a `##` section opens with one tag:
 - `[next]`: what comes next;
@@ -15,13 +15,12 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire step 12:** the close with its release candidate.
 - [new] **A flask that breaks on a body.** Oil thrown at an enemy stops at him, and he is oiled.
 - [new] **Webs that catch from a fire,** as the fire of oil under one.
 - [new] **Guards that drop oil,** as they drop potions.
 - [new] **A key of its own for setting alight.** A door is set alight by `F` with the guard key held (M8, step 9).
 - [new] **An open door that burns.** Only a shut one catches.
-- [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
+- [new] **The user's part:** the playtest sheets of [0.2](docs/playtests/m7.md) and [0.3](docs/playtests/m8.md), on which `v0.2.0` and `v0.3.0` wait, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
 
 ## Combat (0.1)
 
@@ -78,7 +77,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 - [new] **Lint with TypeScript 7** once its checker supports typed lint rules. Until then lint parses with TypeScript 6 (ADR 0002).
 - [new] **Mutation testing in the nightly job.** It changes the rules a little and sees whether a test notices. Stryker 10.2.0 would work with our Vitest.
-- [new] **Measure the table of levels again.** Its numbers on Normal in [levels](docs/design/levels.md#measured) are older than the game: 82.2, 48.6 and 73.3, where the bot now wins 80.2, 45.1 and 71.5. The duel is close to the lower end of its band of 80 to 90.
+- [new] **A bot that uses fire.** No line of `make difficulty` says what fire is worth to a player, for the bot lights nothing. A script could hold a doorway with a burning crate, throw oil or shoot a lit arrow, and be compared with the same fight without.
 - [new] **The difficulty measure on pull requests** that change `content/` or `packages/sim`. Now it runs at night and by hand.
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
 - [new] **Snapshots of the simulation,** so that a long run continues at once and not after up to 10 s.
@@ -91,7 +90,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## Later: fire and light
 
-- [new] **Setting things on fire,** what is left of it: enemies who set something or somebody alight.
+- [new] **Setting things on fire,** what is left of it: enemies who set something or somebody alight on purpose.
 - [new] **A bundle of fire arrows as a find.** Arrows that burn without a fire to light them at (M8, decision 2).
 - [new] **Fire that spreads by creatures.** Fire moves to and from creatures that burn. Between things it spreads already ([light](docs/design/light.md#things-that-burn)).
 - [new] **A fire with no light is unknown to brains until felt.** A fourth fire only glows, and a brain knows a fire [by its light](docs/design/senses.md#fires).

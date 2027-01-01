@@ -47,19 +47,21 @@ The saved run, the record and the export say the level only where it is not Norm
 
 ## Measured
 
-What the bot ([ai](ai.md#the-bot)) wins, in percent. The fights are the kinds of `make difficulty` that have a band on Normal, 2,000 of each, which is exact to about 2 points. The way out is 400 whole dungeons, exact to about 2 points where so few get out and to about 4 on Easy. On Easy the bot starts with two potions and drinks between its fights, as a person could; its ways out drink 1.0 of them a run for the Warrior, 0.4 for the Rogue and 0.2 for the Hunter.
+What the bot ([ai](ai.md#the-bot)) wins, in percent, all measured on 2027-01-01 with the rules of version 58 and the dungeons of version 18. The fights are the kinds of `make difficulty` that have a band on Normal, 2,000 of each, which is exact to about 2 points. The way out is 400 whole dungeons, exact to about 2 points where so few get out and to about 4 on Easy. On Easy the bot starts with two potions and drinks between its fights, as a person could; its ways out drink 1.0 of them a run for the Warrior, 0.4 for the Rogue and 0.3 for the Hunter.
 
 | | Easy | Normal | Hard |
 |---|---|---|---|
-| Warrior, one goblin | 99.7 | 82.2 | 66.8 |
-| Warrior, two goblins | 89.5 | 48.6 | 34.9 |
-| Warrior, way out | 26.3 | 1.8 | 1.8 |
-| Rogue, one goblin, face to face | 99.9 | 78.3 | 56.3 |
-| Rogue, two goblins, opened from the dark | 96.6 | 73.3 | 61.5 |
-| Rogue, way out | 10.8 | 2.3 | 1.5 |
-| Hunter, one goblin, face to face | 98.4 | 75.2 | 67.3 |
-| Hunter, two goblins, face to face | 75.6 | 50.9 | 44.1 |
-| Hunter, way out | 8.5 | 3.0 | 1.8 |
+| Warrior, one goblin | 99.4 | 80.2 | 62.1 |
+| Warrior, two goblins | 86.8 | 45.1 | 30.9 |
+| Warrior, way out | 22.3 | 0.8 | 0.8 |
+| Rogue, one goblin, face to face | 99.5 | 77.3 | 56.1 |
+| Rogue, two goblins, opened from the dark | 96.1 | 71.5 | 60.3 |
+| Rogue, way out | 9.8 | 3.0 | 1.5 |
+| Hunter, one goblin, face to face | 98.6 | 74.8 | 61.8 |
+| Hunter, two goblins, face to face | 74.3 | 53.3 | 42.9 |
+| Hunter, way out | 12.0 | 2.3 | 2.3 |
+
+The duel on Normal stands at the lower end of its band of 80 to 90. Since the table of 2026-12-28 nearly every fight has become harder for the bot, by up to 5.5 points. In that time a guard held up came to cost energy and the goblin came to parry more; which change did how much was not measured. The bot sets nothing alight, so **no number here says what fire is worth to a player.**
 
 `make difficulty` watches the same for Easy and Hard with 400 fights a kind, exact to about 5 points, and 100 dungeons (`level-easy.measure.ts`, `level-hard.measure.ts`). None can fail the run.
 
@@ -67,26 +69,26 @@ What the bot ([ai](ai.md#the-bot)) wins, in percent. The fights are the kinds of
 
 | | Way out | With two potions from the start | By the potions' side rooms |
 |---|---|---|---|
-| Warrior | 1.8 | 3.3 | 0.0 |
-| Rogue | 2.3 | 2.8 | 0.5 |
-| Hunter | 3.0 | 4.0 | 0.0 |
+| Warrior | 0.8 | 2.3 | 0.3 |
+| Rogue | 3.0 | 3.0 | 0.0 |
+| Hunter | 2.3 | 2.8 | 0.3 |
 
-So two potions help a little, by less than these numbers are exact to. The bot falls mostly within one fight, in which it never drinks: of its two potions the Warrior drinks 0.7 in the mean, the Rogue 0.3 and the Hunter 0.1. And the way to a potion costs it far more than the potion gives, for it goes into the side room as into any fight: it finds one in about one run of seven. This says that potions make the game no easier than it was for the bot, and little of what they are worth to a person.
+So two potions help the Warrior and the Hunter a little and the Rogue not at all, by less than these numbers are exact to. The bot falls mostly within one fight, in which it never drinks: of its two potions the Warrior drinks 0.7 in the mean, the Rogue 0.3 and the Hunter 0.1. And the way to a potion costs it far more than the potion gives, for it goes into the side room as into any fight: it finds one in about one run of seven. This says that potions make the game no easier than it was for the bot, and little of what they are worth to a person.
 
-**What moves the bot.** The Warrior against one goblin and against two, one number changed at a time, 400 fights each, from 84 % and 48 % on Normal:
+**What moves the bot.** The Warrior against one goblin and against two, one number changed at a time, 400 fights each, from 82 % and 48 % on Normal:
 
 | Changed | One goblin | Two goblins |
 |---|---|---|
-| Reaction × 0.75 | 73 | 45 |
-| Timing error × 0.5 | 77 | 42 |
-| Timing error × 3 | 90 | 62 |
-| Lapses × 0.2 | 82 | 43 |
+| Reaction × 0.75 | 71 | 40 |
+| Timing error × 0.5 | 71 | 35 |
+| Timing error × 3 | 91 | 64 |
+| Lapses × 0.2 | 78 | 45 |
 | Lapses × 4 | 91 | 62 |
-| Energy × 0.7 | 94 | 62 |
-| Energy × 1.3 | 81 | 50 |
-| Health × 0.85 | 88 | 56 |
-| Health × 1.15 | 75 | 35 |
-| Courage × 0.6 | 84 | 45 |
-| Courage × 1.4 | 84 | 52 |
+| Energy × 0.7 | 89 | 58 |
+| Energy × 1.3 | 79 | 47 |
+| Health × 0.85 | 86 | 51 |
+| Health × 1.15 | 72 | 36 |
+| Courage × 0.6 | 82 | 41 |
+| Courage × 1.4 | 82 | 53 |
 
-Courage hardly moves these fights. It decides when a foe falls back or flees, which shows in play: on Easy they break sooner, and on Hard later. The brute's courage comes to 1 on Hard, so it never falls back or flees there.
+Courage does not move the duel, and two braver goblins are if anything easier for the bot. It decides when a foe falls back or flees, which shows in play: on Easy they break sooner, and on Hard later. The brute's courage comes to 1 on Hard, so it never falls back or flees there.
