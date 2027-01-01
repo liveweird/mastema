@@ -30,6 +30,7 @@ import {
   type HandState,
   leavesOff,
   needsTorch,
+  tellSparks,
 } from './hand';
 import {
   createGuard,
@@ -608,6 +609,7 @@ export function stepActions(sim: RunningSim): void {
     }
     act(sim, character, rules, fighter);
     character.noise = Math.max(character.noise, fighter.hand.noise);
+    tellSparks(sim, character, fighter);
     if (calls(character, fighter, tick)) {
       character.noise = Math.max(character.noise, rules.groups.call.reach);
       sim.events.push({ kind: 'called', character: character.id, at: placeOf(character) });

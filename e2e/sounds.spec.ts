@@ -58,6 +58,7 @@ const TOLD_APART: readonly SoundName[] = [
   'crossbowReload',
   'kick',
   'knifeStroke',
+  'flint',
 ];
 /** How long a door takes to slide, in content/feel. */
 const SLIDE = JSON.parse(

@@ -1,7 +1,15 @@
 // Light as a tool in the real rooms, with the real numbers.
 import { describe, expect, it } from 'vitest';
 
-import { type Command, describeCombat, handOf, lightLevelAt, type Sim, step } from '@mastema/sim';
+import {
+  type Command,
+  describeCombat,
+  handOf,
+  lightLevelAt,
+  type Sim,
+  step,
+  TICKS_PER_SECOND,
+} from '@mastema/sim';
 
 import {
   BURNABLES,
@@ -51,6 +59,30 @@ describe('in the catacomb', () => {
     expect(sim.lights[TORCH]?.position.y).toBe(entry(COMBAT_RULES, 'rules').torch.lies);
     expect(before).toBeGreaterThan(0.5);
     expect(lightLevelAt(sim, floor)).toBeGreaterThan(0.5);
+  });
+
+  it('the Warrior strikes his torch, once it is dark, with his flint: 3 s, heard 6 m', () => {
+    const sim = createFight(
+      {
+        ...room,
+        boxes: [],
+        pieces: [],
+        lights: room.lights.map((light, place) =>
+          place === TORCH ? { ...light, lit: false } : { ...light, lit: false, source: 'rune' },
+        ),
+        spawns: room.spawns.map((one) => ({ ...one, control: 'player' as const })),
+      },
+      1,
+      new FakeWorld([]),
+    );
+
+    run(sim, 1, { kind: 'interact', character: WARRIOR });
+    expect(sim.characters[WARRIOR]?.noise).toBe(6);
+    run(sim, 3 * TICKS_PER_SECOND - 1);
+    expect(sim.lights[TORCH]?.lit).toBe(false);
+    run(sim, 1);
+
+    expect(sim.lights[TORCH]?.lit).toBe(true);
   });
 
   it('every wall torch and brazier can be put out, and no pyre, shaft, rune or fungus', () => {

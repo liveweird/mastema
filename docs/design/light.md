@@ -64,11 +64,24 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 
 `interact` works at the nearest thing within reach of the hand: see [the free hand](combat.md#the-free-hand). A light source states what that takes in `putOut` and `kindle`, each with its time and its noise, or `null` where it cannot be done.
 
-- To light one takes a lit torch in the hand.
+- A torch on a wall or a brazier is lit with a torch that burns in the hand, by its `kindle`, or with the [flint](#the-flint).
 - A torch that has gone out is lit again at anything that burns: a wall torch, a brazier, the pyre. A rune or a fungus lights nothing.
 - A skill can put one out from afar: [quenching](combat.md#quenching).
 - A light with a [web over it](combat.md#webs-over-things) is neither lit nor anything else until the web is gone. A lit torch [burns](combat.md#burning) a web.
 - `lit` changes in `fires.ts` alone. The light level changes on that very tick.
+
+### The flint
+
+Everyone whom no brain commands has a flint: no item and no count. With no flame, `interact` at a dark light that stays and states `kindle`, a torch on a wall or a brazier, strikes it, and so, with a dark torch in his hand, at that torch.
+
+- It takes `torch.flint` of `content/combat/rules.json`: 3 s, heard 6 m all the while. Nothing shines until it catches, on the last tick, and the event is then `kindled`.
+- It is done only where the hand finds nothing else: every other [work](combat.md#the-free-hand) goes first, even one further from the point aimed at. A light within reach goes before the torch in the hand, and of two lights the one nearer to the aim. So a brazier and then the torch take 3 s by the flint and 1 s at the brazier.
+- Only one who stands still: while he walks, none is offered, and a press is refused as `nothing`.
+- A new wish to walk or to guard, a dodge, a stagger, and a blow or an arrow that gets through to his body break it off, and nothing is lit. So does letting fall the torch that he strikes.
+- It lights no barrel, crate, door, pool of oil, web or arrow. A web over a dark light is cut first.
+- It needs no empty hand: a dark torch may be in it.
+- No brain's hand finds it.
+- While he strikes, sparks fly at the light after 0.5 s and then every second (`sparked`), for the [picture](look.md#the-flint) and the [ear](feel.md#the-table) alone.
 
 ## Fire that burns
 

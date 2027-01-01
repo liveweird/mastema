@@ -121,14 +121,14 @@ describe('the hand at a thing that burns', () => {
     }
   });
 
-  it('has nothing to do there without a lit torch', () => {
-    for (const torches of [[], ['unlit']] as const) {
-      const sim = scene([{}, FAR], { torches });
+  it('has nothing to do there without a lit torch: a dark one his flint strikes', () => {
+    const sim = scene([{}, FAR], { torches: [] });
 
-      expect(handOf(sim, 0)).toEqual({ work: 'none', thing: -1 });
-      expect(ofKind(run(sim, CAUGHT, interact(0)), 'refused')).toHaveLength(1);
-      expect(stageOf(sim)).toBe('whole');
-    }
+    expect(handOf(sim, 0)).toEqual({ work: 'none', thing: -1 });
+    expect(ofKind(run(sim, CAUGHT, interact(0)), 'refused')).toHaveLength(1);
+    expect(stageOf(sim)).toBe('whole');
+    const dark = scene([{}, FAR], { torches: ['unlit'] });
+    expect(handOf(dark, 0)).toEqual({ work: 'flintTorch', thing: 0 });
   });
 
   it('is nothing for the hand of a brain', () => {

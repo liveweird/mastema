@@ -335,6 +335,19 @@ export interface CombatRules {
       noise: number;
     };
     /**
+     * Striking a light with the flint on a dark light that stays where it is and can be lit, or on the dark torch in the hand. Whoever no brain commands has a flint.
+     */
+    flint: {
+      /**
+       * How long it takes, in seconds.
+       */
+      seconds: number;
+      /**
+       * How far it is heard by a listener of normal hearing while it lasts, in metres.
+       */
+      noise: number;
+    };
+    /**
      * Throwing it at a point aimed at.
      */
     throw: {

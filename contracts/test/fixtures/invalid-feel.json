@@ -62,6 +62,7 @@
   "door": {
     "slide": -1
   },
+  "flint": { "colour": [1, 0.72, 0.3], "life": 0.3, "sparks": 14, "reach": 0.35 },
   "web": {
     "falls": 0.3,
     "burns": 0.6
@@ -174,6 +175,7 @@
       "trauma": 0,
       "flash": 0
     },
+    "sparked": { "pause": 0, "trauma": 0, "flash": 0 },
     "struck": {
       "pause": 0,
       "trauma": 0,

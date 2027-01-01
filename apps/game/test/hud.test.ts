@@ -1312,9 +1312,12 @@ describe('the line of the free hand', () => {
   const guard: Command = { kind: 'guard', character: WARRIOR, up: true };
 
   /** The Warrior in the catacomb, with his torch, at a place of it. */
-  function inCatacomb(at = { x: 8, y: 0, z: 0 }, running = true) {
+  function inCatacomb(at = { x: 8, y: 0, z: 0 }, running = true, lit = true) {
     const room = {
       ...catacomb,
+      lights: catacomb.lights.map((light) =>
+        light.carriedBy === null ? light : { ...light, lit },
+      ),
       spawns: catacomb.spawns.map((spawn, i) => (i === 0 ? { ...spawn, position: at } : spawn)),
     };
     const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
@@ -1356,6 +1359,19 @@ describe('the line of the free hand', () => {
     expect(hand()).toEqual({ ask: false, text: null });
   });
 
+  it('offers his flint for a dark torch in his hand, and shows how far he is with it', () => {
+    const { duel, read, hand } = inCatacomb(undefined, true, false);
+    expect(hand()).toEqual({ ask: true, text: 'Light your torch with your flint' });
+
+    run(duel, 91, interact);
+
+    expect(read().channel.name).toBe('Striking a light');
+    expect(read().channel.share).toBeCloseTo(0.5, 1);
+    run(duel, 120);
+    expect(read().channel.name).toBeNull();
+    expect(duel.sim.lights.some((light) => light.carriedBy === WARRIOR && light.lit)).toBe(true);
+  });
+
   it('names a brazier that he can put out', () => {
     const { duel, hand } = inCatacomb({ x: 4.2, y: 0, z: 4 });
     run(duel, 60, { kind: 'aim', character: WARRIOR, x: 4.2, z: 5 });
@@ -1376,6 +1392,10 @@ describe('the line of the free hand', () => {
     expect(promptFor('relightAt', undefined)).toBe('Light your torch');
     expect(promptFor('lightArrow', 'brazier')).toBe('Light an arrow');
     expect(promptFor('lightArrowAt', undefined)).toBe('Light an arrow');
+    expect(promptFor('flint', 'brazier')).toBe('Light the brazier with your flint');
+    expect(promptFor('flint', 'torch')).toBe('Light the torch with your flint');
+    expect(promptFor('flint', 'something-new')).toBe('Light the fire with your flint');
+    expect(promptFor('flintTorch', 'torch')).toBe('Light your torch with your flint');
     expect(promptFor('quench', 'something-new')).toBe('Put out the fire');
     expect(promptFor('none', undefined)).toBeNull();
     // For a door, what the simulation gives as `thing` is a place among the doorways, not a light.

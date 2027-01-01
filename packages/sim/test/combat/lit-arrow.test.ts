@@ -90,9 +90,9 @@ describe('the hand of an archer at a fire', () => {
     expect(hasLit(sim)).toBe(true);
   });
 
-  it('is offered nothing of it at a light that is out, nor at a rune', () => {
+  it('is offered no arrow at a light that is out, nor at a rune: the dark one he strikes', () => {
     expect(handOf(hand([brazier(1, 0, false)]), 0).work).toBe('none');
-    expect(handOf(hand([wallTorch(1, 0, false)]), 0).work).toBe('none');
+    expect(handOf(hand([wallTorch(1, 0, false)]), 0).work).toBe('flint');
     expect(handOf(hand([rune]), 0).work).toBe('none');
   });
 

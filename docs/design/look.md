@@ -214,6 +214,10 @@ All of it is worked out from the tick and a seed. Nothing reads a clock, `Math.r
 - **Grain hides bands.** The screen has 256 steps of brightness, and in dark fog each step is wide enough to be seen. `DITHER` in `render/frame.ts` adds a fixed grain of under one step. Black stays black.
 - **Occlusion is in the lighting.** `occludeDirect` lets it darken torchlight too. In `bay` the joints and corners are plainly deeper with it. It also darkens flat stone a little, so compare levels with it on.
 
+## The flint
+
+While somebody [strikes a light](light.md#the-flint), a small burst of sparks flies at the torch on the wall, at the brazier or at the torch in his hand, after 0.5 s and then every second (`scene/flint-sparks.ts`). Their colour, life, number and reach are `flint` of `content/feel`. They are specks as embers are, so they need no shader of their own, and they go by the ticks. Where the light is not drawn, they are not either. They give no light. He crouches to it, as to lighting with a torch.
+
 ## Things that burn
 
 A [thing that burns](light.md#things-that-burn) is a piece of the room from the load on (`scene/burnables.ts`, its fire in `scene/thing-fire.ts`), and nothing is built as it catches or is burnt. A [door](#a-door-that-burns) burns in the same way.

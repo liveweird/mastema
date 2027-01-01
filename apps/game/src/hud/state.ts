@@ -199,7 +199,8 @@ const REASONS: ReadonlyMap<string, string> = new Map([
 /** Why his leaving was broken off: a blow, or what he did himself. */
 const STRUCK = 'A blow stopped you';
 const STAYED = 'You broke off';
-/** What the bar says while he leaves, while he drinks and while he changes his weapon. */
+/** What the bar says while he strikes his flint, leaves, drinks or changes his weapon. */
+const STRIKING = 'Striking a light';
 const LEAVING = 'Leaving';
 const DRINKING = 'Drinking';
 const CHANGING = 'Changing weapon';
@@ -208,11 +209,15 @@ const CHANGING = 'Changing weapon';
 const NOT_HURT = 'not hurt';
 
 /** What is written of a light that a hand can put out or light, by the kind of its source. */
-const LIGHTS: ReadonlyMap<string, Readonly<Record<'quench' | 'kindle', string>>> = new Map([
-  ['torch', { quench: 'Put out the torch', kindle: 'Light the torch' }],
-  ['brazier', { quench: 'Put out the brazier', kindle: 'Light the brazier' }],
-]);
-const A_FIRE = { quench: 'Put out the fire', kindle: 'Light the fire' };
+const wordsOf = (name: string): Readonly<Record<'quench' | 'kindle' | 'flint', string>> => ({
+  quench: `Put out the ${name}`,
+  kindle: `Light the ${name}`,
+  flint: `Light the ${name} with your flint`,
+});
+const LIGHTS: ReadonlyMap<string, ReturnType<typeof wordsOf>> = new Map(
+  ['torch', 'brazier'].map((name) => [name, wordsOf(name)]),
+);
+const A_FIRE = wordsOf('fire');
 
 /** What is written to pick up each ammunition and each item, by its name. */
 const PICK_UP = new Map<string, string>();
@@ -272,6 +277,8 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'lightArrow':
     case 'lightArrowAt':
       return 'Light an arrow';
+    case 'flintTorch':
+      return 'Light your torch with your flint';
     case 'open':
       return of === 'web' ? CUT_WEB : 'Open the door';
     case 'strip':
@@ -287,6 +294,7 @@ export function promptFor(work: Work, of: string | number | undefined): string |
       return 'Leave the dungeon';
     case 'quench':
     case 'kindle':
+    case 'flint':
       return ((id !== undefined && LIGHTS.get(id)) || A_FIRE)[work];
   }
 }
@@ -571,6 +579,7 @@ export function createHudReader(
   let attack: Attack | undefined;
   /** What the bar says of the work that his hand is at, where it takes a while. */
   const barOf = (sim: Sim): string | null => {
+    if (busyWith(sim, 'flint') || busyWith(sim, 'flintTorch')) return STRIKING;
     if (busyWith(sim, 'leave')) return LEAVING;
     if (busyWith(sim, 'drink')) return DRINKING;
     return busyWith(sim, 'wield') ? CHANGING : null;

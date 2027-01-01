@@ -172,6 +172,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     interrupted: { kind: 'interrupted', ...who, by: WARRIOR, skill: 'bandage' },
     loosed: { kind: 'loosed', ...who, skill: 'goblin-shot', arrow: 0 },
     struck: { kind: 'struck', by: GOBLIN, arrow: 0, broke: false, at: who.at },
+    sparked: { kind: 'sparked', ...who, light: 0 },
     took: { kind: 'took', ...who, item: 'arrow' },
     called: { kind: 'called', ...who },
     fled: { kind: 'fled', ...who },
@@ -647,6 +648,29 @@ describe('what is heard of a treasure and of the way out', () => {
     expect(names()).toEqual([sound]);
     run(120);
     expect(names()).toEqual([sound]);
+  });
+});
+
+describe('what is heard of a flint', () => {
+  const room = roomOf(entry(FIGHTS, 'skirmisher-and-archer'));
+  const heard = entry(COMBAT_RULES, 'rules').torch.flint.noise;
+  /** A strike by this one, as he stands where the goblin does. */
+  const strike = (sim: Sim, character: number): SimEvent => ({
+    kind: 'sparked',
+    character,
+    light: 0,
+    at: at(sim, GOBLIN),
+  });
+
+  it('is a strike of his own, and one that another makes within its noise', () => {
+    const { duel, pretend, names } = rig('duel', withoutBrains(room));
+
+    pretend([strike(duel.sim, WARRIOR)], [heard, 0]);
+    pretend([strike(duel.sim, GOBLIN)], [0, 0]);
+    expect(names()).toEqual(['flint']);
+
+    pretend([strike(duel.sim, GOBLIN)], [0, 100]);
+    expect(names()).toEqual(['flint', 'flint']);
   });
 });
 

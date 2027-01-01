@@ -14,6 +14,7 @@ import {
 } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
+import { entry, FEEL } from '../content';
 import type { Switch } from '../debug/picture';
 import { type Duel, playerOf, type Place } from '../duel';
 import { type Thrown, thrownOf } from '../flight';
@@ -53,6 +54,7 @@ import {
   SPARE_FLAME,
   type Stuff,
 } from './light-looks';
+import { createFlintSparks } from './flint-sparks';
 import { fadeParts, type Skipping } from './pieces';
 import { CARRIED_LAYERS, LIT_LAYERS } from './shadow-proxies';
 import { createFlamePose, type FlamePose, flamePoseOf, tongueAt, tumbled } from './torch-pose';
@@ -670,9 +672,11 @@ export function buildLights(
       (bodyFires?.most ?? 0) +
       (arrowFire?.most ?? 0),
   );
+  const flint = createFlintSparks(duel, entry(FEEL, 'standard').flint);
   const specks = createSpeckView(
     app,
-    sum(all.map(({ look, dust }) => dust + (look.embers?.count ?? 0))) +
+    flint.specks +
+      sum(all.map(({ look, dust }) => dust + (look.embers?.count ?? 0))) +
       (burnables?.specks ?? 0) +
       (bodyFires?.specks ?? 0),
   );
@@ -716,6 +720,9 @@ export function buildLights(
       duel.lightBetween(index, part, at);
       const hand = light.carriedBy === null ? null : hands.of(light.carriedBy);
       all[index]?.follow(light, at, hand, moment, budget.strengthOf(index), views, forced);
+      if (views.specks && all[index]?.drawn()) {
+        flint.add(views.specks, index, hand ?? at, tick, part);
+      }
     }
     if (views.flames && isOn('blaze')) blaze?.add(views.flames, tick, part);
     burnables?.add(views.flames, views.specks, tick, part);

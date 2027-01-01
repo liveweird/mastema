@@ -254,7 +254,7 @@ At most 72 em wide. Two columns where there is room for two of 19 em, else one. 
 
 It is for the class chosen on the title, or for the class that is played.
 
-What it says of fire is the same for every class: the rows of the free hand, of the throw and of letting the torch fall tell of setting a barrel, a crate or a wooden door alight, the first bullet too of how long a door burns and what then, the row of the dodge of rolling flames out, and the first bullet of who burns. The bullet of the foes says that goblins keep away from a fire, and that one with a torch lights lamps again.
+What it says of fire is the same for every class: the row of the free hand and the first bullet tell of the flint, the rows of the free hand, of the throw and of letting the torch fall of setting a barrel, a crate or a wooden door alight, the first bullet too of how long a door burns and what then, the row of the dodge of rolling flames out, and the first bullet of who burns. The bullet of the foes says that goblins keep away from a fire, and that one with a torch lights lamps again.
 
 ## Credits
 
@@ -330,7 +330,7 @@ The reasons: "no energy", "held", "none left", "no wound" (the potion: "not hurt
 
 ### The channel bar
 
-A tag 34 cqh wide over the chips, with its name on the dark glass and under it a pale slip that fills from the left. "Bandage", "Whirlwind", "Drinking", "Changing weapon" or "Leaving".
+A tag 34 cqh wide over the chips, with its name on the dark glass and under it a pale slip that fills from the left. "Bandage", "Whirlwind", "Drinking", "Changing weapon", "Striking a light" or "Leaving".
 
 ![A bandage: the channel bar, the slot in use, a foe out of reach with its "?"](ui/hud-channel.png)
 
@@ -340,7 +340,7 @@ A tag centred over the place of the channel bar: the key and what it would do (2
 
 ![The line of the free hand, the frame-time line top left and the sign of the sound top right](ui/hud-free-hand.png)
 
-With the key: "Open the door", "Shut the door", "Cut through the web", "Burn the web", "Pick up the torch", "Light your torch", "Light an arrow", "Pick up the arrow" (or bolt), "Pick up the healing potion" (or the name of an item), "Take the treasure, worth 350", "Put out the torch" (or brazier, fire), "Light the torch" (or brazier, fire), "Set the barrel alight" (or crate, door, oil), "Leave the dungeon".
+With the key: "Open the door", "Shut the door", "Cut through the web", "Burn the web", "Pick up the torch", "Light your torch", "Light an arrow", "Pick up the arrow" (or bolt), "Pick up the healing potion" (or the name of an item), "Take the treasure, worth 350", "Put out the torch" (or brazier, fire), "Light the torch" (or brazier, fire), "Light the torch with your flint" (or brazier), "Light your torch with your flint", "Set the barrel alight" (or crate, door, oil), "Leave the dungeon".
 
 Without a key, for 1 s: "Nothing here", "No torch in hand", "No flask of oil", "Something is in the way", "You have no room for it", "A blow stopped you", "You broke off".
 
