@@ -3,6 +3,7 @@
 // (`setupOf`, which also gives the player what the level has him carry). The simulation knows of no
 // level: it is given the numbers that came of it. No engine here, so that tests run it in Node.
 import type { Character, Level, Personality } from '@mastema/contracts';
+import type { Stats } from '@mastema/sim';
 import { TICKS_PER_SECOND } from '@mastema/sim';
 
 /** Every class is of the adventurers, so whoever is of this side is an enemy of each. */
@@ -32,10 +33,10 @@ function wholeTimes(value: number, factor: number, bounds: Bounds): number {
 }
 
 /** Whether the character is an enemy of the player. */
-export const isEnemy = ({ side }: Character): boolean => side === ENEMIES;
+export const isEnemy = ({ side }: Pick<Character, 'side'>): boolean => side === ENEMIES;
 
 /** One who is no enemy, with what he takes from a blow on this level. */
-function sheltered(character: Character, factor: number): Character {
+function sheltered<C extends Stats>(character: C, factor: number): C {
   if (factor === 1) return character;
   const { slash, pierce, blunt } = character.resists;
   return {
@@ -50,8 +51,8 @@ function sheltered(character: Character, factor: number): Character {
   };
 }
 
-export interface Fighter {
-  readonly character: Character;
+export interface Fighter<C extends Stats = Character> {
+  readonly character: C;
   readonly personality: Personality;
 }
 
@@ -59,7 +60,11 @@ export interface Fighter {
  * A character and its personality as they are on this level. The player and his allies keep their
  * personality, and so their bot does: of them only what a blow takes changes (`harmTaken`).
  */
-export function onLevel(level: Level, character: Character, personality: Personality): Fighter {
+export function onLevel<C extends Stats>(
+  level: Level,
+  character: C,
+  personality: Personality,
+): Fighter<C> {
   if (!isEnemy(character)) {
     return { character: sheltered(character, level.harmTaken), personality };
   }

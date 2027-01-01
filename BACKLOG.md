@@ -84,6 +84,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Setting things on fire,** what is left of it: enemies who set something or somebody alight.
 - [new] **A bundle of fire arrows as a find.** Arrows that burn without a fire to light them at (M8, decision 2).
 - [new] **Fire that spreads by creatures.** Fire moves to and from creatures that burn. Between things it spreads already ([light](docs/design/light.md#things-that-burn)).
+- [new] **A fire with no light is unknown to brains until felt.** A fourth fire only glows, and a brain knows a fire [by its light](docs/design/senses.md#fires).
 - [new] **A more dramatic fade of light.** A brighter pool near the flame and deeper gloom further out. It must change in the rules and in the picture together.
 - [new] **More light sources.** Lanterns, more kinds of torches, magical light orbs and others.
 
@@ -114,7 +115,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A bridge:** a passage that leads over another.
 - [new] **A second kind of dungeon** from the same generator as the catacombs.
 - [new] **More enemy types.**
-- [new] **Enemies that are afraid of fire, or even of light.** They avoid it. Near it they are slower, less accurate and of poorer morale, and a new source of light may even make them flee. Only some kinds: goblins now try to put out your torch, and orcs walk towards it.
+- [new] **Enemies that are afraid of light, and slowed by fire.** Near a fire they would be slower and less accurate, and a new source of light may even make them flee. Only some kinds. Goblins [fear fire](docs/design/ai.md#fear-of-fire) already; they also try to put out your torch, and orcs walk towards it.
 - [new] **Bosses.**
 - [new] **Traps.**
 - [new] **A minimap.**

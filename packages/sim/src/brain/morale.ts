@@ -1,6 +1,7 @@
 // Fear and flight: what frightens one that came with others, when it takes flight and which way.
 // One that came alone never flees, so a duel knows no fear. docs/design/ai.md says the same in words.
 import { secondsToTicks } from '../time';
+import { isSeenWithin } from './felt';
 import type { Mind } from './mind';
 import { nearestFoe } from './others';
 import { clearance } from './steer';
@@ -35,11 +36,11 @@ export function hasAllies({ others }: View): boolean {
 /**
  * How much it fears, from 0 to 1. Health lost and wounds are its own; of its allies it reckons only
  * with those whom it sees or hears near, on its own floor, and with those whom it saw fall a short
- * time ago.
+ * time ago. One that fears fire fears one that it has seen near it as well.
  */
 export function fearOf(view: View): number {
   const { own, others, tick, lore } = view;
-  const { fear, near } = lore;
+  const { fear, near, fearsFire } = lore;
   let allies = 0;
   let fallen = 0;
   for (const { hostile, known } of others) {
@@ -56,7 +57,8 @@ export function fearOf(view: View): number {
       fear.wound * own.wounds +
       fear.fallen * fallen +
       (allies === 0 ? fear.alone : 0) -
-      fear.ally * allies,
+      fear.ally * allies +
+      (fearsFire.fear > 0 && isSeenWithin(view, fearsFire.near) ? fearsFire.fear : 0),
   );
 }
 

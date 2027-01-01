@@ -1,8 +1,7 @@
 // How a character drawn with shapes holds itself: where its weapon and shield are and how its body
 // leans, for what it is doing and how far it has got. No engine here, so that tests run it in Node.
 // Nothing here knows of commitment: it does not show on a body (docs/design/combat.md).
-import type { Character } from '@mastema/contracts';
-import type { Action } from '@mastema/sim';
+import type { Action, Stats } from '@mastema/sim';
 
 import { breathOf } from './tired';
 
@@ -399,11 +398,11 @@ export const createStance = (): Stance => ({
 });
 
 /** The length of a blade, in metres. */
-export const bladeLength = ({ height }: Character): number => height * 0.65;
+export const bladeLength = ({ height }: Stats): number => height * 0.65;
 
 /** The middle of the blade, which runs from the hand the way it points. */
 export function bladeMiddle(
-  character: Character,
+  character: Stats,
   { handX, handY, handZ, pitch, yaw }: Stance,
   out: { x: number; y: number; z: number },
 ): { x: number; y: number; z: number } {
@@ -423,13 +422,7 @@ export const settle = (share: number): number => 1 - (1 - share) * (1 - share);
 export const smooth = (share: number): number => share * share * (3 - 2 * share);
 
 /** The stance `share` of the way from one key to another, written into `out`. */
-function between(
-  { radius, height }: Character,
-  from: Key,
-  to: Key,
-  share: number,
-  out: Stance,
-): void {
+function between({ radius, height }: Stats, from: Key, to: Key, share: number, out: Stance): void {
   // Where the two hands are when standing free, taken round the body.
   const handX = -(radius + 0.12);
   const handZ = radius * 0.4;
@@ -458,7 +451,7 @@ function between(
   out.sink = mix(from.sink, to.sink, share) * height;
 }
 
-function attackStance(character: Character, doing: Posed, out: Stance): void {
+function attackStance(character: Stats, doing: Posed, out: Stance): void {
   const blow = MOTIONS[doing.skill ?? ''];
   const motion = blow ?? THRUST;
   const { windup, active, recovery } = doing;
@@ -483,7 +476,7 @@ function attackStance(character: Character, doing: Posed, out: Stance): void {
   out.gleam = blow ? clamp(1 - after / AFTERGLOW) : 0;
 }
 
-function guardStance(character: Character, doing: Posed, out: Stance): void {
+function guardStance(character: Stats, doing: Posed, out: Stance): void {
   const share = settle(clamp((doing.elapsed + doing.part) / GUARD_SET));
   // Only the player is shown his window: an enemy's parry is not announced.
   const parry = doing.own && doing.parrying;
@@ -492,7 +485,7 @@ function guardStance(character: Character, doing: Posed, out: Stance): void {
 }
 
 /** Low and tipped the way he goes, and up again over the recovery. */
-function dodgeStance(character: Character, doing: Posed, out: Stance): void {
+function dodgeStance(character: Stats, doing: Posed, out: Stance): void {
   const at = doing.elapsed + doing.part;
   const down = settle(clamp(at / DUCKING));
   const share = down * (1 - smooth(clamp((at - doing.active) / doing.recovery)));
@@ -504,7 +497,7 @@ function dodgeStance(character: Character, doing: Posed, out: Stance): void {
 }
 
 /** The shield hung on his back, out of the way of the hand that holds the torch. */
-function sling({ radius, height }: Character, out: Stance): void {
+function sling({ radius, height }: Stats, out: Stance): void {
   out.shieldX = 0;
   out.shieldY = height * 0.55;
   out.shieldZ = -(radius + 0.06);
@@ -528,7 +521,7 @@ const SLUMP = {
   pitch: 12,
 } as const;
 
-function slump({ height }: Character, doing: Posed, out: Stance): void {
+function slump({ height }: Stats, doing: Posed, out: Stance): void {
   const share = doing.spent;
   const breath = breathOf(doing.tick, doing.part);
   out.lean += (SLUMP.lean - SLUMP.heave * breath) * share;
@@ -540,7 +533,7 @@ function slump({ height }: Character, doing: Posed, out: Stance): void {
 }
 
 /** The stance of a character for what it is doing, written into `out`. */
-export function stanceOf(character: Character, doing: Posed, out: Stance): Stance {
+export function stanceOf(character: Stats, doing: Posed, out: Stance): Stance {
   out.gleam = 0;
   out.glint = 0;
   out.ghost = 0;

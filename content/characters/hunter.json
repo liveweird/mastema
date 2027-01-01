@@ -64,5 +64,6 @@
       }
     ],
     "bandages": 2
-  }
+  },
+  "fearsFire": { "keeps": 0, "near": 0, "fear": 0 }
 }

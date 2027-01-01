@@ -24,5 +24,6 @@
   "shield": true,
   "poise": { "factor": 1, "least": 0 },
   "resists": { "slash": 1, "pierce": 1, "blunt": 1 },
-  "supplies": { "ammunition": [], "bandages": 0 }
+  "supplies": { "ammunition": [], "bandages": 0 },
+  "fearsFire": { "keeps": 3, "near": 5, "fear": 0.25 }
 }

@@ -107,17 +107,22 @@ function carrierOf(room: Room, content: FightContent): number | undefined {
   return playerOf(room) ?? (first < 0 ? undefined : first);
 }
 
-/** A character's id in the run is the place of its spawn in this list. */
+/**
+ * A character's id in the run is the place of its spawn in this list. Only a run with a fire has its
+ * characters' fear of one.
+ */
 function spawnsOf(room: Room, content: FightContent, level: Level): CharacterSpawn[] {
   const carrier = carrierOf(room, content);
+  const burning = hasFire(room, content);
   return room.spawns.map(({ character, control, personality, position, facing }, id) => {
     const its = onLevel(
       level,
       entry(content.characters, character),
       entry(content.personalities, personality),
     );
+    const { fearsFire, ...without } = its.character;
     return {
-      character: its.character,
+      character: { ...without, ...(burning && { fearsFire }) },
       skills: its.character.skills.map((id) => entry(content.skills, id)),
       personality: its.personality,
       control,

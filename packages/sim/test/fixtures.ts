@@ -125,6 +125,7 @@ const HARDY = {
   poise: { factor: 1, least: 0 },
   resists: { slash: 1, pierce: 1, blunt: 1 },
   tread: 1,
+  fearsFire: { keeps: 0, near: 0, fear: 0 },
 };
 
 /** What a skill that only strikes says of everything else. */

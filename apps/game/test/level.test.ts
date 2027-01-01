@@ -17,7 +17,7 @@ import {
   POTION,
   ROOMS,
 } from '../src/content';
-import { createDuel, playerOf, roomOf, setupOf, withClass } from '../src/duel';
+import { createDuel, hasFire, playerOf, roomOf, setupOf, withClass } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { isKeptLevel, keptLevel, LEVEL_NAMES, levelNamed, type LevelName } from '../src/level';
 import { onLevel } from '../src/level-factors';
@@ -250,9 +250,11 @@ describe('the setup of a run', () => {
           'position',
           'facing',
         ]);
+        // A character says what it fears of fire only in a run that has some.
+        const { fearsFire, ...unburnt } = entry(CHARACTERS, made.character);
         expect(JSON.stringify([spawn.character, spawn.personality]), room.id).toBe(
           JSON.stringify([
-            entry(CHARACTERS, made.character),
+            hasFire(room) ? { ...unburnt, fearsFire } : unburnt,
             entry(PERSONALITIES, made.personality),
           ]),
         );

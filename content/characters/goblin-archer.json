@@ -53,5 +53,6 @@
   "supplies": {
     "ammunition": [{ "kind": "arrow", "count": 12, "most": 100 }],
     "bandages": 0
-  }
+  },
+  "fearsFire": { "keeps": 3, "near": 5, "fear": 0.25 }
 }

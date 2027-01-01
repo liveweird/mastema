@@ -244,9 +244,10 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
   'src/brain/doors.ts': { 'src/combat/reach': ['inHand'] },
   // Whether two heights are no more than a step apart, and whether one hangs beyond its own rim.
   'src/brain/path.ts': { 'src/footing': ['footingAt', 'withinStep'] },
-  // Whether a way or a place comes into a fire that it is given, by the rule of the paths.
+  // Whether a way or a place comes into a fire that it is given, by the rule of the paths, and how
+  // far from its flame and how far up and down that fire reaches a body.
   'src/brain/felt.ts': {
-    'src/fires': ['reachesHeight', 'reachOf'],
+    'src/fires': ['reachesHeight', 'reachOf', 'roundOf'],
     // Whether the foot of a thing is within a step of its own.
     'src/footing': ['withinStep'],
     'src/paths/grid': ['burnsOn', 'MARGIN', 'untilFire'],
