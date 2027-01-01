@@ -163,6 +163,16 @@ function free(sim: RunningSim, flames: Flames, of: 'thing' | 'creature'): number
   return taken;
 }
 
+/**
+ * Takes back the light that a door still holds as it is to be lent one: put out and set alight again
+ * on one tick, it was never seen to be dark by `handOn`, and would hold two.
+ */
+function takeBack(sim: RunningSim, flames: Flames, thing: number): void {
+  const held = flames.host.indexOf(thing);
+  const lent = sim.lights[flames.spares[held] ?? -1];
+  if (lent) giveBack(flames, held, lent);
+}
+
 /** Stands a spare light by the flame of a thing and lights it. Returns it, or -1 with none. */
 function take(sim: RunningSim, flames: Flames, burnables: Burnables, thing: number): number {
   const flame = burnables.flames[thing];
@@ -189,7 +199,9 @@ function lend(sim: RunningSim, flames: Flames, burnables: Burnables, fire: Fire)
     const flame = burnables.flames[thing];
     if (!flame || stage[thing] !== 'burning') continue;
     if (since[thing] !== sim.tick && light[thing] !== LEFT) continue;
-    let spare = isDoor(sim, thing) ? -1 : shared(sim, flames, flame, fire, 'thing');
+    const door = isDoor(sim, thing);
+    if (door) takeBack(sim, flames, thing);
+    let spare = door ? -1 : shared(sim, flames, flame, fire, 'thing');
     if (spare < 0) spare = take(sim, flames, burnables, thing);
     light[thing] = flames.spares[spare] ?? -1;
   }

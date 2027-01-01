@@ -48,7 +48,8 @@ const bareOf = ({ x, y, z, radius, edge }: Fire): readonly Fire[] => {
 /** Adds the one that it felt: round its flame as far as that burns this body. */
 function gatherFelt({ own, lore, personality, tick, fires }: View): void {
   const { first, felt, from, reach } = own.flames;
-  if (felt < 0 || tick - felt > lore.burnsFor) return;
+  // No reach is left of the fire of a door once it knows that one to burn no more (`senses/fires.ts`).
+  if (felt < 0 || reach <= 0 || tick - felt > lore.burnsFor) return;
   if (tick - first < secondsToTicks(personality.reaction)) return;
   fires.felt.x = from.x;
   fires.felt.y = from.y;
@@ -62,16 +63,26 @@ function isOfOnePile({ lore }: View, a: Point, b: Point, share = lore.share): bo
   return Math.abs(a.y - b.y) <= lore.rise && apartSquared(a, b) <= share * share;
 }
 
+/** Whether a place at which it has seen a fire is the flame of a door: the light of that door alone. */
+function isAtADoor(view: View, place: Point): boolean {
+  for (const thing of view.kindling) {
+    if (thing.door && isOfOnePile(view, thing, place, AT_A_DOOR)) return true;
+  }
+  return false;
+}
+
 /**
  * Whether a thing stands by one of the fires that it has seen. A door has a light of its own: only one
- * seen at the door itself says that it burns, never that of a pile near it.
+ * seen at the door itself says that it burns, never that of a pile near it, and that one says nothing
+ * of what stands near the door.
  */
 function isBySeen(view: View, thing: Kindling): boolean {
   const { seen, lore } = view;
   const share = thing.door ? AT_A_DOOR : lore.share;
   for (let at = 0; at < seen.count; at += 1) {
     const place = seen.places[at];
-    if (place && isOfOnePile(view, thing, place, share)) return true;
+    if (!place || !isOfOnePile(view, thing, place, share)) continue;
+    if (thing.door || !isAtADoor(view, place)) return true;
   }
   return false;
 }
@@ -131,11 +142,14 @@ function recalls(view: View): readonly Fire[] {
  * near it is none of the door's.
  */
 export function doorFire(view: View, handle: Point): Fire | null {
+  let found: Fire | null = null;
   for (const fire of recalls(view)) {
     if (apartSquared(fire, handle) > AT_A_DOOR * AT_A_DOOR) continue;
-    if (Math.abs(fire.y - handle.y) <= view.lore.rise) return fire;
+    if (Math.abs(fire.y - handle.y) > view.lore.rise) continue;
+    // One that it felt and sees stands there twice: it waits where it keeps off what it sees.
+    if (!found || roomOf(view, fire) > roomOf(view, found)) found = fire;
   }
-  return null;
+  return found;
 }
 
 /** Whether it has come as near to the fire of a door as it keeps from it. */
@@ -143,6 +157,10 @@ export function isUpToDoor(view: View, fire: Fire): boolean {
   const room = roomOf(view, fire) + CLEARANCE;
   return apartSquared(view.own.position, fire) <= room * room;
 }
+
+/** How far it can go, whichever way, before it is up to the fire of a door, in metres. */
+export const leftToDoor = (view: View, fire: Fire): number =>
+  Math.sqrt(apartSquared(view.own.position, fire)) - roomOf(view, fire);
 
 /** Whether it keeps out of any fire beyond the pyres. */
 export const recallsAny = (view: View): boolean => recalls(view).length > 0;

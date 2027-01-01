@@ -5,8 +5,9 @@
 import { unitOf } from '../angles';
 import { inHand } from '../combat/reach';
 import type { Orders } from './decide';
-import { doorFire, entersFelt, isUpToDoor, recallsAny } from './felt';
+import { apartSquared, doorFire, entersFelt, isUpToDoor, leftToDoor, recallsAny } from './felt';
 import type { Mind } from './mind';
+import { firesHold, isFireAhead, steer } from './steer';
 import type { View } from './view';
 
 /** How far ahead on its leg it looks for a door, in metres. */
@@ -16,6 +17,7 @@ const AHEAD = 3;
 const end = { x: 0, y: 0, z: 0 };
 const handle = { x: 0, y: 0, z: 0 };
 const eyes = { x: 0, y: 0, z: 0 };
+const toHandle = { x: 0, z: 0 };
 
 /**
  * The door that it believes shut on the leg of `length` metres along the unit vector `x`, `z`, no
@@ -52,23 +54,53 @@ function burningOn(view: View, x: number, z: number, length: number, onward: boo
   return doorFire(view, handle);
 }
 
+/** Writes into `out` the unit vector from its body to the handle. */
+function towardsHandle({ own }: View, out: { x: number; z: number }): void {
+  unitOf(handle.x - own.position.x, handle.z - own.position.z, out);
+}
+
 /**
- * Whether the door on its leg burns, as far as it knows: then no other rule of a fire holds it on that
- * leg. Writes into `view.atDoor` whether it has come up to it and waits, and where the handle is.
+ * Whether its way leads through a door that burns, as far as it knows, and then whether it is held: it
+ * has come up to it and waits, or another fire holds it short of it. `null` with no such door. The
+ * door's own fire holds it nowhere else on that leg. Writes into `view.atDoor` whether it waits, and
+ * where the handle is.
  */
-export function meetsBurningDoor(
+export function heldByDoor(
   view: View,
+  veer: number,
   x: number,
   z: number,
   length: number,
   onward: boolean,
-): boolean {
+): boolean | null {
   const fire = burningOn(view, x, z, length, onward);
-  if (!fire) return false;
+  if (!fire) return null;
   view.atDoor.waits = isUpToDoor(view, fire);
   view.atDoor.x = handle.x;
   view.atDoor.z = handle.z;
-  return true;
+  if (view.atDoor.waits) return true;
+  towardsHandle(view, toHandle);
+  // Only as far as the door's own fire lets it, so that no other part of that way is that fire's.
+  return firesHold(view, veer, toHandle.x, toHandle.z, leftToDoor(view, fire));
+}
+
+/**
+ * Goes on towards the handle of a door that burns, no farther than the door's own fire lets it. Near, it
+ * goes straight, for to go round would take the door for a wall. Far off, and with another fire in that
+ * way, it steers: round a friend who waits there, and by that fire as by any.
+ */
+function comeUp(
+  view: View,
+  mind: Mind,
+  fire: NonNullable<ReturnType<typeof doorFire>>,
+  out: Orders['move'],
+): void {
+  const left = leftToDoor(view, fire);
+  towardsHandle(view, out);
+  const near = apartSquared(view.own.position, fire) <= AHEAD * AHEAD;
+  if (near && !isFireAhead(view, out.x, out.z, left)) return;
+  // The place at the end is not its own alone: a friend who stands there is walked round.
+  steer(view, mind, out.x, out.z, left, out, false);
 }
 
 /**
@@ -102,11 +134,12 @@ export function openDoor(
   eyes.x = own.position.x;
   eyes.y = own.position.y + own.eyes;
   eyes.z = own.position.z;
-  if (
-    !fire &&
-    inHand(own.position, own.facing, handle, lore.hand) &&
-    world.lineOfSight(eyes, handle)
-  ) {
+  // One that burns as far as it knows it only comes up to.
+  if (fire) {
+    if (!isUpToDoor(view, fire)) comeUp(view, mind, fire, out.move);
+    return true;
+  }
+  if (inHand(own.position, own.facing, handle, lore.hand) && world.lineOfSight(eyes, handle)) {
     // It stands while its hand works.
     if (own.ready && tick > mind.bentAt + lore.door) {
       out.interact = true;
@@ -114,12 +147,9 @@ export function openDoor(
     }
     return true;
   }
-  // One that burns as far as it knows it only comes up to.
-  if (fire && isUpToDoor(view, fire)) return true;
   // Straight at it: to go round would take the door for a wall.
-  unitOf(handle.x - own.position.x, handle.z - own.position.z, out.move);
-  // To the rim of the door's own fire it goes by the rule above.
-  if (!fire && waitsBefore(view, out.move)) {
+  towardsHandle(view, out.move);
+  if (waitsBefore(view, out.move)) {
     out.move.x = 0;
     out.move.z = 0;
   }

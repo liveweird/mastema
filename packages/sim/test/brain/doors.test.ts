@@ -769,6 +769,125 @@ describe('a brain and a door that burns', () => {
     expect(through(sim, 0)).toBe(true);
   });
 
+  /** One that was scorched by the door, and has stepped out and seen its light since. */
+  const scorched = (): Sim => {
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -0.8 }), PLAYER(HIM)]);
+    kindle(sim);
+    let hurt = false;
+    watch(sim, 300, alerted(1, 0), (now) => {
+      hurt ||= now.events.some(({ kind }) => kind === 'hurt');
+    });
+    expect(hurt).toBe(true);
+    expect(viewOf(sim, 0).seen.count).toBe(1);
+    return sim;
+  };
+
+  it('waits still at the rim where it was scorched there and sees it', () => {
+    const sim = scorched();
+    const places: number[] = [];
+    const told = watch(sim, 400, alerted(1, 0), (now) => {
+      places.push(off(now, 0));
+    });
+
+    expect(told.asked).toEqual([]);
+    // Where it stops running out: 0.3 m inside the 3 m that it keeps.
+    expect(Math.min(...places)).toBeGreaterThan(2.7);
+    expect(Math.max(...places) - Math.min(...places)).toBeLessThan(0.1);
+    expect(decisionOf(sim, 0).scores.approach).toEqual({ score: 0, why: WAITS });
+  });
+
+  it('opens it soon after it was put out, though it was scorched there', () => {
+    const sim = scorched();
+    putOut(running(sim), 0);
+    const told = watch(sim, 240, alerted(1, 0));
+
+    expect(told.flips.map(({ kind }) => kind)).toEqual(['opened']);
+    expect(through(sim, 0)).toBe(true);
+  });
+
+  it('walks through soon after it has burnt through, though it was scorched there', () => {
+    const sim = scorched();
+    const { fuel } = running(sim).burnables ?? expect.fail();
+    fuel[0] = 30;
+    watch(sim, 240, alerted(1, 0));
+
+    expect(stageOf(sim)).toBe('burnt');
+    expect(through(sim, 0)).toBe(true);
+  });
+
+  it('has two from the same side both wait at one door, and both go through after', () => {
+    const sim = fireHall([
+      BRAIN({ stats: FEARS, x: -6, z: -0.6 }),
+      BRAIN({ stats: FEARS, x: -6, z: 0.6 }),
+      PLAYER(HIM),
+    ]);
+    kindle(sim);
+    const places: number[][] = [[], []];
+    watch(sim, 600, alerted(2, 0, 1), (now) => {
+      if (now.tick > 400) for (const id of [0, 1]) places[id]?.push(off(now, id));
+    });
+    for (const [id, seen] of places.entries()) {
+      expect(Math.min(...seen)).toBeGreaterThan(2.95);
+      expect(Math.max(...seen)).toBeLessThan(4);
+      expect(Math.max(...seen) - Math.min(...seen)).toBeLessThan(0.3);
+      expect(decisionOf(sim, id).scores.approach).toEqual({ score: 0, why: WAITS });
+    }
+    const passed = new Set<number>();
+    watch(sim, BURNS - 600 + 240, alerted(2, 0, 1), (now) => {
+      for (const id of [0, 1]) if (through(now, id)) passed.add(id);
+    });
+    expect([...passed].sort()).toEqual([0, 1]);
+  });
+
+  it('walks round a friend who waits before it, and comes up beside him', () => {
+    const sim = fireHall([
+      BRAIN({ stats: FEARS, x: -3.1 }),
+      BRAIN({ stats: FEARS, x: -6 }),
+      PLAYER(HIM),
+    ]);
+    kindle(sim);
+    // The one in front has seen the fire and stepped back to where he waits.
+    watch(sim, 40, alerted(2, 0, 1));
+    const { x, z } = sim.characters[0]?.position ?? expect.fail();
+    watch(sim, 360, alerted(2, 0, 1));
+
+    const at = sim.characters[0]?.position ?? expect.fail();
+    expect(Math.hypot(at.x - x, at.z - z)).toBeLessThan(0.05);
+    expect(off(sim, 1)).toBeLessThanOrEqual(3.07);
+  });
+
+  it('goes round another fire on its way to one, as anywhere', () => {
+    const other = barrel(-3.5, 1.2, 0, { lasts: 60, warms: 10_000 });
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -5.9, z: -1.5 }), PLAYER(HIM)], {
+      things: [other],
+    });
+    kindle(sim, 0);
+    kindle(sim, 1);
+    let nearest = Infinity;
+    watch(
+      sim,
+      400,
+      (now) => noise(now, 1),
+      (now) => {
+        const { x, z } = now.characters[0]?.position ?? expect.fail();
+        nearest = Math.min(nearest, Math.hypot(x + 3.5, z - 1.2));
+      },
+    );
+
+    // It keeps 3 m off: walked into straight, it would be shy of it and walk in again.
+    expect(nearest).toBeGreaterThan(2.95);
+  });
+
+  it('takes no crate to burn for the light of a door near it', () => {
+    const crate = barrel(-1.2, -1.4, 0, { lasts: 60, warms: 10_000 });
+    const sim = fireHall([BRAIN({ stats: ORC, x: -6 }), PLAYER(HIM)], { things: [crate] });
+    kindle(sim);
+    watch(sim, 100, alerted(1, 0));
+
+    expect(stageOf(sim, 1)).toBe('whole');
+    expect(viewOf(sim, 0).fires.list.map(({ x }) => x)).toEqual([0]);
+  });
+
   it('takes no door to burn for a fire that burns near it', () => {
     const near = barrel(-1.2, -1.4, 0, { lasts: 60 });
     const sim = fireHall([BRAIN({ stats: ORC, x: -6 }), PLAYER(HIM)], { things: [near] });

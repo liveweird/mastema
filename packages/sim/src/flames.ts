@@ -47,7 +47,10 @@ export interface Flames {
   readonly felt: number[];
   /** By character: the flame that scorched it on that tick, the nearest where there were several. */
   readonly from: { x: number; y: number; z: number }[];
-  /** By character: how far from that flame, seen from above, it burns this one (`reachOf`). */
+  /**
+   * By character: how far from that flame, seen from above, it burns this one (`reachOf`). 0 once it
+   * knows the door that scorched it to burn no more.
+   */
   readonly reach: number[];
   /**
    * By character: the first of the ticks in flames since which it knows the fire of `from`; -1 for

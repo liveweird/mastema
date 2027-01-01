@@ -6,7 +6,7 @@ import { inHand } from '../combat/reach';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { SweepHit, Waypoint } from '../world-query';
-import { meetsBurningDoor, openDoor } from './doors';
+import { heldByDoor, openDoor } from './doors';
 import { burnsAt, isFlameOnItsFloor, isOpenTo, recallsAny, untilWay } from './felt';
 import {
   answeredMove,
@@ -407,7 +407,8 @@ function isHeld(view: View, mind: Mind): boolean {
   const far = by ? Math.sqrt(dx * dx + dz * dz) : distance;
   const x = by ? dx / far : towards.x;
   const z = by ? dz / far : towards.z;
-  if (far > 0 && meetsBurningDoor(view, x, z, far, by !== null)) return view.atDoor.waits;
+  const atDoor = far > 0 ? heldByDoor(view, veer, x, z, far, by !== null) : null;
+  if (atDoor !== null) return atDoor;
   if (!by) return isOpenTo(view, known.place) && firesHold(view, veer, x, z, far);
   if (!leadsPast(view, mind, by) && isUpToFire(view, by)) return true;
   return far > 0 && firesHold(view, veer, x, z, far);
