@@ -3,6 +3,7 @@ import arrow from '@mastema/content/ammunition/arrow.json';
 import bolt from '@mastema/content/ammunition/bolt.json';
 import calibration from '@mastema/content/atmospheres/calibration.json';
 import catacomb from '@mastema/content/atmospheres/catacomb.json';
+import mine from '@mastema/content/atmospheres/mine.json';
 import plain from '@mastema/content/atmospheres/plain.json';
 import barrel from '@mastema/content/burnables/barrel.json';
 import crate from '@mastema/content/burnables/crate.json';
@@ -78,6 +79,7 @@ import rune from '@mastema/content/light-sources/rune.json';
 import shaft from '@mastema/content/light-sources/shaft.json';
 import torch from '@mastema/content/light-sources/torch.json';
 import daylight from '@mastema/content/light-sources/daylight.json';
+import lantern from '@mastema/content/light-sources/lantern.json';
 import lamp from '@mastema/content/light-sources/lamp.json';
 import ash from '@mastema/content/materials/ash.json';
 import blocks from '@mastema/content/materials/blocks.json';
@@ -102,6 +104,19 @@ import silkSheet from '@mastema/content/materials/silk-sheet.json';
 import steel from '@mastema/content/materials/steel.json';
 import wood from '@mastema/content/materials/wood.json';
 import worn from '@mastema/content/materials/worn.json';
+import rockMaterial from '@mastema/content/materials/rock.json';
+import rockDeepMaterial from '@mastema/content/materials/rock-deep.json';
+import rockOchreMaterial from '@mastema/content/materials/rock-ochre.json';
+import rockTopMaterial from '@mastema/content/materials/rock-top.json';
+import rockFloorMaterial from '@mastema/content/materials/rock-floor.json';
+import earthMaterial from '@mastema/content/materials/earth.json';
+import earthDampMaterial from '@mastema/content/materials/earth-damp.json';
+import timberMaterial from '@mastema/content/materials/timber.json';
+import timberOldMaterial from '@mastema/content/materials/timber-old.json';
+import timberEndMaterial from '@mastema/content/materials/timber-end.json';
+import railMaterial from '@mastema/content/materials/rail.json';
+import rustMaterial from '@mastema/content/materials/rust.json';
+import oreMaterial from '@mastema/content/materials/ore.json';
 import archerLook from '@mastema/content/looks/goblin-archer.json';
 import goblinLook from '@mastema/content/looks/goblin-skirmisher.json';
 import hunterLook from '@mastema/content/looks/hunter.json';
@@ -149,6 +164,29 @@ import kaykitWall from '@mastema/content/pieces/kaykit-wall.json';
 import ledgerA from '@mastema/content/pieces/ledger-a.json';
 import ledgerB from '@mastema/content/pieces/ledger-b.json';
 import ledgerC from '@mastema/content/pieces/ledger-c.json';
+import rockWallAPiece from '@mastema/content/pieces/rock-wall-a.json';
+import rockWallBPiece from '@mastema/content/pieces/rock-wall-b.json';
+import rockWallCPiece from '@mastema/content/pieces/rock-wall-c.json';
+import rockPillarPiece from '@mastema/content/pieces/rock-pillar.json';
+import rockLowAPiece from '@mastema/content/pieces/rock-low-a.json';
+import rockLowBPiece from '@mastema/content/pieces/rock-low-b.json';
+import rockLowCPiece from '@mastema/content/pieces/rock-low-c.json';
+import rockScreeAPiece from '@mastema/content/pieces/rock-scree-a.json';
+import rockScreeBPiece from '@mastema/content/pieces/rock-scree-b.json';
+import rockBoulderPiece from '@mastema/content/pieces/rock-boulder.json';
+import oreHeapPiece from '@mastema/content/pieces/ore-heap.json';
+import mineFloorAPiece from '@mastema/content/pieces/mine-floor-a.json';
+import mineFloorBPiece from '@mastema/content/pieces/mine-floor-b.json';
+import mineFloorCPiece from '@mastema/content/pieces/mine-floor-c.json';
+import mineFramePiece from '@mastema/content/pieces/mine-frame.json';
+import mineFrameNarrowPiece from '@mastema/content/pieces/mine-frame-narrow.json';
+import minePropPiece from '@mastema/content/pieces/mine-prop.json';
+import mineRailPiece from '@mastema/content/pieces/mine-rail.json';
+import mineRailEndPiece from '@mastema/content/pieces/mine-rail-end.json';
+import mineCartPiece from '@mastema/content/pieces/mine-cart.json';
+import mineCartTippedPiece from '@mastema/content/pieces/mine-cart-tipped.json';
+import mineBoardsPiece from '@mastema/content/pieces/mine-boards.json';
+import mineToolsPiece from '@mastema/content/pieces/mine-tools.json';
 import niche from '@mastema/content/pieces/niche.json';
 import oilFlaskPiece from '@mastema/content/pieces/oil-flask.json';
 import phialOwlsEyes from '@mastema/content/pieces/phial-owls-eyes.json';
@@ -206,6 +244,7 @@ import fade from '@mastema/content/rooms/fade.json';
 import fireRoom from '@mastema/content/rooms/fire.json';
 import heights from '@mastema/content/rooms/heights.json';
 import lightKinds from '@mastema/content/rooms/light-kinds.json';
+import mineRoom from '@mastema/content/rooms/mine.json';
 import modelsRoom from '@mastema/content/rooms/models.json';
 import practice from '@mastema/content/rooms/practice.json';
 import storey from '@mastema/content/rooms/storey.json';
@@ -304,6 +343,7 @@ export const AMMUNITION = byId([arrow as Ammunition, bolt as Ammunition]);
 export const ATMOSPHERES = byId([
   calibration as Atmosphere,
   catacomb as Atmosphere,
+  mine as Atmosphere,
   plain as Atmosphere,
 ]);
 export const CAMERAS = byId([standardCamera satisfies Camera, modelsCamera satisfies Camera]);
@@ -382,6 +422,7 @@ export const WEAPON = axe.id;
 export const LEVELS = byId([easy as Level, normal as Level, hard as Level]);
 export const LIGHT_SOURCES = byId([
   torch as LightSource,
+  lantern as LightSource,
   brazier as LightSource,
   pyre as LightSource,
   bodyFire as LightSource,
@@ -394,6 +435,19 @@ export const LIGHT_SOURCES = byId([
   daylight as LightSource,
 ]);
 export const MATERIALS = byId([
+  rockMaterial as Material,
+  rockDeepMaterial as Material,
+  rockOchreMaterial as Material,
+  rockTopMaterial as Material,
+  rockFloorMaterial as Material,
+  earthMaterial as Material,
+  earthDampMaterial as Material,
+  timberMaterial as Material,
+  timberOldMaterial as Material,
+  timberEndMaterial as Material,
+  railMaterial as Material,
+  rustMaterial as Material,
+  oreMaterial as Material,
   ash as Material,
   blocks as Material,
   bone as Material,
@@ -450,6 +504,29 @@ export const BURNABLES = byId([
   oil satisfies Burnable,
 ]);
 export const PIECES = byId([
+  rockWallAPiece,
+  rockWallBPiece,
+  rockWallCPiece,
+  rockPillarPiece,
+  rockLowAPiece,
+  rockLowBPiece,
+  rockLowCPiece,
+  rockScreeAPiece,
+  rockScreeBPiece,
+  rockBoulderPiece,
+  oreHeapPiece,
+  mineFloorAPiece,
+  mineFloorBPiece,
+  mineFloorCPiece,
+  mineFramePiece,
+  mineFrameNarrowPiece,
+  minePropPiece,
+  mineRailPiece,
+  mineRailEndPiece,
+  mineCartPiece,
+  mineCartTippedPiece,
+  mineBoardsPiece,
+  mineToolsPiece,
   bier,
   bones,
   cindersA,
@@ -561,6 +638,7 @@ export const ROOMS: Table<Room> = byId([
   webRoom as RoomFile,
   fireRoom as RoomOfFire,
   modelsRoom as RoomFile,
+  mineRoom as RoomFile,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([

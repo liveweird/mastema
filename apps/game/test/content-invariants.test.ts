@@ -61,7 +61,11 @@ const LENT = [
 /** Those of the model browser, which only its room `models` has: no run of the game. */
 const BROWSED = ['lamp', 'daylight'];
 /** The kinds of light that a room of the game states. */
-const KINDS = Object.keys(LIGHT_SOURCES).filter((id) => ![...LENT, ...BROWSED].includes(id));
+/** Those of the old mine, which the catacomb does not have, nor yet the room of the kinds. */
+const MINED: readonly string[] = ['lantern'];
+const KINDS = Object.keys(LIGHT_SOURCES).filter(
+  (id) => ![...LENT, ...BROWSED, ...MINED].includes(id),
+);
 
 describe('the tables of content.ts', () => {
   const folders = readdirSync(root, { withFileTypes: true })
@@ -394,6 +398,7 @@ const STOOD: Readonly<Record<string, readonly number[]>> = {
   // The pit of 2 m, the floor, the ledge of 75 cm and the gallery at 3 m, by stairs of 12.5 cm.
   heights: Array.from({ length: 41 }, (_, tread) => -2 + tread * 0.125),
   'light-kinds': [0],
+  mine: [0],
   models: [0],
   practice: [0],
   // The floor, and the stair of a storey: 24 treads of 12.5 cm up to 3 m.

@@ -73,6 +73,30 @@
       }
     },
     {
+      "name": "rock_face_03",
+      "home": "https://polyhaven.com/a/rock_face_03",
+      "author": "Dario Barresi and Rico Cilliers",
+      "version": "1k JPG",
+      "licence": "CC0-1.0",
+      "files": {
+        "colour": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg",
+          "sha256": "ea48e0e47ad42c8bd312476178b1248ec66f0eb19156a26a1c222f2a40caaf2d",
+          "bytes": 927082
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_nor_gl_1k.jpg",
+          "sha256": "c6423169583f31715cf0636954bad524e806848a5f2861fcea6794275f726ff0",
+          "bytes": 1146788
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_arm_1k.jpg",
+          "sha256": "a1f8e60eaf4f119071840e36e165d3a9185be62bd3ac7068ab6d886aa639d29f",
+          "bytes": 793241
+        }
+      }
+    },
+    {
       "name": "kaykit-dungeon",
       "home": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
       "author": "Kay Lousberg",

@@ -1,0 +1,7 @@
+{
+  "id": "ore",
+  "kind": "plain",
+  "colour": [0.14, 0.13, 0.05],
+  "gloss": 0.3,
+  "metalness": 0.5
+}

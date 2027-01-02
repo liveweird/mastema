@@ -1,0 +1,17 @@
+{
+  "id": "rock-low-b",
+  "model": "pieces/rock-low-b.glb",
+  "fades": true,
+  "boxes": [
+    {
+      "centre": { "x": 0.0, "y": 0.21, "z": 0.0 },
+      "size": { "x": 2.1, "y": 0.58, "z": 1.0 },
+      "filled": true
+    },
+    {
+      "centre": { "x": 0.45, "y": 0.61, "z": 0.0 },
+      "size": { "x": 0.7, "y": 0.42, "z": 1.0 },
+      "filled": true
+    }
+  ]
+}

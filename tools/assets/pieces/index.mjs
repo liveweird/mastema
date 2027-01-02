@@ -7,8 +7,10 @@ import { EXIT } from './exit.mjs';
 import { FURNITURE } from './furniture.mjs';
 import { GROUND } from './ground.mjs';
 import { Mesh } from './mesh.mjs';
+import { MINE } from './mine.mjs';
 import { PIERS } from './piers.mjs';
 import { REMAINS } from './remains.mjs';
+import { ROCK } from './rock.mjs';
 import { STOREY } from './storey.mjs';
 import { WALLS } from './walls.mjs';
 import { WEBS } from './webs.mjs';
@@ -24,6 +26,8 @@ export const PIECES = [
   ...WEBS,
   ...CRATES,
   ...REMAINS,
+  ...ROCK,
+  ...MINE,
 ];
 
 /** A piece's triangles, by material. */

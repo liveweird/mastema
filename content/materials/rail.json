@@ -1,0 +1,7 @@
+{
+  "id": "rail",
+  "kind": "plain",
+  "colour": [0.24, 0.25, 0.26],
+  "gloss": 0.42,
+  "metalness": 0.65
+}

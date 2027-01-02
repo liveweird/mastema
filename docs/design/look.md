@@ -194,6 +194,19 @@ Every arrow of a run exists from the start, so the picture makes one thin shape 
 
 **The ring under the target** (`markings/shot-ring-view.ts`). An enemy that the shot would hit has a ring on the floor under him, 15 cm further out than his body reaches, in the colour of the player's windup, clear and not scaled by the light. It is closed when the shot is sure if he stands still, and in six dashes, with gaps as wide, when the scatter could carry it past: shape, not strength, tells the two apart. It is neither the grey ring of a [heard noise](senses.md#what-the-player-is-shown), which opens, nor the broken grey mark of one who was seen. It goes by as much of him as is drawn. There is none for a friend in the way, for a shot without an arrow or with a torch in the hand that it needs, or wherever there is no line, though right before an enemy, where the line is too short to show, it lies all the same. `off=aim` leaves it out too.
 
+## The old mine
+
+A trial for version 0.4: one room, `?room=mine`, with no rule of its own.
+
+- **Rock** in place of laid stone (`tools/assets/pieces/rock.mjs`). A wall is one skin over a grid, pushed in and out by plates of noise, with flat facets, an uneven top edge and a seam of ochre that runs on from piece to piece. Its boxes are plain, and the skin breaks no deeper into a filled one than its core lies (0.15 m).
+- **Timber** (`mine.mjs`) is eight flat sides with lighter end grain. Its grain is the rock's texture drawn out along the log. What holds the roof is thick and dark, and none of it burns.
+- **A frame** is a piece that [fades](#what-hides-somebody) as one, posts and beam, when it hides somebody. Nothing of it is above 2.65 m.
+- **The floor** is tiles of 4 x 4 m of trodden earth, whose edges meet and whose texture is bent inside, so that it does not show where it repeats.
+- **A lantern** (light source `lantern`) hangs on a chain from whatever is straight over it. It goes with the frame that it hangs from when that fades or is cut.
+- **The atmosphere `mine`** is dustier, browner and warmer than `catacomb`, and as dark.
+- **Colours.** Grey rock, yellow-brown timber and dark earth. Torches are far redder than the eye takes them for, so the tints lean hard to blue and green, and the texture has little colour of its own.
+- Textures: the Poly Haven set `rock_face_03` (CC0), for rock, earth and timber alike.
+
 ## Fire, embers and dust
 
 All of it is worked out from the tick and a seed. Nothing reads a clock, `Math.random` or the frame before, so the same tick is always the same picture. The engine's particles draw from `Math.random` and a clock, so they are not used.
@@ -491,4 +504,4 @@ A file of the old model that no look names any more leaves with its lines in `ka
 
 A texture also needs an entry in `TEXTURES` in `origins.mjs` and a material in `content/materials/`.
 
-All of `assets/` stays under 25 MB.
+All of `assets/` stays under 32 MB.

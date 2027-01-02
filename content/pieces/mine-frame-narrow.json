@@ -1,0 +1,22 @@
+{
+  "id": "mine-frame-narrow",
+  "model": "pieces/mine-frame-narrow.glb",
+  "fades": true,
+  "boxes": [
+    {
+      "centre": { "x": -0.72, "y": 1.195, "z": 0 },
+      "size": { "x": 0.39, "y": 2.51, "z": 0.39 },
+      "filled": false
+    },
+    {
+      "centre": { "x": 0.72, "y": 1.195, "z": 0 },
+      "size": { "x": 0.39, "y": 2.51, "z": 0.39 },
+      "filled": false
+    },
+    {
+      "centre": { "x": 0, "y": 2.495, "z": 0 },
+      "size": { "x": 2.0, "y": 0.27, "z": 0.36 },
+      "filled": false
+    }
+  ]
+}

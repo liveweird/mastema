@@ -5,6 +5,8 @@ export const TEXTURES = {
   blocks: { set: 'medieval_blocks_03', grade: { brightness: 0.86, saturation: 0.7 } },
   brick: { set: 'castle_brick_01', grade: { brightness: 0.72, saturation: 0.45 } },
   flags: { set: 'monastery_stone_floor', grade: { brightness: 0.82, saturation: 0.55 } },
+  // The old mine's rock, its trodden earth and, drawn out along a log, the grain of its timber.
+  rock: { set: 'rock_face_03', grade: { brightness: 0.86, saturation: 0.22 } },
 };
 
 /** What our own pieces are: made by this repository's scripts from no one else's geometry. */

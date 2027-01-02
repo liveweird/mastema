@@ -1,0 +1,13 @@
+{
+  "id": "lantern",
+  "colour": [1, 0.62, 0.27],
+  "brightness": 0.95,
+  "reach": 8,
+  "flicker": { "amount": 0.07, "perSecond": 2.2 },
+  "castsShadows": true,
+  "shape": { "kind": "point" },
+  "drawnAs": "flame",
+  "putOut": null,
+  "kindle": null,
+  "burns": null
+}

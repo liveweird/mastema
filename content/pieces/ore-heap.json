@@ -1,0 +1,12 @@
+{
+  "id": "ore-heap",
+  "model": "pieces/ore-heap.glb",
+  "fades": false,
+  "boxes": [
+    {
+      "centre": { "x": -0.005, "y": 0.265, "z": 0.03 },
+      "size": { "x": 1.31, "y": 0.65, "z": 0.98 },
+      "filled": false
+    }
+  ]
+}

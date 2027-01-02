@@ -18,7 +18,7 @@ const { sets } = JSON.parse(readFileSync(join(root, 'tools/assets/sources.json')
 };
 
 /** Everything under assets/ together, the register aside. */
-const BUDGET = 25_000_000;
+const BUDGET = 32_000_000;
 /** And of that, the pictures and fonts of the interface (docs/design/ui.md). */
 const UI_BUDGET = 600_000;
 
@@ -100,7 +100,7 @@ function assetFiles(): Map<string, Buffer> {
 }
 
 describe('assets/', () => {
-  it('holds only what is registered, whole and within 25 MB', () => {
+  it('holds only what is registered, whole and within 32 MB', () => {
     const files = assetFiles();
     expect(files.size).toBeGreaterThan(30);
     expect(problemsOf(files, readFileSync(join(assets, 'LICENSES.md'), 'utf8'))).toEqual([]);

@@ -42,3 +42,15 @@ export function ceilingAt(boxes: readonly RoomBox[], { x, y, z }: Point, radius:
   }
   return ceiling;
 }
+
+/** The underside of the lowest box straight over a point, a beam too, or Infinity. */
+export function overheadOf(boxes: readonly RoomBox[], { x, y, z }: Point): number {
+  let lowest = Number.POSITIVE_INFINITY;
+  for (const { centre, size } of boxes) {
+    const bottom = centre.y - size.y / 2;
+    if (bottom < y || bottom >= lowest) continue;
+    if (Math.abs(x - centre.x) > size.x / 2 || Math.abs(z - centre.z) > size.z / 2) continue;
+    lowest = bottom;
+  }
+  return lowest;
+}

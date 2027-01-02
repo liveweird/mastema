@@ -1,0 +1,6 @@
+{
+  "id": "mine-floor-a",
+  "model": "pieces/mine-floor-a.glb",
+  "fades": true,
+  "boxes": []
+}

@@ -488,7 +488,12 @@ function addLight(
   };
   const thing: Fadeable | null =
     look.pivot === null && !stands
-      ? { boxes: [boundsOfLook(place, look, light.position)], mayHide: false, setOpacity }
+      ? {
+          boxes: [boundsOfLook(place, look, light.position)],
+          mayHide: false,
+          hung: look.hung === true,
+          setOpacity,
+        }
       : null;
   let loose: Loose | null = null;
   if (stands) loose = { size: SPARE_BOX, where: stands, setOpacity };

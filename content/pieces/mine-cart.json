@@ -1,0 +1,17 @@
+{
+  "id": "mine-cart",
+  "model": "pieces/mine-cart.glb",
+  "fades": false,
+  "boxes": [
+    {
+      "centre": { "x": 0.0, "y": 0.2, "z": 0.0 },
+      "size": { "x": 0.88, "y": 0.5, "z": 1.04 },
+      "filled": false
+    },
+    {
+      "centre": { "x": 0.0, "y": 0.68, "z": 0.0 },
+      "size": { "x": 0.94, "y": 0.56, "z": 1.22 },
+      "filled": false
+    }
+  ]
+}

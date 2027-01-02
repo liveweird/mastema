@@ -36,8 +36,21 @@ Written by `make assets`. Do not edit it.
 | pieces/ledger-a.glb | tools/assets/pieces | Mastema | this repository | MIT | e6ed22d42a8fcce49861c89d417da61e0e5b1c20526ea3dbac01ac3d5a35bac5 |
 | pieces/ledger-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 3f9ea2988190499c14eace794ee49ca3e0c565d450488fd1510ca04b64b0de79 |
 | pieces/ledger-c.glb | tools/assets/pieces | Mastema | this repository | MIT | 98a653ed2a271d567190257ddeada6eee15fbeb6a65692b4a098a376655d6a64 |
+| pieces/mine-boards.glb | tools/assets/pieces | Mastema | this repository | MIT | b1a73bbfe64fccd2349c51d7e78b4e143279ae00b6abe6117462b68f135d538e |
+| pieces/mine-cart-tipped.glb | tools/assets/pieces | Mastema | this repository | MIT | 815878652275fea5bd02c2cdef4e642bf584c7496ecb20b4f3a4a7045d553fd3 |
+| pieces/mine-cart.glb | tools/assets/pieces | Mastema | this repository | MIT | a41eec51be12f8994a2819583fd8274ee9455feb87745b0151b6c3119d62194c |
+| pieces/mine-floor-a.glb | tools/assets/pieces | Mastema | this repository | MIT | c5f890e1048aab38959579994e4d5f2a3ae5a3b3e98e3eb9321012e8c94fe337 |
+| pieces/mine-floor-b.glb | tools/assets/pieces | Mastema | this repository | MIT | f6d7c247051591fde160f155101f608cdd8b9607e889826be423acd585b8a42c |
+| pieces/mine-floor-c.glb | tools/assets/pieces | Mastema | this repository | MIT | 02a9b7aae6ac942d56d1fc1ed860bacbcb56f34ed814b3569fc1042f15e850d4 |
+| pieces/mine-frame-narrow.glb | tools/assets/pieces | Mastema | this repository | MIT | 6c310a8ddf052a7cdc7c45f21f1159793f0a90eebb1b50643f8e321b6925c424 |
+| pieces/mine-frame.glb | tools/assets/pieces | Mastema | this repository | MIT | 5611ea27b257337f77e862456f0f2209b045addd5b0b7c590a1bfc8b8c76992a |
+| pieces/mine-prop.glb | tools/assets/pieces | Mastema | this repository | MIT | fbb801edb04ddb19f1f0a46ab6fdb12c677ed7abacc8acdca18073e12487fb9b |
+| pieces/mine-rail-end.glb | tools/assets/pieces | Mastema | this repository | MIT | 1d80aa37272924bf39c736543294fd6aec87eab65ba06a86226c77d473272672 |
+| pieces/mine-rail.glb | tools/assets/pieces | Mastema | this repository | MIT | b1501741e5455855d34774f2f830191f9677d46411e12a21777d3eca1059ee68 |
+| pieces/mine-tools.glb | tools/assets/pieces | Mastema | this repository | MIT | af9b463ec34b10d6f6d7bc8561a309f0b8a511d48a55f05da226337e966153be |
 | pieces/niche.glb | tools/assets/pieces | Mastema | this repository | MIT | 72b9bc96a7d5d0a5c107a46587eaa783019e3a2eb477a55c8cf14a857c9ceb71 |
 | pieces/oil-flask.glb | tools/assets/pieces | Mastema | this repository | MIT | 22435f4b7286efeef7766baceec4d5bc24994847425ad42b4206b0e1cf5cbd82 |
+| pieces/ore-heap.glb | tools/assets/pieces | Mastema | this repository | MIT | 2f60666374dda32d06384e32f78eb8c6b9dba1ff7de5f80f6c91e0de5f8c2e6f |
 | pieces/phial-owls-eyes.glb | tools/assets/pieces | Mastema | this repository | MIT | 4302126cf8da6f0e8064aba4e63de9bf9938187f4ca8c4ac8f0b2a933ad72d47 |
 | pieces/phial-stoneskin.glb | tools/assets/pieces | Mastema | this repository | MIT | d5fd02ef48e4d87991d477218f1e3a6f011419fe9734a5bbf8774eaaf396647d |
 | pieces/phial-swiftness.glb | tools/assets/pieces | Mastema | this repository | MIT | 85d72b09c85456adb85de0c770cd54c121d352e8147f4966d32254386e6dce21 |
@@ -50,6 +63,16 @@ Written by `make assets`. Do not edit it.
 | pieces/pier-stump.glb | tools/assets/pieces | Mastema | this repository | MIT | 0343cc23d1933e7fe9baee7f9891bcbace86496acbe894da0b251044640d8a85 |
 | pieces/pyre-bed.glb | tools/assets/pieces | Mastema | this repository | MIT | 71474d36139318e8e404792c828c596f78e1fabf4f9b353add0f24f46748ff46 |
 | pieces/reliquary.glb | tools/assets/pieces | Mastema | this repository | MIT | 1e2b75cd230b7557ac4f2a2429e0fa7a52642aff125349e6d5edb4d7f85fc370 |
+| pieces/rock-boulder.glb | tools/assets/pieces | Mastema | this repository | MIT | e42ac39ffd0cc8b34cc0e977a3483405157131a4a5950b02af92cc98e85d953a |
+| pieces/rock-low-a.glb | tools/assets/pieces | Mastema | this repository | MIT | a79f49c2e758033d0bddc83dc79d8a4dd2000b0ac0acc89e5cfcd5cfadb621cf |
+| pieces/rock-low-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 532e27996c78709fc2c97ea59368339f1c18865dc205c4034391b500554758ef |
+| pieces/rock-low-c.glb | tools/assets/pieces | Mastema | this repository | MIT | 811bf0055d44f0ec9ef48b1f0d08d4970f13ea30993432ac1879154b65b44251 |
+| pieces/rock-pillar.glb | tools/assets/pieces | Mastema | this repository | MIT | 48a1361600c3f5f4bd12a1d5e69473853702ff54dc3704f43bcd1d17720fe554 |
+| pieces/rock-scree-a.glb | tools/assets/pieces | Mastema | this repository | MIT | 4a46705ad3aa9a44d6ca15a5ec4ccb480544e15f7c7eb11d5ef4c93ef361317f |
+| pieces/rock-scree-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 1ccd1548c854769581763726ab1ab923f908615c3214643ebcf0fb73ff478e9b |
+| pieces/rock-wall-a.glb | tools/assets/pieces | Mastema | this repository | MIT | 69ae79a73ab61b5852785fbe5efc41c7ddce39652bd3bf29284ba847186e4e51 |
+| pieces/rock-wall-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 169936500ef8dbef6aa34ecb49e66db942a93fd866c15bdbbc977d6769e0dbe2 |
+| pieces/rock-wall-c.glb | tools/assets/pieces | Mastema | this repository | MIT | dd985b991c068fc5dc6c1e86bf887e105e47b572d05261f91a76d1fcaa0f2ebd |
 | pieces/rubble-a.glb | tools/assets/pieces | Mastema | this repository | MIT | 6df9c892177bbeb27624944a44f3994fca359aacf57e00ff197dee090f520592 |
 | pieces/rubble-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 0df0fe63f32632d4d291b64b808dabc5a67608441abc464fe0aae255d7f6843a |
 | pieces/sarcophagus-a.glb | tools/assets/pieces | Mastema | this repository | MIT | e0c5822a671f2e437e57795e2cdff581a5faf0e3627a0f21b583f2ee2b1fa98f |
@@ -102,6 +125,9 @@ Written by `make assets`. Do not edit it.
 | textures/flags/colour.webp | https://polyhaven.com/a/monastery_stone_floor | Amal Kumar | 1k JPG | CC0-1.0 | 3e7ee7cafdbb511cb9aebc455d18fbd67f956abed27ac468769ce9eb4b3f361c |
 | textures/flags/normal.webp | https://polyhaven.com/a/monastery_stone_floor | Amal Kumar | 1k JPG | CC0-1.0 | f28735f13d0c533702f2959aa8be5644e16e37f4388ef07a3dce6ee54768f155 |
 | textures/props/colour.webp | https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 | Kay Lousberg | b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07 | CC0-1.0 | efae72fa6a84e9d1698dfe87ddba636d71a34b3fc83826ff0642cfdebbf0d6f8 |
+| textures/rock/arm.webp | https://polyhaven.com/a/rock_face_03 | Dario Barresi and Rico Cilliers | 1k JPG | CC0-1.0 | b37950a2fb72532b95df67f8ab7d2afc827904a6a832ad8466d9a0059850c7e5 |
+| textures/rock/colour.webp | https://polyhaven.com/a/rock_face_03 | Dario Barresi and Rico Cilliers | 1k JPG | CC0-1.0 | 392088c9f61e7d1a6007104a3c95831cc186ef9c5954d4157cc6cab1a1a6be89 |
+| textures/rock/normal.webp | https://polyhaven.com/a/rock_face_03 | Dario Barresi and Rico Cilliers | 1k JPG | CC0-1.0 | 23563c1d163e100523070121c4db18b3300c36be68ddadeef5d35c30de50aaf1 |
 | ui/bar/rose-energy.webp | tools/assets/ui | Mastema | this repository | MIT | 3581e662d391bd19cf1c3d22b079b271c8b2c7ace613bfad3c12d62ea2d4b175 |
 | ui/bar/rose-gone.webp | tools/assets/ui | Mastema | this repository | MIT | d3228f24f96e4c8d02894030c1fdabf7cd2ea5daa2a6add0c8cc83257b188d7e |
 | ui/bar/rose-health.webp | tools/assets/ui | Mastema | this repository | MIT | 9cca79007fcaa1398f65c14a028bb35591f95e07bb3f8aca25b6dfd09a00df8b |
@@ -201,6 +227,9 @@ Written by `make assets`. Do not edit it.
 | monastery_stone_floor | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_diff_1k.jpg | CC0-1.0 | 8e52ec982469ce9da312cefe3126c1dff05b7150234971bc6dff6e31c3c584ae |
 | monastery_stone_floor | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_nor_gl_1k.jpg | CC0-1.0 | f2f1c3e8d52c1e3a49ef59695743872f2adaa57bc0d3f64b129ce988966162c1 |
 | monastery_stone_floor | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_arm_1k.jpg | CC0-1.0 | 66674e9eac9ac60e2124890f63fde95b967f9e1c6f5ee3b07df77cdb9e024457 |
+| rock_face_03 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg | CC0-1.0 | ea48e0e47ad42c8bd312476178b1248ec66f0eb19156a26a1c222f2a40caaf2d |
+| rock_face_03 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_nor_gl_1k.jpg | CC0-1.0 | c6423169583f31715cf0636954bad524e806848a5f2861fcea6794275f726ff0 |
+| rock_face_03 | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_arm_1k.jpg | CC0-1.0 | a1f8e60eaf4f119071840e36e165d3a9185be62bd3ac7068ab6d886aa639d29f |
 | kaykit-dungeon | https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/addons/kaykit_dungeon_remastered/Assets/gltf/torch_mounted.gltf.glb | CC0-1.0 | a617c159e02932db48ca81ec46f1f100acc8904fb6ece43e919d2f93c13950e9 |
 | kaykit-dungeon | https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/addons/kaykit_dungeon_remastered/Assets/gltf/rubble_large.gltf.glb | CC0-1.0 | 0292da1b5788a5a52b616d5d27d3270c676a5fbf9e921b6dd3dc30364d355b54 |
 | kaykit-dungeon | https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/addons/kaykit_dungeon_remastered/Assets/gltf/candle_triple.gltf.glb | CC0-1.0 | 3536f0a55df50c728ec9c369c4a6a81c913b33a507ac4a192d418d28fd6677c2 |

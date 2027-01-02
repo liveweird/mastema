@@ -1,0 +1,9 @@
+{
+  "id": "timber-old",
+  "kind": "textured",
+  "textures": "textures/rock",
+  "metres": 2,
+  "tint": [0.59, 0.75, 0.31],
+  "normal": 0.85,
+  "metalness": 0
+}

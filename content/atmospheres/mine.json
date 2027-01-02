@@ -1,0 +1,25 @@
+{
+  "id": "mine",
+  "ambient": [0.007, 0.0085, 0.01],
+  "exposure": 2.8,
+  "toneMapping": "aces",
+  "bloom": 0.012,
+  "occlusion": "lighting",
+  "fog": {
+    "density": 0.048,
+    "heightFalloff": 0.35,
+    "tint": [0.42, 0.86, 0.9],
+    "localLight": 0.16,
+    "steps": 12,
+    "resolution": 0.5
+  },
+  "vignette": 0.5,
+  "saturation": 0.38,
+  "contrast": 1,
+  "shadows": {
+    "lights": 8,
+    "atlas": 4096,
+    "swapMargin": 1.5,
+    "flameRadius": 0.09
+  }
+}

@@ -196,11 +196,34 @@ describe('what each light is drawn as', () => {
     return feet.filter(({ y }) => y < lowest + 0.02);
   };
 
-  // Boxes alone are solid. A stair, say, is only drawn, and nothing can stand on it.
+  it('hangs a lantern on a chain that reaches what is straight over it', () => {
+    const position = { x: 0, y: 1.9, z: 0 };
+    const beam: RoomBox = {
+      stone: 'none',
+      centre: { x: 0, y: 2.5, z: 0 },
+      size: { x: 3, y: 0.26, z: 0.3 },
+    };
+    const own = entry(ROOMS, 'mine').lights.find(({ source }) => source === 'lantern');
+    if (!own) throw new Error('The mine has no lantern');
+    const hung = (boxes: readonly RoomBox[]) =>
+      lookOf({ ...own, position }, entry(LIGHT_SOURCES, 'lantern'), boxes);
+    const tops = hung([beam]).pieces.map(({ at, size }) => position.y + at.y + size.y / 2);
+
+    expect(Math.max(...tops)).toBeCloseTo(beam.centre.y - beam.size.y / 2);
+    expect(() => hung([])).toThrow('something to hang from');
+  });
+
+  it('says of the lantern alone that it hangs, so that it fades with what holds it', () => {
+    const hanging = new Set(lights.filter(({ look }) => look.hung).map(({ source }) => source.id));
+
+    expect([...hanging]).toEqual(['lantern']);
+  });
+
+  // Boxes alone are solid. A stair, say, is only drawn, and nothing can stand on it. A lantern hangs.
   it.each(
     lights.filter(
-      ({ light: { mount }, look }) =>
-        mount !== 'wall' && mount !== 'hand' && look.pieces.length > 0,
+      ({ light: { mount }, look, source }) =>
+        mount !== 'wall' && mount !== 'hand' && source.id !== 'lantern' && look.pieces.length > 0,
     ),
   )('stands on something solid: $light.source at $light.position in $room', (one) => {
     const boxes = boxesOf(entry(ROOMS, one.room), PIECES, BURNABLES);

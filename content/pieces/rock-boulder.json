@@ -1,0 +1,12 @@
+{
+  "id": "rock-boulder",
+  "model": "pieces/rock-boulder.glb",
+  "fades": false,
+  "boxes": [
+    {
+      "centre": { "x": -0.01, "y": 0.255, "z": 0.03 },
+      "size": { "x": 1.22, "y": 0.69, "z": 0.98 },
+      "filled": false
+    }
+  ]
+}

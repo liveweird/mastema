@@ -1,0 +1,32 @@
+{
+  "id": "mine-frame",
+  "model": "pieces/mine-frame.glb",
+  "fades": true,
+  "boxes": [
+    {
+      "centre": { "x": -1.35, "y": 1.195, "z": 0 },
+      "size": { "x": 0.39, "y": 2.51, "z": 0.39 },
+      "filled": false
+    },
+    {
+      "centre": { "x": 1.35, "y": 1.195, "z": 0 },
+      "size": { "x": 0.39, "y": 2.51, "z": 0.39 },
+      "filled": false
+    },
+    {
+      "centre": { "x": 0, "y": 2.495, "z": 0 },
+      "size": { "x": 3.26, "y": 0.27, "z": 0.36 },
+      "filled": false
+    },
+    {
+      "centre": { "x": -1.07, "y": 2.145, "z": 0 },
+      "size": { "x": 0.34, "y": 0.53, "z": 0.16 },
+      "filled": false
+    },
+    {
+      "centre": { "x": 1.07, "y": 2.145, "z": 0 },
+      "size": { "x": 0.34, "y": 0.53, "z": 0.16 },
+      "filled": false
+    }
+  ]
+}

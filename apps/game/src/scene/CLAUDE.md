@@ -6,7 +6,7 @@ Read `apps/game/CLAUDE.md` too.
 - A piece of the room that repeats is drawn by its group while whole (`instances.ts`), which then holds the `visible` of its mesh and its place as built. So a piece that moves, is switched off or changes its mesh is kept out of `createInstances`, as the reliquaries and flasks are.
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
 - Embers end under the lowest floor over their fire (`ceilingAt`, `scene/wall.ts`), or they come out of the floor above.
-- What stands at a light is in `apps/game/src/scene/light-looks.ts`. A new fire with the mount `none` needs a look there.
+- What stands at a light is in `apps/game/src/scene/light-looks.ts`. A new fire with the mount `none` needs a look there. A look that is `hung` goes with the stone or timber that it hangs from.
 - A floor under a fire is a box 1.5 m or more wide along x and along z (`FLOOR_WIDTH`, `packages/sim/src/floor.ts`). A narrower box over it holds the fire, of which only the coals are then drawn.
 - The picture reads a door through `doorOf` and draws it as it is (`scene/doors.ts`). Its shadow box is there exactly while it is shut and does not burn. `door-leaf` is never a piece of a room or a template: there it would be solid.
 - A web is read through `doorOf` too and drawn by `scene/webs.ts`, with the shadow of a shut door while it is whole. `web-half` is never a piece of a room or a template.

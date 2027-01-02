@@ -1,0 +1,9 @@
+{
+  "id": "earth-damp",
+  "kind": "textured",
+  "textures": "textures/rock",
+  "metres": 4,
+  "tint": [0.15, 0.185, 0.163],
+  "normal": 0.8,
+  "metalness": 0
+}

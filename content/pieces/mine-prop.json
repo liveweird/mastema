@@ -1,0 +1,17 @@
+{
+  "id": "mine-prop",
+  "model": "pieces/mine-prop.glb",
+  "fades": true,
+  "boxes": [
+    {
+      "centre": { "x": 0, "y": 1.195, "z": 0 },
+      "size": { "x": 0.39, "y": 2.51, "z": 0.39 },
+      "filled": false
+    },
+    {
+      "centre": { "x": 0, "y": 2.46, "z": 0 },
+      "size": { "x": 0.54, "y": 0.2, "z": 0.32 },
+      "filled": false
+    }
+  ]
+}

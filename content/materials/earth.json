@@ -1,0 +1,9 @@
+{
+  "id": "earth",
+  "kind": "textured",
+  "textures": "textures/rock",
+  "metres": 4,
+  "tint": [0.215, 0.265, 0.215],
+  "normal": 1.0,
+  "metalness": 0
+}

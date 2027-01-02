@@ -6,7 +6,7 @@ import { type Box, FLOOR_WIDTH, groundAt, type Point } from '@mastema/sim';
 
 import { SCREEN_UP } from '../render/camera';
 import type { EmberSpace } from '../render/specks';
-import { ceilingAt, HOLDER, wallBehind } from './wall';
+import { ceilingAt, HOLDER, overheadOf, wallBehind } from './wall';
 
 export type Stuff =
   'iron' | 'wood' | 'rag' | 'charred' | 'coal' | 'ash' | 'stone' | 'slate' | 'stalk' | 'cap';
@@ -57,6 +57,8 @@ export interface LightLook {
    * the room that it falls into: its light hangs over that room's ceiling, and so in none.
    */
   readonly lands: Point | null;
+  /** Set for what hangs from stone or timber: it goes with what holds it (render/cut.ts). */
+  readonly hung?: boolean;
 }
 
 const NONE: Point = { x: 0, y: 0, z: 0 };
@@ -689,6 +691,51 @@ function fire(id: string, position: Point, boxes: readonly RoomBox[]): LightLook
 /** The model browser's lights, at which nothing is drawn, whatever their sources say. */
 const BARE: ReadonlySet<string> = new Set(['lamp', 'daylight']);
 
+/** The wick of a lantern, which burns behind its bars. */
+const LANTERN_FLAME: readonly Tongue[] = [
+  { at: { x: 0, y: 0.02, z: 0 }, width: 0.15, height: 0.25, glow: 7 },
+];
+
+/** A lantern throws no embers. */
+const LANTERN_EMBERS: Embers = { count: 0, space: { radius: 0.1, from: 0, to: 0.2 } };
+
+/** An iron lantern round the flame, on a chain from the beam or the stone straight over it. */
+function lantern(position: Point, boxes: readonly RoomBox[]): LightLook {
+  const top = 0.27;
+  const over = overheadOf(boxes, position) - position.y;
+  if (!Number.isFinite(over) || over < top) {
+    throw new Error('A lantern needs something to hang from');
+  }
+  const bars = [-1, 1].flatMap((x) =>
+    [-1, 1].map((z): LightPiece => ({
+      ...upright('box', 'iron', 0.022, -0.15, 0.15),
+      at: { x: x * 0.11, y: 0, z: z * 0.11 },
+    })),
+  );
+  const cap: LightPiece = {
+    shape: 'cone',
+    stuff: 'iron',
+    at: { x: 0, y: 0.2, z: 0 },
+    size: { x: 0.36, y: 0.12, z: 0.36 },
+    turn: NONE,
+    glow: 0,
+  };
+  return {
+    ...PLAIN,
+    pieces: [
+      upright('box', 'iron', 0.26, -0.19, -0.15),
+      // The oil in its well, which its own wick lights.
+      { ...upright('cylinder', 'coal', 0.12, -0.15, -0.09), glow: 1.2 },
+      ...bars,
+      cap,
+      upright('box', 'iron', 0.03, 0.25, over),
+    ],
+    tongues: LANTERN_FLAME,
+    hung: true,
+    embers: LANTERN_EMBERS,
+  };
+}
+
 /** What is drawn at a light of a room. What stands, stands on what is under it, however high. */
 export function lookOf(
   light: RoomLight,
@@ -707,6 +754,7 @@ export function lookOf(
       break;
   }
   // Content says only that they burn, so which fire it is goes by the source.
+  if (source.id === 'lantern') return lantern(light.position, boxes);
   if (light.mount !== 'none') {
     return {
       ...PLAIN,
