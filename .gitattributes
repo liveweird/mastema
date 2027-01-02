@@ -9,5 +9,6 @@ tools/assets/orc-warrior/*.glb filter=lfs diff=lfs merge=lfs -text
 tools/assets/orc-brute/*.glb filter=lfs diff=lfs merge=lfs -text
 tools/assets/rogue/*.glb filter=lfs diff=lfs merge=lfs -text
 tools/assets/hunter/*.glb filter=lfs diff=lfs merge=lfs -text
+tools/assets/spider/*.glb filter=lfs diff=lfs merge=lfs -text
 tools/assets/warrior/*.glb filter=lfs diff=lfs merge=lfs -text
 tools/assets/ui/art/**/*.png filter=lfs diff=lfs merge=lfs -text

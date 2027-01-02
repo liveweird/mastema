@@ -14,10 +14,18 @@ import { version } from './version';
 /**
  * The number of the dungeon whose run is saved, or `null` for a game that is not: only a dungeon that
  * is played is a run to keep, not a picture or a measurement, and no room or fight. Nor one with spare
- * fires, whose lighting no save could run again (`debug/trial-fires.ts`).
+ * fires, whose lighting no save could run again (`debug/trial-fires.ts`), nor with the trial spider,
+ * which moves two of the room aside (`debug/trial-spider.ts`).
  */
-export function savedDungeon({ dungeon, paused, shot, bench, fires }: Options): number | null {
-  return paused || shot || bench || fires > 0 ? null : dungeon;
+export function savedDungeon({
+  dungeon,
+  paused,
+  shot,
+  bench,
+  fires,
+  spider,
+}: Options): number | null {
+  return paused || shot || bench || fires > 0 || spider !== null ? null : dungeon;
 }
 
 /** The page's own address, as the browser keeps it. */

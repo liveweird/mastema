@@ -22,6 +22,7 @@ import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
 import { placingOf, scripted, setupOfShot } from './debug/shots';
 import { createTrialFires, withSpareFires } from './debug/trial-fires';
+import { withTrialSpider } from './debug/trial-spider';
 import { createDuel, type Duel, hasFire, playerOf, roomOf, withClass } from './duel';
 import { dungeonOf } from './dungeon';
 import { attachFeel } from './feel/attach';
@@ -177,7 +178,7 @@ export async function boot(
     options.crowd === null
       ? chosen
       : crowdOf(chosen, options.crowd, boxesOf(chosen, PIECES, BURNABLES));
-  const room = withSpareFires(crowded, options.fires);
+  const room = withTrialSpider(withSpareFires(crowded, options.fires), options.spider);
   const atmosphere = entry(ATMOSPHERES, options.calibration ? 'calibration' : room.atmosphere);
   told('device');
   // Both are needed before the first tick and the first frame.
@@ -298,6 +299,14 @@ export async function boot(
     },
     options.figures,
   );
+  // Loaded on its own, so that the game does not carry a trial.
+  const act = options.spider;
+  const drawSpider =
+    act === null
+      ? undefined
+      : await import('./debug/trial-spider-view').then(({ attachTrialSpider }) =>
+          attachTrialSpider(app, duel, act, glow),
+        );
   // All that lies in the room for the player alone to read hangs under one entity.
   const marks = new pc.Entity('marks');
   app.root.addChild(marks);
@@ -380,6 +389,7 @@ export async function boot(
     // By what the fade has just told its parts.
     built.instances.follow();
     characters.draw(part);
+    drawSpider?.(part);
     // Before the lights, which draw the flames of a web that burns.
     webs.follow(part);
     // After the hands that hold a torch, or its flame would trail behind.

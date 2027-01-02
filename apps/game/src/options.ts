@@ -3,6 +3,7 @@ import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { entry, FIGHTS, ROOMS } from './content';
 import { type Switch, SWITCHES, switchesIn } from './debug/picture';
 import { type Shot, SHOTS } from './debug/shots';
+import { type SpiderAct, spiderAct } from './debug/trial-spider';
 import { bindingsOf } from './input/bindings';
 import type { Bindings } from './input/input';
 import { DEFAULT_LEVEL, type LevelName, levelNamed } from './level';
@@ -81,6 +82,11 @@ export interface Options {
    * out while the run goes (`debug/trial-fires.ts`); 0 for none. With any, the run is not saved.
    */
   readonly fires: number;
+  /**
+   * The trial of a spider (`spider=walk`): what one that is only drawn does beside the Warrior and a
+   * goblin (`debug/trial-spider.ts`), or `null` for none. With it, the run is not saved.
+   */
+  readonly spider: SpiderAct | null;
   /** Show the line with the frame times (`readout=1`). Never paused, for no picture holds it. */
   readonly readout: boolean;
   /** Take up the saved run of this dungeon and class (`resume=1`). Only a run that is played has one. */
@@ -115,6 +121,7 @@ export const OPTION_KEYS = [
   'crowd',
   'zoom',
   'fires',
+  'spider',
   'readout',
   'resume',
   'models',
@@ -182,6 +189,7 @@ export function readOptions(
   // A shot shows its room with those who stand in it, or the fight that it names.
   const asks = shot ? (shot.fight ?? '') : named;
   const fight = Object.hasOwn(FIGHTS, asks) ? asks : null;
+  const spider = shot ? null : spiderAct(params.get('spider'));
   // A fight names its room.
   const asked = fight === null ? room : entry(FIGHTS, fight).room;
   const dungeon = shot ? (shot.dungeon ?? null) : fight === null ? seedOf('dungeon') : null;
@@ -212,8 +220,9 @@ export function readOptions(
     shake: own.shake,
     zoom: count('zoom', own.zoom),
     fires,
+    spider,
     readout: !paused && line !== '0' && (line === '1' || bench || own.readout),
-    resume: resume && !held && dungeon !== null && fires === 0,
+    resume: resume && !held && dungeon !== null && fires === 0 && spider === null,
     models: params.has('models') ? readModels(params) : null,
     bindings: bindingsOf(own.keys),
   };
